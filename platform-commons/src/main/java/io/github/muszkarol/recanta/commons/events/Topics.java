@@ -12,6 +12,7 @@ public final class Topics {
     public static final String DOCUMENT_PII_PROCESSED = "recanta.curation.document_pii_processed.v1";
     public static final String DOCUMENT_APPROVED = "recanta.curation.document_approved.v1";
     public static final String VERSION_PUBLISHED = "recanta.curation.version_published.v1";
+    public static final String SPACE_STATUS_CHANGED = "recanta.curation.space_status_changed.v1";
     public static final String VERSION_INDEXED = "recanta.curation.version_indexed.v1";
     public static final String KNOWLEDGE_USAGE = "recanta.trace.knowledge_usage.v1";
     public static final String ANSWER_REPORTED = "recanta.trace.answer_reported.v1";

@@ -20,6 +20,9 @@ channels:
   versionPublished:
     address: recanta.curation.version_published.v1
     messages: { VersionPublished: { payload: { $ref: "../src/main/avro/VersionPublished.avsc" } } }
+  spaceStatusChanged:
+    address: recanta.curation.space_status_changed.v1
+    messages: { SpaceStatusChanged: { payload: { $ref: "../src/main/avro/SpaceStatusChanged.avsc" } } }
   versionIndexed:
     address: recanta.curation.version_indexed.v1
     messages: { VersionIndexed: { payload: { $ref: "../src/main/avro/VersionIndexed.avsc" } } }

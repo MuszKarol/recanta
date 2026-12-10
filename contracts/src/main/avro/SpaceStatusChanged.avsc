@@ -1,0 +1,34 @@
+{
+  "type": "record",
+  "name": "SpaceStatusChanged",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "spaceId",
+      "type": "string"
+    },
+    {
+      "name": "frozen",
+      "type": "boolean"
+    },
+    {
+      "name": "reason",
+      "type": "string"
+    },
+    {
+      "name": "actorId",
+      "type": "string"
+    },
+    {
+      "name": "changedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}
