@@ -30,6 +30,7 @@ public class RecantaSecurityAutoConfiguration {
     SecurityFilterChain recantaSecurityFilterChain(HttpSecurity http, RecantaSecurityProperties props,
             ObjectProvider<ResourceMetadataCustomizer> metadata) {
         http.csrf(csrf -> csrf.disable())
+                .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(props.publicPaths().toArray(String[]::new)).permitAll()
