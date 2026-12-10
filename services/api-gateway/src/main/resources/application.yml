@@ -31,6 +31,10 @@ spring:
               uri: ${RECALL_URL:http://localhost:8091}
               predicates:
                 - Path=/api/knowledge/revocations,/api/knowledge/revocations/**,/api/recalls,/api/recalls/**
+            - id: agent-webhooks
+              uri: ${REVOCATION_FEED_URL:http://localhost:8093}
+              predicates:
+                - Path=/api/agents/*/webhook/**
             - id: agents
               uri: ${AGENT_REGISTRY_URL:http://localhost:8092}
               predicates:
