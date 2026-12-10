@@ -65,3 +65,15 @@ channels:
   revocationDeliveryFailed:
     address: recanta.recall.revocation_delivery_failed.v1
     messages: { RevocationDeliveryFailed: { payload: { $ref: "../src/main/avro/RevocationDeliveryFailed.avsc" } } }
+  notificationRequested:
+    address: recanta.notification.requested.v1
+    messages: { NotificationRequested: { payload: { $ref: "../src/main/avro/NotificationRequested.avsc" } } }
+  notificationSent:
+    address: recanta.notification.sent.v1
+    messages: { NotificationSent: { payload: { $ref: "../src/main/avro/NotificationSent.avsc" } } }
+  notificationFailed:
+    address: recanta.notification.failed.v1
+    messages: { NotificationFailed: { payload: { $ref: "../src/main/avro/NotificationFailed.avsc" } } }
+  notificationRead:
+    address: recanta.notification.read.v1
+    messages: { NotificationRead: { payload: { $ref: "../src/main/avro/NotificationRead.avsc" } } }

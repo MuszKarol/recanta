@@ -27,6 +27,10 @@ public final class Topics {
     public static final String REVOCATION_ACKED = "recanta.recall.revocation_acked.v1";
     public static final String REVOCATION_OVERDUE = "recanta.recall.revocation_overdue.v1";
     public static final String REVOCATION_DELIVERY_FAILED = "recanta.recall.revocation_delivery_failed.v1";
+    public static final String NOTIFICATION_REQUESTED = "recanta.notification.requested.v1";
+    public static final String NOTIFICATION_SENT = "recanta.notification.sent.v1";
+    public static final String NOTIFICATION_FAILED = "recanta.notification.failed.v1";
+    public static final String NOTIFICATION_READ = "recanta.notification.read.v1";
     public static final String AUDIT = "recanta.audit.event.v1";
 
     private Topics() {}
