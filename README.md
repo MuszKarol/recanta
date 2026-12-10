@@ -29,7 +29,7 @@ See [deploy/compose](deploy/compose/README.md): infrastructure in the `lite` pro
 | Path | Contents |
 | --- | --- |
 | `platform-commons/` | JWT resource server, caller context, audit client, event envelope, hash chain |
-| `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point, `recall-service` runs recalls as Temporal workflows, `agent-registry-service` keeps agents and their webhook endpoints, `revocation-feed-service` pushes revocations to those webhooks, `notification-service` reaches people by email, Slack or Teams, `model-gateway` is the only path to models |
+| `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point, `recall-service` runs recalls as Temporal workflows, `agent-registry-service` keeps agents and their webhook endpoints, `revocation-feed-service` pushes revocations to those webhooks, `notification-service` reaches people by email, Slack or Teams, `compliance-report-service` drafts GDPR breach notifications for the DPO, `model-gateway` is the only path to models |
 | `sdk/java/`, `sdk/python/` | Agent clients: search, answer reporting, revocation polling |
 | `console/` | Angular, Bootstrap and SCSS web console for stewards and the DPO |
 | `deploy/` | Docker Compose stack, Helm charts, Argo CD applications |
