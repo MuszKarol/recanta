@@ -1,0 +1,49 @@
+# One Application per file in deploy/services, with dev values layered on top.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: recanta-dev
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/MuszKarol/recanta.git
+        revision: main
+        files:
+          - path: deploy/services/*.yaml
+  template:
+    metadata:
+      name: '{{.nameOverride}}-dev'
+      labels:
+        app.kubernetes.io/part-of: recanta
+        recanta.io/environment: dev
+    spec:
+      project: recanta
+      source:
+        repoURL: https://github.com/MuszKarol/recanta.git
+        targetRevision: main
+        path: deploy/helm/recanta-service
+        helm:
+          releaseName: '{{.nameOverride}}'
+          valueFiles:
+            - '../../services/{{.path.filename}}'
+            - ../../environments/dev/common.yaml
+            - '../../environments/dev/{{.path.filename}}'
+          ignoreMissingValueFiles: true
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
