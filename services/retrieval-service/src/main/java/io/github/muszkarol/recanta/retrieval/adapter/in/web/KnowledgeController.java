@@ -37,6 +37,7 @@ class KnowledgeController {
     static final String MODEL_HEADER = "Recanta-Model";
     static final String CHANNEL_HEADER = "Recanta-Channel";
     static final String TOOL_HEADER = "Recanta-Tool";
+    static final String MODEL_CLAIM = "model";
 
     private final RetrievalService retrieval;
 
@@ -52,9 +53,9 @@ class KnowledgeController {
             @RequestHeader(name = MODEL_HEADER, required = false) @Nullable String model,
             @RequestHeader(name = CHANNEL_HEADER, required = false) @Nullable String channel,
             @RequestHeader(name = TOOL_HEADER, required = false) @Nullable String tool) {
-        RequestOrigin origin = origin(channel, tool, "search", model);
+        RequestOrigin origin = origin(channel, tool, "search", model(jwt, model));
         return retrieval.search(CallerContext.from(jwt), new SearchQuery(r.query(),
-                r.spaces() == null ? List.of() : r.spaces(), r.topK() == null ? 8 : r.topK(), model,
+                r.spaces() == null ? List.of() : r.spaces(), r.topK() == null ? 8 : r.topK(), origin.modelId(),
                 origin.channel(), origin.toolName()));
     }
 
@@ -65,13 +66,19 @@ class KnowledgeController {
             @RequestHeader(name = CHANNEL_HEADER, required = false) @Nullable String channel,
             @RequestHeader(name = TOOL_HEADER, required = false) @Nullable String tool) {
         return retrieval.document(CallerContext.from(jwt), documentId, version,
-                origin(channel, tool, "get_document", model));
+                origin(channel, tool, "get_document", model(jwt, model)));
     }
 
     @GetMapping("/spaces")
     List<SpaceView> spaces(@AuthenticationPrincipal Jwt jwt,
             @RequestHeader(name = MODEL_HEADER, required = false) @Nullable String model) {
-        return retrieval.spaces(CallerContext.from(jwt), model);
+        return retrieval.spaces(CallerContext.from(jwt), model(jwt, model));
+    }
+
+    /** The token's model claim wins: the header is set by the agent itself and is only a fallback. */
+    private static @Nullable String model(Jwt jwt, @Nullable String header) {
+        String claim = jwt.getClaimAsString(MODEL_CLAIM);
+        return claim != null && !claim.isBlank() ? claim : header;
     }
 
     private static RequestOrigin origin(@Nullable String channel, @Nullable String tool, String defaultTool,

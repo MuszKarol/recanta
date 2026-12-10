@@ -19,4 +19,4 @@ ADR 0005 chose the stateless MCP transport. The server must call retrieval-servi
 ## Consequences
 
 - mcp-server holds no state and no credentials of its own; retrieval policy stays in one place.
-- If a client sends no `model` claim, retrieval falls back to the `Recanta-Model` header, which the agent controls. Phase 2 makes the claim mandatory for external models.
+- retrieval-service takes the model from the token's `model` claim and falls back to the `Recanta-Model` header, which the agent controls. Phase 2 makes the claim mandatory for external models.
