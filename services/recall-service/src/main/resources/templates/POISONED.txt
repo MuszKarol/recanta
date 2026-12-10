@@ -1,0 +1,9 @@
+Subject: Warning: an answer you received may have been manipulated ({{recallId}})
+An answer you received from an AI assistant relied on content that contained manipulated instructions.
+
+What was found: {{reason}}
+Answers concerned: {{answers}}
+Current document version: {{replacement}}
+
+Please treat that answer as unreliable. Confirm that you have read this message:
+{{readLink}}

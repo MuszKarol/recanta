@@ -1,0 +1,8 @@
+Subject: Access correction: an answer used knowledge outside its permitted scope ({{recallId}})
+An answer you received from an AI assistant used knowledge the assistant should not have had access to.
+
+What happened: {{reason}}
+Answers concerned: {{answers}}
+
+Please do not rely on or share that answer. Confirm that you have read this message:
+{{readLink}}

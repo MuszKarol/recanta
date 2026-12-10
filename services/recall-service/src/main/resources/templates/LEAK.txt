@@ -1,0 +1,8 @@
+Subject: Important: information you received was shared by mistake ({{recallId}})
+An answer you received from an AI assistant contained information that should not have been shared with you.
+
+Answers concerned: {{answers}}
+Recall opened: {{openedAt}}
+
+Please delete the answer and any copies, and do not share it further. Confirm that you have read this message:
+{{readLink}}

@@ -1,0 +1,9 @@
+Subject: Correction: an answer you received contained wrong information ({{recallId}})
+An answer you received from an AI assistant relied on a document that turned out to be wrong.
+
+What was wrong: {{reason}}
+Answers concerned: {{answers}}
+Current document version: {{replacement}}
+
+Please do not rely on that answer. Confirm that you have read this message:
+{{readLink}}
