@@ -30,3 +30,7 @@ jib {
         ports = listOf("8080")
     }
 }
+
+tasks.matching { it.name.startsWith("jib") }.configureEach {
+    notCompatibleWithConfigurationCache("Jib reads the project model at execution time")
+}
