@@ -12,6 +12,9 @@ spring:
     locations: classpath:db/commons,classpath:db/migration
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      isolation-level: read-committed
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
@@ -30,6 +33,12 @@ spring:
             client-secret: ${RECALL_CLIENT_SECRET:}
             authorization-grant-type: client_credentials
             scope: impact:compute,impact:read
+          notifications:
+            provider: keycloak
+            client-id: ${RECALL_CLIENT_ID:recall-service}
+            client-secret: ${RECALL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: recall:read
           keycloak-admin:
             provider: keycloak
             client-id: ${RECALL_CLIENT_ID:recall-service}
@@ -66,6 +75,11 @@ recanta:
     lineage:
       url: ${LINEAGE_URL:http://localhost:8089}
       client-registration: lineage
+    notifications:
+      # direct: email from this service (MVP); service: notification-service with Slack and Teams
+      delivery: ${NOTIFICATION_DELIVERY:direct}
+      url: ${NOTIFICATION_URL:}
+      client-registration: notifications
     directory:
       url: ${KEYCLOAK_URL:}
       realm: ${KEYCLOAK_REALM:recanta}

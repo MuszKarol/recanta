@@ -21,10 +21,12 @@ public record RecallProperties(
         int revocationPageSize,
         Lineage lineage,
         Directory directory,
+        @Nullable Notifications notifications,
         Temporal temporal) {
 
     public RecallProperties {
         revocationPageSize = revocationPageSize <= 0 ? 100 : revocationPageSize;
+        notifications = notifications == null ? new Notifications(null, null, null, null) : notifications;
     }
 
     /**
@@ -34,6 +36,26 @@ public record RecallProperties(
     public record Lineage(String url, String clientRegistration, @Nullable Map<String, String> tenantRegistrations) {
 
         public Lineage {
+            tenantRegistrations = tenantRegistrations == null ? Map.of() : Map.copyOf(tenantRegistrations);
+        }
+
+        public String registrationFor(String tenantId) {
+            return tenantRegistrations.getOrDefault(tenantId, clientRegistration);
+        }
+    }
+
+    public enum Delivery { DIRECT, SERVICE }
+
+    /**
+     * @param delivery DIRECT sends email from this service (MVP); SERVICE hands notifications to
+     *                 notification-service, which also answers read links
+     */
+    public record Notifications(@Nullable Delivery delivery, @Nullable String url,
+            @Nullable String clientRegistration, @Nullable Map<String, String> tenantRegistrations) {
+
+        public Notifications {
+            delivery = delivery == null ? Delivery.DIRECT : delivery;
+            clientRegistration = clientRegistration == null ? "notifications" : clientRegistration;
             tenantRegistrations = tenantRegistrations == null ? Map.of() : Map.copyOf(tenantRegistrations);
         }
 

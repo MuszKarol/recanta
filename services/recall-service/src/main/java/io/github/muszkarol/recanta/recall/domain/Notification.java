@@ -28,4 +28,9 @@ public record Notification(
         return new Notification(notificationId, tenantId, recallId, recipientId, recipientType, level, answerIds,
                 channel, address, next, sent, read, reminded);
     }
+
+    public Notification via(NotificationChannel used) {
+        return new Notification(notificationId, tenantId, recallId, recipientId, recipientType, level, answerIds,
+                used, address, status, sentAt, readAt, remindedAt);
+    }
 }
