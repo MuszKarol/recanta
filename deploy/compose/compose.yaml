@@ -1,0 +1,365 @@
+name: recanta
+
+# Profiles:
+#   lite  infrastructure only; run the services from the IDE or Gradle (bootRun) against it
+#   app   the Recanta services and the console, built with ./gradlew jibDockerBuild
+#   ai    Ollama with the embedding model, when embeddings are not computed elsewhere
+#   tools Temporal UI
+# docker compose --profile lite --profile app --profile ai up -d
+
+x-service: &service
+  profiles: [app]
+  restart: unless-stopped
+  depends_on: &service-deps
+    postgres: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+    keycloak: { condition: service_healthy }
+    openfga-bootstrap: { condition: service_completed_successfully }
+  volumes:
+    - openfga-bootstrap:/bootstrap:ro
+
+x-env: &env
+  PORT: "8080"
+  SPRING_CONFIG_IMPORT: optional:file:/bootstrap/openfga.properties
+  OIDC_ISSUER: http://localhost:8081/realms/recanta
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/certs
+  KAFKA_BOOTSTRAP: kafka:29092
+  OPENFGA_URL: http://openfga:8080
+  DB_USER: ${POSTGRES_USER:-recanta}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  OTEL_SDK_DISABLED: "true"
+
+x-s3: &s3
+  S3_ENDPOINT: http://minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-recanta}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+
+x-vectors: &vectors
+  VECTOR_DB_URL: jdbc:postgresql://postgres:5432/vectors
+  VECTOR_DB_USER: ${POSTGRES_USER:-recanta}
+  VECTOR_DB_PASSWORD: ${POSTGRES_PASSWORD}
+  OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+
+services:
+  postgres:
+    profiles: [lite, app]
+    image: pgvector/pgvector:1.0.0-pg18
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=300"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-recanta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d vectors"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    profiles: [lite, app]
+    image: apache/kafka:4.3.2
+    restart: unless-stopped
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports: ["127.0.0.1:9092:9092"]
+    volumes:
+      - kafka:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 >/dev/null"]
+      interval: 10s
+      retries: 20
+
+  keycloak:
+    profiles: [lite, app]
+    image: keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm", "--http-port=8081"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-recanta}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Browsers and containers reach Keycloak under different hosts; iss stays on the browser's.
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      RECALL_CLIENT_SECRET: ${RECALL_CLIENT_SECRET:?set RECALL_CLIENT_SECRET in .env}
+      SUPPORT_BOT_SECRET: ${SUPPORT_BOT_SECRET:?set SUPPORT_BOT_SECRET in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
+      CONSOLE_URL: http://localhost:4200
+    ports: ["127.0.0.1:8081:8081"]
+    volumes:
+      - ./keycloak/recanta-realm.json:/opt/keycloak/data/import/recanta-realm.json:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+
+  openfga:
+    profiles: [lite, app]
+    image: openfga/openfga:v1.23.0
+    restart: unless-stopped
+    command: ["run"]
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://${POSTGRES_USER:-recanta}:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on:
+      openfga-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=127.0.0.1:8081"]
+      interval: 5s
+      retries: 20
+
+  openfga-migrate:
+    profiles: [lite, app]
+    image: openfga/openfga:v1.23.0
+    command: ["migrate"]
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://${POSTGRES_USER:-recanta}:${POSTGRES_PASSWORD}@postgres:5432/openfga?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  openfga-bootstrap:
+    profiles: [lite, app]
+    image: curlimages/curl:8.24.0
+    user: "0"
+    entrypoint: ["/bin/sh", "/scripts/bootstrap.sh"]
+    volumes:
+      - ./openfga/bootstrap.sh:/scripts/bootstrap.sh:ro
+      - ../../contracts/openfga/model.json:/model/model.json:ro
+      - openfga-bootstrap:/bootstrap
+    depends_on:
+      openfga: { condition: service_healthy }
+
+  minio:
+    profiles: [lite, app]
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-recanta}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes:
+      - minio:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || curl -fsS http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      retries: 20
+
+  minio-bootstrap:
+    profiles: [lite, app]
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    entrypoint: ["/bin/sh", "/scripts/bootstrap.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-recanta}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./minio/bootstrap.sh:/scripts/bootstrap.sh:ro
+    depends_on:
+      minio: { condition: service_healthy }
+
+  valkey:
+    profiles: [lite, app]
+    image: valkey/valkey:9.2-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  temporal:
+    profiles: [lite, app]
+    image: temporalio/auto-setup:1.29.7
+    restart: unless-stopped
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-recanta}
+      POSTGRES_PWD: ${POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:7233:7233"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "temporal operator cluster health --address $$(hostname -i):7233 | grep -q SERVING || tctl --address $$(hostname -i):7233 cluster health | grep -q SERVING"]
+      interval: 10s
+      retries: 30
+
+  temporal-ui:
+    profiles: [tools]
+    image: temporalio/ui:2.60.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    ports: ["127.0.0.1:8233:8080"]
+    depends_on: [temporal]
+
+  mailpit:
+    profiles: [lite, app]
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+  ollama:
+    profiles: [ai]
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    ports: ["127.0.0.1:11434:11434"]
+    volumes:
+      - ollama:/root/.ollama
+
+  ollama-pull:
+    profiles: [ai]
+    image: ollama/ollama:0.40.21
+    entrypoint: ["ollama", "pull", "bge-m3"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on: [ollama]
+
+  api-gateway:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/api-gateway:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      REDIS_URL: redis://valkey:6379
+      CATALOG_URL: http://catalog-service:8080
+      INGESTION_URL: http://ingestion-service:8080
+      PRIVACY_URL: http://privacy-service:8080
+      RETRIEVAL_URL: http://retrieval-service:8080
+      TRACE_URL: http://usage-trace-service:8080
+      RECALL_URL: http://recall-service:8080
+      MCP_SERVER_URL: http://mcp-server:8080
+      MCP_RESOURCE_URL: http://localhost:8080/mcp
+      CONSOLE_ORIGINS: http://localhost:4200
+      TRUSTED_PROXIES: 172\.\d+\.\d+\.\d+
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      <<: *service-deps
+      valkey: { condition: service_healthy }
+
+  catalog-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/catalog-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/catalog
+
+  ingestion-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/ingestion-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/ingestion
+
+  privacy-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/privacy-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/privacy
+      PRIVACY_LOCAL_MASTER_KEY: ${PRIVACY_LOCAL_MASTER_KEY:?set PRIVACY_LOCAL_MASTER_KEY in .env}
+
+  indexing-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/indexing-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3, *vectors]
+
+  retrieval-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/retrieval-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *vectors]
+      DB_URL: jdbc:postgresql://postgres:5432/retrieval
+      CATALOG_URL: http://localhost:4200/documents/{documentId}?version={versionId}
+
+  usage-trace-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/usage-trace-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/trace
+
+  lineage-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/lineage-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/lineage
+
+  recall-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/recall-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/recall
+      OIDC_TOKEN_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/token
+      RECALL_CLIENT_SECRET: ${RECALL_CLIENT_SECRET}
+      KEYCLOAK_URL: http://keycloak:8081
+      LINEAGE_URL: http://lineage-service:8080
+      TEMPORAL_TARGET: temporal:7233
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      PUBLIC_URL: http://localhost:8080
+      READ_LINK_SECRET: ${READ_LINK_SECRET:?set READ_LINK_SECRET in .env}
+      DPO_EMAIL: dana@recanta.local
+    depends_on:
+      <<: *service-deps
+      temporal: { condition: service_healthy }
+
+  mcp-server:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/mcp-server:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      RETRIEVAL_URL: http://retrieval-service:8080
+      TRACE_URL: http://usage-trace-service:8080
+      RECALL_URL: http://recall-service:8080
+      MCP_RESOURCE_URL: http://localhost:8080/mcp
+
+  console:
+    profiles: [app]
+    build: ../../console
+    image: ghcr.io/muszkarol/recanta/console:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    restart: unless-stopped
+    environment:
+      API_URL: http://localhost:8080
+      OIDC_ISSUER: http://localhost:8081/realms/recanta
+      OIDC_CLIENT_ID: console
+      OIDC_SCOPE: openid profile email
+    ports: ["127.0.0.1:4200:8080"]
+
+volumes:
+  postgres:
+  kafka:
+  minio:
+  ollama:
+  openfga-bootstrap:
