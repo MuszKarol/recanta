@@ -7,7 +7,11 @@ import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
+import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
+import io.github.muszkarol.recanta.commons.events.EventEnvelope;
+import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
+import io.github.muszkarol.recanta.contracts.events.SpaceStatusChanged;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -19,13 +23,15 @@ public class RecallContainmentService {
 
     private final DocumentRepository documents;
     private final SpaceRepository spaces;
+    private final DomainEventPublisher events;
     private final AuditClient audit;
     private final Clock clock;
 
-    public RecallContainmentService(DocumentRepository documents, SpaceRepository spaces, AuditClient audit,
-            Clock clock) {
+    public RecallContainmentService(DocumentRepository documents, SpaceRepository spaces,
+            DomainEventPublisher events, AuditClient audit, Clock clock) {
         this.documents = documents;
         this.spaces = spaces;
+        this.events = events;
         this.audit = audit;
         this.clock = clock;
     }
@@ -49,7 +55,13 @@ public class RecallContainmentService {
         }
         if (e.freezeSpaces()) {
             for (String spaceId : e.spaceIds()) {
-                spaces.findSpace(e.tenantId(), spaceId).ifPresent(s -> spaces.save(s.withFrozen(true)));
+                spaces.findSpace(e.tenantId(), spaceId).filter(s -> !s.frozen()).ifPresent(s -> {
+                    spaces.save(s.withFrozen(true));
+                    var payload = new SpaceStatusChanged(e.tenantId(), spaceId, true, "recall " + e.recallId(),
+                            "recall-service", now);
+                    events.publish(Topics.SPACE_STATUS_CHANGED,
+                            EventEnvelope.of("space.status_changed", e.tenantId(), null, payload, now));
+                });
             }
         }
         audit.record(new AuditEvent(now, e.tenantId(), "SYSTEM", "recall-service", "versions.recalled", "recall",
