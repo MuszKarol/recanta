@@ -23,6 +23,6 @@ Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs
 | Path | Contents |
 | --- | --- |
 | `platform-commons/` | JWT resource server, caller context, audit client, event envelope, hash chain |
-| `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point |
+| `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point, `recall-service` runs recalls as Temporal workflows |
 | `build-logic/` | Gradle convention plugins |
 | `docs/` | Architecture and ADRs |
