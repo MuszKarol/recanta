@@ -59,6 +59,17 @@ class ImpactControllerTest {
     }
 
     @Test
+    void listsDataSubjectPseudonyms() throws Exception {
+        given(impact.dataSubjects(any(), eq("imp_1"))).willReturn(List.of("tok_a", "tok_b"));
+
+        mvc.perform(get("/api/impact/imp_1/data-subjects").with(jwt().jwt(j -> j.subject("svc")
+                        .claim("tenant_id", "acme").claim("scope", "impact:subjects"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.impactId").value("imp_1"))
+                .andExpect(jsonPath("$.tokens[1]").value("tok_b"));
+    }
+
+    @Test
     void mapsMissingScopeToForbidden() throws Exception {
         given(impact.get(any(), eq("imp_1"))).willThrow(
                 new LineageException(LineageException.Code.FORBIDDEN, "Token lacks scope impact:read"));

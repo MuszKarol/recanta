@@ -40,6 +40,8 @@ class ImpactController {
 
     record Verification(String impactId, boolean valid) {}
 
+    record DataSubjects(String impactId, List<String> tokens) {}
+
     private final ImpactService impact;
 
     ImpactController(ImpactService impact) {
@@ -63,6 +65,11 @@ class ImpactController {
             @RequestParam(required = false) @Nullable PartyType type,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
         return impact.exposures(CallerContext.from(jwt), impactId, minLevel, type, page, size);
+    }
+
+    @GetMapping("/{impactId}/data-subjects")
+    DataSubjects dataSubjects(@AuthenticationPrincipal Jwt jwt, @PathVariable String impactId) {
+        return new DataSubjects(impactId, impact.dataSubjects(CallerContext.from(jwt), impactId));
     }
 
     @GetMapping("/{impactId}/verify")
