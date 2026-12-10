@@ -18,6 +18,7 @@ public final class Topics {
     public static final String KNOWLEDGE_USAGE = "recanta.trace.knowledge_usage.v1";
     public static final String ANSWER_REPORTED = "recanta.trace.answer_reported.v1";
     public static final String GRANT_CHANGED = "recanta.access.grant_changed.v1";
+    public static final String AGENT_CHANGED = "recanta.access.agent_changed.v1";
     public static final String RECALL_OPENED = "recanta.recall.recall_opened.v1";
     public static final String RECALL_APPROVED = "recanta.recall.recall_approved.v1";
     public static final String KNOWLEDGE_RECALLED = "recanta.recall.knowledge_recalled.v1";
