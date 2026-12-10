@@ -1,0 +1,216 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Observable, forkJoin, interval, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { AuthService } from '../../core/auth';
+import {
+  EXPOSURE_LEVELS,
+  ExposureLevel,
+  ExposurePage,
+  Impact,
+  MessagePreview,
+  PartyType,
+  Recall,
+  RecallApi,
+  RecallNotification,
+  Revocation,
+} from '../../core/api/recalls';
+import { problemMessage } from '../../core/problem';
+import { ErrorAlert } from '../../shared/error-alert';
+import { StatusBadge } from '../../shared/status-badge';
+import {
+  RECALL_STEPS,
+  availableActions,
+  breachDeadline,
+  hoursLeft,
+  isFinal,
+  missingRoles,
+  stepIndex,
+} from './recall-rules';
+
+const REFRESH_MS = 10_000;
+const PAGE_SIZE = 25;
+
+@Component({
+  selector: 'rc-recall-detail',
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, StatusBadge, ErrorAlert],
+  templateUrl: './recall-detail.html',
+  styleUrl: './recall-detail.scss',
+})
+export class RecallDetail {
+  private readonly api = inject(RecallApi);
+  private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly id = input.required<string>();
+
+  protected readonly steps = RECALL_STEPS;
+  protected readonly levels = EXPOSURE_LEVELS;
+  protected readonly partyTypes: PartyType[] = [
+    'AGENT',
+    'USER',
+    'EXTERNAL',
+    'ARTIFACT',
+    'DOCUMENT_VERSION',
+  ];
+
+  protected readonly recall = signal<Recall | null>(null);
+  protected readonly impact = signal<Impact | null>(null);
+  protected readonly exposures = signal<ExposurePage | null>(null);
+  protected readonly revocations = signal<Revocation[]>([]);
+  protected readonly notifications = signal<RecallNotification[]>([]);
+  protected readonly sample = signal<MessagePreview | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly now = signal(new Date());
+
+  protected readonly minLevel = signal<ExposureLevel | null>(null);
+  protected readonly partyType = signal<PartyType | null>(null);
+  protected readonly page = signal(0);
+  protected reason = '';
+
+  protected readonly actions = computed(() => {
+    const r = this.recall();
+    return r ? availableActions(r, this.auth.userId()) : null;
+  });
+  protected readonly current = computed(() => {
+    const r = this.recall();
+    return r ? stepIndex(r.status) : 0;
+  });
+  protected readonly missing = computed(() => {
+    const r = this.recall();
+    return r ? missingRoles(r) : [];
+  });
+  protected readonly deadline = computed(() => {
+    const r = this.recall();
+    return r ? breachDeadline(r) : null;
+  });
+  protected readonly deadlineHours = computed(() => {
+    const d = this.deadline();
+    return d ? hoursLeft(d, this.now()) : null;
+  });
+  protected readonly pages = computed(() => {
+    const p = this.exposures();
+    return p ? Math.max(1, Math.ceil(p.total / p.size)) : 1;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.reload(id));
+    });
+    interval(REFRESH_MS)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.now.set(new Date());
+        const r = this.recall();
+        if (r && !isFinal(r.status) && !this.busy()) {
+          this.reload(r.recallId);
+        }
+      });
+  }
+
+  protected loadExposures(): void {
+    const r = this.recall();
+    if (!r?.impactId) {
+      return;
+    }
+    this.api
+      .exposures(r.recallId, {
+        minLevel: this.minLevel(),
+        type: this.partyType(),
+        page: this.page(),
+        size: PAGE_SIZE,
+      })
+      .subscribe({
+        next: (p) => this.exposures.set(p),
+        error: (e) => this.error.set(problemMessage(e)),
+      });
+  }
+
+  protected filterExposures(): void {
+    this.page.set(0);
+    this.loadExposures();
+  }
+
+  protected goTo(page: number): void {
+    this.page.set(page);
+    this.loadExposures();
+  }
+
+  protected approve(): void {
+    this.act(this.api.approve(this.id()));
+  }
+
+  protected cancel(): void {
+    this.act(this.api.cancel(this.id(), this.reason.trim() || 'Cancelled in console'));
+  }
+
+  protected close(): void {
+    this.act(this.api.close(this.id(), this.reason.trim() || 'Closed in console'));
+  }
+
+  protected preview(): void {
+    this.api.sample(this.id()).subscribe({
+      next: (s) => this.sample.set(s),
+      error: (e) => this.error.set(problemMessage(e)),
+    });
+  }
+
+  protected approveNotifications(): void {
+    this.act(this.api.approveNotifications(this.id()));
+  }
+
+  private act(call: Observable<Recall>): void {
+    this.busy.set(true);
+    call.subscribe({
+      next: (r) => {
+        this.recall.set(r);
+        this.reason = '';
+        this.error.set(null);
+        this.busy.set(false);
+        this.reload(r.recallId);
+      },
+      error: (e) => {
+        this.error.set(problemMessage(e));
+        this.busy.set(false);
+      },
+    });
+  }
+
+  private reload(id: string): void {
+    this.api.get(id).subscribe({
+      next: (r) => {
+        const impactChanged = r.impactId !== this.recall()?.impactId;
+        this.recall.set(r);
+        this.error.set(null);
+        if (impactChanged && r.impactId) {
+          this.api.impact(id).subscribe({ next: (i) => this.impact.set(i) });
+          this.loadExposures();
+        }
+        forkJoin({
+          revocations: this.api.revocations(id).pipe(catchError(() => of([] as Revocation[]))),
+          notifications: this.api
+            .notifications(id)
+            .pipe(catchError(() => of([] as RecallNotification[]))),
+        }).subscribe(({ revocations, notifications }) => {
+          this.revocations.set(revocations);
+          this.notifications.set(notifications);
+        });
+      },
+      error: (e) => this.error.set(problemMessage(e)),
+    });
+  }
+}
