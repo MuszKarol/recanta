@@ -1,5 +1,6 @@
 plugins {
     id("recanta.java-conventions")
+    `java-test-fixtures`
 }
 
 dependencies {
