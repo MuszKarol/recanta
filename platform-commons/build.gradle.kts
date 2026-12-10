@@ -3,11 +3,13 @@ plugins {
 }
 
 dependencies {
+    api(project(":contracts"))
     api("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     api("org.springframework.boot:spring-boot-starter-json")
-    api(project(":contracts"))
     implementation("org.springframework.boot:spring-boot-autoconfigure")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("io.micrometer:micrometer-tracing")
+    compileOnly("org.springframework.boot:spring-boot-starter-jdbc")
+    compileOnly("org.springframework.kafka:spring-kafka")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 }
