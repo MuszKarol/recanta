@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.recall.adapter.out.lineage;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -46,6 +47,21 @@ class LineageImpactClientTest {
         assertThat(impact.targets()).extracting(ImpactClient.Target::spaceId).containsExactly("spc_1");
         assertThat(impact.summary().dataSubjects()).isEqualTo(1);
         assertThat(impact.summary().exposureCounts()).containsEntry("DELIVERED", 2L);
+        server.verify();
+    }
+
+    @Test
+    void readsDerivedTargetsAndReportsWithoutDepth() {
+        server.expect(requestTo("http://lineage/api/impact/imp_1")).andRespond(withSuccess(REPORT.replace(
+                "\"targets\":[", "\"targets\":[{\"spaceId\":\"spc_2\",\"documentId\":\"doc_9\","
+                        + "\"versionId\":\"ver_9\",\"chunkIds\":[],\"depth\":1,\"viaAnswerIds\":[\"ans_1\"]},"),
+                MediaType.APPLICATION_JSON));
+
+        ImpactClient.Impact impact = client.get("acme", "imp_1");
+
+        assertThat(impact.targets()).extracting(ImpactClient.Target::versionId, ImpactClient.Target::depth,
+                ImpactClient.Target::viaAnswerIds)
+                .containsExactly(tuple("ver_9", 1, List.of("ans_1")), tuple("ver_1", 0, List.of()));
         server.verify();
     }
 

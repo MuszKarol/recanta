@@ -47,7 +47,12 @@ public class InMemoryRecall implements RecallRepository, ImpactClient, Recipient
     public volatile int computations;
 
     public void target(String spaceId, String documentId, String versionId, String... chunkIds) {
-        targets.add(new Target(spaceId, documentId, versionId, List.of(chunkIds)));
+        targets.add(new Target(spaceId, documentId, versionId, List.of(chunkIds), 0, List.of()));
+    }
+
+    public void derivedTarget(String spaceId, String documentId, String versionId, String viaAnswerId,
+            String... chunkIds) {
+        targets.add(new Target(spaceId, documentId, versionId, List.of(chunkIds), 1, List.of(viaAnswerId)));
     }
 
     public void exposure(String type, String partyId, ExposureLevel level, String... answerIds) {
