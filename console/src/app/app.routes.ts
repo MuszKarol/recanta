@@ -19,6 +19,28 @@ export const routes: Routes = [
         path: 'recalls/:id',
         loadComponent: () => import('./features/recalls/recall-detail').then((m) => m.RecallDetail),
       },
+      {
+        path: 'reviews',
+        loadComponent: () => import('./features/reviews/review-queue').then((m) => m.ReviewQueue),
+      },
+      {
+        path: 'spaces',
+        loadComponent: () => import('./features/spaces/space-list').then((m) => m.SpaceList),
+      },
+      {
+        path: 'spaces/:id',
+        loadComponent: () => import('./features/spaces/space-detail').then((m) => m.SpaceDetail),
+      },
+      {
+        path: 'documents/:id',
+        loadComponent: () =>
+          import('./features/spaces/document-detail').then((m) => m.DocumentDetail),
+      },
+      {
+        path: 'grants',
+        loadComponent: () => import('./features/grants/grants').then((m) => m.Grants),
+      },
+      { path: 'audit', loadComponent: () => import('./features/audit/audit').then((m) => m.Audit) },
     ],
   },
   { path: '**', redirectTo: 'recalls' },

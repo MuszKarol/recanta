@@ -1,0 +1,177 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="page-title mb-0">Agent grants</h1>
+  <button type="button" class="btn btn-primary" (click)="requesting.set(!requesting())">
+    Request grant
+  </button>
+</div>
+<rc-error [message]="error()" />
+
+@if (requesting()) {
+  <form class="card card-body mb-3" [formGroup]="form" (ngSubmit)="request()">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="g-agent">Agent id</label>
+        <input id="g-agent" class="form-control mono" formControlName="agentId" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="g-spaces">Space ids</label>
+        <input id="g-spaces" class="form-control mono" formControlName="spaceIds" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="g-purposes">Purposes</label>
+        <input id="g-purposes" class="form-control" formControlName="purposes" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="g-level">Max level (0-3)</label>
+        <input
+          id="g-level"
+          type="number"
+          min="0"
+          max="3"
+          class="form-control"
+          formControlName="maxLevel"
+        />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="g-anon">Anonymization</label>
+        <select id="g-anon" class="form-select" formControlName="anonymization">
+          <option value="PSEUDONYMIZED">pseudonymized</option>
+          <option value="MASKED">masked</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="g-models">Allowed models</label>
+        <input id="g-models" class="form-control" formControlName="allowedModels" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="g-chunks">Max chunks</label>
+        <input
+          id="g-chunks"
+          type="number"
+          min="1"
+          max="50"
+          class="form-control"
+          formControlName="maxChunks"
+        />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="g-days">Valid (days)</label>
+        <input
+          id="g-days"
+          type="number"
+          min="1"
+          max="365"
+          class="form-control"
+          formControlName="days"
+        />
+      </div>
+    </div>
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
+        Submit request
+      </button>
+    </div>
+  </form>
+}
+
+<form class="input-group mb-3" style="max-width: 28rem" (ngSubmit)="search()">
+  <label class="visually-hidden" for="agent">Agent id</label>
+  <input
+    id="agent"
+    name="agent"
+    class="form-control mono"
+    placeholder="Agent id"
+    [(ngModel)]="agentQuery"
+  />
+  <button type="submit" class="btn btn-outline-primary">Show grants</button>
+</form>
+
+@if (agent()) {
+  <div class="card">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Spaces</th>
+          <th scope="col">Purposes</th>
+          <th scope="col">Level</th>
+          <th scope="col">Expires</th>
+          <th scope="col">Status</th>
+          <th scope="col" style="width: 32%">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (g of grants(); track g.id) {
+          <tr>
+            <td class="mono small">{{ g.spaceIds.join(', ') }}</td>
+            <td class="small">{{ g.purposes.join(', ') }}</td>
+            <td>{{ g.maxLevel }} &middot; {{ g.anonymization.toLowerCase() }}</td>
+            <td>{{ g.expiresAt | date: 'yyyy-MM-dd' }}</td>
+            <td>
+              <rc-status [value]="g.status" />
+              @if (g.statusReason) {
+                <div class="small text-secondary">{{ g.statusReason }}</div>
+              }
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                @if (g.status === 'PENDING') {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="busy()"
+                    (click)="approve(g)"
+                  >
+                    Approve
+                  </button>
+                }
+                @if (g.status === 'SUSPENDED') {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    [disabled]="busy()"
+                    (click)="reinstate(g)"
+                  >
+                    Reinstate
+                  </button>
+                }
+                @if (g.status !== 'REVOKED') {
+                  <div class="input-group input-group-sm">
+                    <label class="visually-hidden" [for]="'r-' + g.id">Reason</label>
+                    <input
+                      [id]="'r-' + g.id"
+                      class="form-control"
+                      placeholder="Reason"
+                      [(ngModel)]="reasons[g.id]"
+                    />
+                    @if (g.status === 'ACTIVE') {
+                      <button
+                        type="button"
+                        class="btn btn-outline-warning"
+                        [disabled]="busy() || !reasons[g.id]"
+                        (click)="suspend(g)"
+                      >
+                        Suspend
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      [disabled]="busy() || !reasons[g.id]"
+                      (click)="revoke(g)"
+                    >
+                      Revoke
+                    </button>
+                  </div>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center text-secondary py-4">No grants for {{ agent() }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
