@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.storage.InMemoryObjectStorage;
+import io.github.muszkarol.recanta.contracts.events.AnswerReingested;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import io.github.muszkarol.recanta.ingestion.IngestionProperties;
@@ -16,8 +17,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class ExtractionServiceTest {
 
@@ -27,7 +30,7 @@ class ExtractionServiceTest {
     private final InMemoryObjectStorage storage = new InMemoryObjectStorage();
     private final List<EventEnvelope<?>> events = new ArrayList<>();
     private final ExtractionService service = new ExtractionService(store, storage, new TextExtractor(10_000),
-            (topic, e) -> events.add(e), new IngestionProperties(null, null, null, 0),
+            new ReceiptScanner(JsonMapper.builder().build()), (topic, e) -> events.add(e), new IngestionProperties(null, null, null, 0),
             Clock.fixed(T0, ZoneOffset.UTC));
 
     private DocumentUploaded upload(String html) {
@@ -71,5 +74,28 @@ class ExtractionServiceTest {
     @Test
     void normalizesWhitespace() {
         assertThat(TextExtractor.normalize("  a \t b \r\n\r\n\r\n\n c  ")).isEqualTo("a b\n\nc");
+    }
+
+    private static String receipt(String typ, String tenant, String answerId) {
+        Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
+        String header = b64.encodeToString(("{\"alg\":\"EdDSA\",\"typ\":\"" + typ + "\",\"kid\":\"k1\"}")
+                .getBytes(StandardCharsets.UTF_8));
+        String claims = b64.encodeToString(("{\"iss\":\"recanta\",\"sub\":\"" + answerId + "\",\"tid\":\""
+                + tenant + "\",\"agt\":\"support-bot\"}").getBytes(StandardCharsets.UTF_8));
+        return header + "." + claims + "." + "s".repeat(86);
+    }
+
+    @Test
+    void reportsAnswerReceiptsFoundInTheText() {
+        DocumentUploaded event = upload("<p>Odpowiedź z czatu, wklejona do procedury.</p><p>Potwierdzenie: "
+                + receipt("recanta-receipt+jws", "acme", "ans_1") + "</p><p>Obca firma: "
+                + receipt("recanta-receipt+jws", "globex", "ans_2") + " oraz zwykły token "
+                + receipt("JWT", "acme", "ans_3") + "</p>");
+
+        service.extract(event);
+
+        assertThat(events).hasSize(2);
+        assertThat(events.get(1).payload()).isEqualTo(
+                new AnswerReingested("acme", "ans_1", "spc_1", "doc_1", "ver_1", T0));
     }
 }

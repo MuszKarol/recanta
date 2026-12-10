@@ -4,6 +4,7 @@ import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
+import io.github.muszkarol.recanta.contracts.events.AnswerReingested;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import io.github.muszkarol.recanta.ingestion.IngestionProperties;
@@ -18,7 +19,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Turns a stored raw file into plain text and emits {@code document.extracted}. */
+/**
+ * Turns a stored raw file into plain text and emits {@code document.extracted}, plus {@code answer.reingested}
+ * for every answer receipt found in the text.
+ */
 public class ExtractionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ExtractionService.class);
@@ -26,15 +30,17 @@ public class ExtractionService {
     private final UploadStore uploads;
     private final ObjectStorage storage;
     private final TextExtractor extractor;
+    private final ReceiptScanner receipts;
     private final DomainEventPublisher events;
     private final IngestionProperties props;
     private final Clock clock;
 
     public ExtractionService(UploadStore uploads, ObjectStorage storage, TextExtractor extractor,
-            DomainEventPublisher events, IngestionProperties props, Clock clock) {
+            ReceiptScanner receipts, DomainEventPublisher events, IngestionProperties props, Clock clock) {
         this.uploads = uploads;
         this.storage = storage;
         this.extractor = extractor;
+        this.receipts = receipts;
         this.events = events;
         this.props = props;
         this.clock = clock;
@@ -67,5 +73,11 @@ public class ExtractionService {
                 upload.versionId(), text.toString(), result.language(), result.text().length(), now);
         events.publish(Topics.DOCUMENT_EXTRACTED,
                 EventEnvelope.of("document.extracted", upload.tenantId(), null, payload, now));
+        for (String answerId : receipts.answerIds(result.text(), upload.tenantId())) {
+            var reingested = new AnswerReingested(upload.tenantId(), answerId, upload.spaceId(), upload.documentId(),
+                    upload.versionId(), now);
+            events.publish(Topics.ANSWER_REINGESTED,
+                    EventEnvelope.of("answer.reingested", upload.tenantId(), null, reingested, now));
+        }
     }
 }
