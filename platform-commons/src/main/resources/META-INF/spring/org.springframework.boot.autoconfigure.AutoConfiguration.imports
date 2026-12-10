@@ -1,0 +1,3 @@
+io.github.muszkarol.recanta.commons.security.JwtValidatorAutoConfiguration
+io.github.muszkarol.recanta.commons.security.RecantaSecurityAutoConfiguration
+io.github.muszkarol.recanta.commons.audit.AuditAutoConfiguration
