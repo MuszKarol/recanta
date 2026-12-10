@@ -8,6 +8,7 @@ public final class Topics {
     private static final Pattern SEGMENT = Pattern.compile("[a-z][a-z0-9_]*");
 
     public static final String DOCUMENT_UPLOADED = name("curation", "document_uploaded");
+    public static final String DOCUMENT_EXTRACTED = name("curation", "document_extracted");
     public static final String DOCUMENT_PII_PROCESSED = name("curation", "document_pii_processed");
     public static final String DOCUMENT_APPROVED = name("curation", "document_approved");
     public static final String VERSION_PUBLISHED = name("curation", "version_published");

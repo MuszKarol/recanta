@@ -8,6 +8,9 @@ channels:
   documentUploaded:
     address: recanta.curation.document_uploaded.v1
     messages: { DocumentUploaded: { payload: { $ref: "../src/main/avro/DocumentUploaded.avsc" } } }
+  documentExtracted:
+    address: recanta.curation.document_extracted.v1
+    messages: { DocumentExtracted: { payload: { $ref: "../src/main/avro/DocumentExtracted.avsc" } } }
   documentPiiProcessed:
     address: recanta.curation.document_pii_processed.v1
     messages: { DocumentPiiProcessed: { payload: { $ref: "../src/main/avro/DocumentPiiProcessed.avsc" } } }
