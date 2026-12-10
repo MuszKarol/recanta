@@ -438,6 +438,18 @@
       "roles": [
         "steward"
       ]
+    },
+    {
+      "client": "recall-service",
+      "roles": [
+        "auditor"
+      ]
+    },
+    {
+      "client": "compliance-report-service",
+      "roles": [
+        "auditor"
+      ]
     }
   ],
   "clients": [
@@ -738,6 +750,9 @@
       "username": "service-account-recall-service",
       "enabled": true,
       "serviceAccountClientId": "recall-service",
+      "realmRoles": [
+        "auditor"
+      ],
       "clientRoles": {
         "realm-management": [
           "view-users",
@@ -759,7 +774,10 @@
     {
       "username": "service-account-compliance-report-service",
       "enabled": true,
-      "serviceAccountClientId": "compliance-report-service"
+      "serviceAccountClientId": "compliance-report-service",
+      "realmRoles": [
+        "auditor"
+      ]
     },
     {
       "username": "service-account-support-bot",
