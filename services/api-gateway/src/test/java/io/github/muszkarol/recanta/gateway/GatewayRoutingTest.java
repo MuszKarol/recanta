@@ -39,6 +39,7 @@ class GatewayRoutingTest {
     static final StubService INGESTION = new StubService("ingestion");
     static final StubService CATALOG = new StubService("catalog");
     static final StubService MCP = new StubService("mcp");
+    static final StubService RECALL = new StubService("recall");
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -47,11 +48,12 @@ class GatewayRoutingTest {
         registry.add("INGESTION_URL", INGESTION::url);
         registry.add("CATALOG_URL", CATALOG::url);
         registry.add("MCP_SERVER_URL", MCP::url);
+        registry.add("RECALL_URL", RECALL::url);
     }
 
     @AfterAll
     static void stopStubs() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP).forEach(StubService::close);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL).forEach(StubService::close);
     }
 
     @LocalServerPort
@@ -67,7 +69,7 @@ class GatewayRoutingTest {
 
     @BeforeEach
     void setUp() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP).forEach(StubService::reset);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL).forEach(StubService::reset);
         given(jwtDecoder.decode(TOKEN)).willReturn(Jwt.withTokenValue(TOKEN).header("alg", "RS256")
                 .subject("anna").claim("azp", "support-bot").claim("tenant_id", "acme")
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build());
@@ -116,6 +118,9 @@ class GatewayRoutingTest {
         assertThat(authorized("GET", "/api/documents/doc_1").body()).contains("catalog");
         assertThat(authorized("POST", "/api/reviews/tsk_1/approve").body()).contains("catalog");
         assertThat(authorized("POST", "/mcp").body()).contains("mcp");
+        assertThat(authorized("POST", "/api/recalls").body()).contains("recall");
+        assertThat(authorized("GET", "/api/knowledge/revocations").body()).contains("recall");
+        assertThat(authorized("POST", "/api/knowledge/revocations/rev_1/ack").body()).contains("recall");
     }
 
     @Test
@@ -151,6 +156,15 @@ class GatewayRoutingTest {
         assertThat(response.headers().firstValue("Retry-After")).contains("3");
         assertThat(response.body()).contains("RATE_LIMITED");
         assertThat(RETRIEVAL.last()).isNull();
+    }
+
+    @Test
+    void notificationReadLinksNeedNoToken() throws Exception {
+        HttpResponse<String> response = send("GET", "/api/notifications/ntf_1/read?token=abc", Map.of());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(RECALL.last().path()).isEqualTo("/api/notifications/ntf_1/read");
+        assertThat(send("GET", "/api/recalls", Map.of()).statusCode()).isEqualTo(401);
     }
 
     @Test
