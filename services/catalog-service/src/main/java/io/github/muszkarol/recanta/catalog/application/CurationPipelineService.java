@@ -1,0 +1,98 @@
+package io.github.muszkarol.recanta.catalog.application;
+
+import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
+import io.github.muszkarol.recanta.catalog.application.port.out.ReviewTaskRepository;
+import io.github.muszkarol.recanta.catalog.application.port.out.SpaceRepository;
+import io.github.muszkarol.recanta.catalog.domain.CatalogException;
+import io.github.muszkarol.recanta.catalog.domain.Document;
+import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
+import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
+import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
+import io.github.muszkarol.recanta.commons.context.Ids;
+import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
+import io.github.muszkarol.recanta.commons.events.EventEnvelope;
+import io.github.muszkarol.recanta.commons.events.Topics;
+import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
+import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
+import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
+import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Applies curation pipeline events to the catalog and decides between automatic approval and review. */
+@Transactional
+public class CurationPipelineService {
+
+    private final SpaceRepository spaces;
+    private final DocumentRepository documents;
+    private final ReviewTaskRepository reviews;
+    private final DomainEventPublisher events;
+    private final Clock clock;
+    private final Duration reviewSla;
+
+    public CurationPipelineService(SpaceRepository spaces, DocumentRepository documents, ReviewTaskRepository reviews,
+            DomainEventPublisher events, Clock clock, Duration reviewSla) {
+        this.spaces = spaces;
+        this.documents = documents;
+        this.reviews = reviews;
+        this.events = events;
+        this.clock = clock;
+        this.reviewSla = reviewSla;
+    }
+
+    public void onUploaded(DocumentUploaded e) {
+        KnowledgeSpace space = spaces.findSpace(e.tenantId(), e.spaceId())
+                .orElseThrow(() -> CatalogException.notFound("Space", e.spaceId()));
+        if (documents.findVersion(e.tenantId(), e.versionId()).isPresent()) {
+            return;
+        }
+        if (documents.findDocument(e.tenantId(), e.documentId()).isEmpty()) {
+            documents.save(new Document(e.documentId(), e.tenantId(), e.spaceId(), e.title(), e.rawObjectUri(), e.tags(), null,
+                    e.uploadedAt()));
+        }
+        documents.saveVersion(new DocumentVersion(e.versionId(), e.tenantId(), e.documentId(), e.versionNumber(),
+                e.sha256(), VersionStatus.UPLOADED, space.defaultClassification(), e.uploadedBy(), e.uploadedAt(),
+                e.uploadedAt(), null, null));
+    }
+
+    public void onExtracted(DocumentExtracted e) {
+        DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
+        if (version.status() == VersionStatus.UPLOADED) {
+            documents.saveVersion(version.moveTo(VersionStatus.EXTRACTED, clock.instant()));
+        }
+    }
+
+    public void onPiiProcessed(DocumentPiiProcessed e) {
+        Instant now = clock.instant();
+        DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
+        if (version.status() != VersionStatus.EXTRACTED && version.status() != VersionStatus.CLEANED) {
+            return;
+        }
+        Document doc = documents.findDocument(e.tenantId(), version.documentId())
+                .orElseThrow(() -> CatalogException.notFound("Document", version.documentId()));
+        KnowledgeSpace space = spaces.findSpace(e.tenantId(), doc.spaceId())
+                .orElseThrow(() -> CatalogException.notFound("Space", doc.spaceId()));
+        DocumentVersion processed = version.moveTo(VersionStatus.PII_PROCESSED, now);
+
+        if (space.reviewPolicy().needsHumanReview(processed.classification(), e.suspiciousInstructions())) {
+            documents.saveVersion(processed.moveTo(VersionStatus.IN_REVIEW, now));
+            reviews.save(new ReviewTask(Ids.newId("rvw", now), e.tenantId(), doc.spaceId(), doc.id(), version.id(),
+                    version.createdBy(), space.reviewPolicy().requiredApprovals(processed.classification()),
+                    ReviewTask.Status.OPEN, List.of(), now, now.plus(reviewSla)));
+        } else {
+            documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
+            var payload = new DocumentApproved(e.tenantId(), doc.id(), version.id(), null, true, now);
+            events.publish(Topics.DOCUMENT_APPROVED,
+                    EventEnvelope.of("document.approved", e.tenantId(), null, payload, now));
+        }
+    }
+
+    private DocumentVersion requireVersion(String tenantId, String versionId) {
+        return documents.findVersion(tenantId, versionId)
+                .orElseThrow(() -> CatalogException.notFound("Version", versionId));
+    }
+}
