@@ -1,0 +1,49 @@
+asyncapi: 3.0.0
+info:
+  title: Recanta events
+  version: "1"
+  description: Integration events on Kafka. Key is tenant_id; payload schemas are in contracts/src/main/avro.
+defaultContentType: application/json
+channels:
+  documentUploaded:
+    address: recanta.curation.document_uploaded.v1
+    messages: { DocumentUploaded: { payload: { $ref: "../src/main/avro/DocumentUploaded.avsc" } } }
+  documentPiiProcessed:
+    address: recanta.curation.document_pii_processed.v1
+    messages: { DocumentPiiProcessed: { payload: { $ref: "../src/main/avro/DocumentPiiProcessed.avsc" } } }
+  documentApproved:
+    address: recanta.curation.document_approved.v1
+    messages: { DocumentApproved: { payload: { $ref: "../src/main/avro/DocumentApproved.avsc" } } }
+  versionPublished:
+    address: recanta.curation.version_published.v1
+    messages: { VersionPublished: { payload: { $ref: "../src/main/avro/VersionPublished.avsc" } } }
+  versionIndexed:
+    address: recanta.curation.version_indexed.v1
+    messages: { VersionIndexed: { payload: { $ref: "../src/main/avro/VersionIndexed.avsc" } } }
+  knowledgeUsage:
+    address: recanta.trace.knowledge_usage.v1
+    messages: { KnowledgeUsageEvent: { payload: { $ref: "../src/main/avro/KnowledgeUsageEvent.avsc" } } }
+  answerReported:
+    address: recanta.trace.answer_reported.v1
+    messages: { AnswerReported: { payload: { $ref: "../src/main/avro/AnswerReported.avsc" } } }
+  grantChanged:
+    address: recanta.access.grant_changed.v1
+    messages: { GrantChanged: { payload: { $ref: "../src/main/avro/GrantChanged.avsc" } } }
+  recallOpened:
+    address: recanta.recall.recall_opened.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  recallApproved:
+    address: recanta.recall.recall_approved.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  recallClosed:
+    address: recanta.recall.recall_closed.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  knowledgeRecalled:
+    address: recanta.recall.knowledge_recalled.v1
+    messages: { KnowledgeRecalled: { payload: { $ref: "../src/main/avro/KnowledgeRecalled.avsc" } } }
+  revocationIssued:
+    address: recanta.recall.revocation_issued.v1
+    messages: { RevocationIssued: { payload: { $ref: "../src/main/avro/RevocationIssued.avsc" } } }
+  revocationAcked:
+    address: recanta.recall.revocation_acked.v1
+    messages: { RevocationAcked: { payload: { $ref: "../src/main/avro/RevocationAcked.avsc" } } }

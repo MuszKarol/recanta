@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package recanta.lineage.v1;
+
+option java_multiple_files = true;
+option java_package = "io.github.muszkarol.recanta.contracts.grpc.lineage";
+
+import "google/protobuf/timestamp.proto";
+
+service Lineage {
+  // Dry run: computes reach of a recall scope and stores an immutable snapshot.
+  rpc ComputeImpact(ImpactScope) returns (ImpactSummary);
+}
+
+message ImpactScope {
+  string tenant_id = 1;
+  string recall_id = 2;
+  repeated string version_ids = 3;
+  repeated string document_ids = 4;
+  repeated string space_ids = 5;
+  repeated string agent_ids = 6;
+  google.protobuf.Timestamp from = 7;
+  google.protobuf.Timestamp to = 8;
+  int32 max_depth = 9;
+}
+
+message ImpactSummary {
+  string impact_id = 1;
+  string hash = 2;
+  int64 agents = 3;
+  int64 users = 4;
+  int64 answers = 5;
+  int64 artifacts = 6;
+  int64 data_subjects = 7;
+  map<string, int64> exposure_counts = 8;
+}
