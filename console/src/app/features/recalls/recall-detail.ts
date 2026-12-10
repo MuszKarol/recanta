@@ -68,6 +68,9 @@ export class RecallDetail {
 
   protected readonly recall = signal<Recall | null>(null);
   protected readonly impact = signal<Impact | null>(null);
+  protected readonly derived = computed(
+    () => this.impact()?.targets.filter((t) => (t.depth ?? 0) > 0).length ?? 0,
+  );
   protected readonly exposures = signal<ExposurePage | null>(null);
   protected readonly revocations = signal<Revocation[]>([]);
   protected readonly notifications = signal<RecallNotification[]>([]);
