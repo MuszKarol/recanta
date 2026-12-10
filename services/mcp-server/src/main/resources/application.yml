@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: mcp-server
+  threads:
+    virtual:
+      enabled: true
+  ai:
+    mcp:
+      server:
+        name: recanta
+        version: 0.1.0
+        type: sync
+        protocol: MODERN
+        modern:
+          mcp-endpoint: /mcp
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8088}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [mcp-server]
+    public-paths: [/.well-known/oauth-protected-resource, /actuator/health/**]
+  mcp:
+    retrieval-url: ${RETRIEVAL_URL:http://localhost:8086}
+    trace-url: ${TRACE_URL:http://localhost:8087}
+    recall-url: ${RECALL_URL:http://localhost:8091}
+    resource-url: ${MCP_RESOURCE_URL:http://localhost:8088/mcp}
+    issuer: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
