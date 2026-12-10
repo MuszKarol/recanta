@@ -1,0 +1,30 @@
+<nav class="navbar navbar-dark bg-primary px-3">
+  <a class="navbar-brand fw-semibold" routerLink="/">Recanta</a>
+  <div class="d-flex align-items-center gap-3 text-white">
+    @if (auth.userName(); as name) {
+      <span class="small">{{ name }}</span>
+    }
+    <button type="button" class="btn btn-sm btn-outline-light" (click)="auth.logout()">
+      Sign out
+    </button>
+  </div>
+</nav>
+<div class="layout">
+  <aside class="sidebar border-end bg-white">
+    <nav class="nav flex-column py-3" aria-label="Main">
+      @for (link of links; track link.path) {
+        <a
+          class="nav-link"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+  </aside>
+  <main class="content p-4">
+    <router-outlet />
+  </main>
+</div>

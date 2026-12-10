@@ -1,0 +1,6 @@
+{
+  "apiUrl": "http://localhost:8080",
+  "issuer": "http://localhost:8081/realms/recanta",
+  "clientId": "console",
+  "scope": "openid profile email"
+}
