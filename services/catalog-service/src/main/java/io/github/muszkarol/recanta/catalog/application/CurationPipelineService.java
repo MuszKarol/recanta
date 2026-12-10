@@ -1,8 +1,10 @@
 package io.github.muszkarol.recanta.catalog.application;
 
+import io.github.muszkarol.recanta.catalog.application.port.out.ArtifactRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.ReviewTaskRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.SpaceRepository;
+import io.github.muszkarol.recanta.catalog.domain.ArtifactType;
 import io.github.muszkarol.recanta.catalog.domain.CatalogException;
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
@@ -30,15 +32,17 @@ public class CurationPipelineService {
     private final SpaceRepository spaces;
     private final DocumentRepository documents;
     private final ReviewTaskRepository reviews;
+    private final ArtifactRepository artifacts;
     private final DomainEventPublisher events;
     private final Clock clock;
     private final Duration reviewSla;
 
     public CurationPipelineService(SpaceRepository spaces, DocumentRepository documents, ReviewTaskRepository reviews,
-            DomainEventPublisher events, Clock clock, Duration reviewSla) {
+            ArtifactRepository artifacts, DomainEventPublisher events, Clock clock, Duration reviewSla) {
         this.spaces = spaces;
         this.documents = documents;
         this.reviews = reviews;
+        this.artifacts = artifacts;
         this.events = events;
         this.clock = clock;
         this.reviewSla = reviewSla;
@@ -54,6 +58,7 @@ public class CurationPipelineService {
             documents.save(new Document(e.documentId(), e.tenantId(), e.spaceId(), e.title(), e.rawObjectUri(), e.tags(), null,
                     e.uploadedAt()));
         }
+        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.RAW, e.rawObjectUri());
         documents.saveVersion(new DocumentVersion(e.versionId(), e.tenantId(), e.documentId(), e.versionNumber(),
                 e.sha256(), VersionStatus.UPLOADED, space.defaultClassification(), e.uploadedBy(), e.uploadedAt(),
                 e.uploadedAt(), null, null));
@@ -61,6 +66,7 @@ public class CurationPipelineService {
 
     public void onExtracted(DocumentExtracted e) {
         DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
+        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.TEXT, e.textObjectUri());
         if (version.status() == VersionStatus.UPLOADED) {
             documents.saveVersion(version.moveTo(VersionStatus.EXTRACTED, clock.instant()));
         }
@@ -77,6 +83,7 @@ public class CurationPipelineService {
         KnowledgeSpace space = spaces.findSpace(e.tenantId(), doc.spaceId())
                 .orElseThrow(() -> CatalogException.notFound("Space", doc.spaceId()));
         DocumentVersion processed = version.moveTo(VersionStatus.PII_PROCESSED, now);
+        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.ANONYMIZED, e.anonymizedObjectUri());
 
         if (space.reviewPolicy().needsHumanReview(processed.classification(), e.suspiciousInstructions())) {
             documents.saveVersion(processed.moveTo(VersionStatus.IN_REVIEW, now));
@@ -85,7 +92,8 @@ public class CurationPipelineService {
                     ReviewTask.Status.OPEN, List.of(), now, now.plus(reviewSla)));
         } else {
             documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
-            var payload = new DocumentApproved(e.tenantId(), doc.id(), version.id(), null, true, now);
+            var payload = new DocumentApproved(e.tenantId(), doc.spaceId(), doc.id(), version.id(), null, true, now,
+                    processed.classification().level(), e.anonymizedObjectUri());
             events.publish(Topics.DOCUMENT_APPROVED,
                     EventEnvelope.of("document.approved", e.tenantId(), null, payload, now));
         }

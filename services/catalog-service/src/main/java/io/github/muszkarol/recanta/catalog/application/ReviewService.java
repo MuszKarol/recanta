@@ -1,8 +1,10 @@
 package io.github.muszkarol.recanta.catalog.application;
 
+import io.github.muszkarol.recanta.catalog.application.port.out.ArtifactRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.ReviewTaskRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.SpaceAccess;
+import io.github.muszkarol.recanta.catalog.domain.ArtifactType;
 import io.github.muszkarol.recanta.catalog.domain.CatalogException;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.ReviewDecision;
@@ -29,15 +31,18 @@ public class ReviewService {
 
     private final ReviewTaskRepository reviews;
     private final DocumentRepository documents;
+    private final ArtifactRepository artifacts;
     private final SpaceAccess access;
     private final DomainEventPublisher events;
     private final AuditClient audit;
     private final Clock clock;
 
-    public ReviewService(ReviewTaskRepository reviews, DocumentRepository documents, SpaceAccess access,
+    public ReviewService(ReviewTaskRepository reviews, DocumentRepository documents, ArtifactRepository artifacts,
+            SpaceAccess access,
             DomainEventPublisher events, AuditClient audit, Clock clock) {
         this.reviews = reviews;
         this.documents = documents;
+        this.artifacts = artifacts;
         this.access = access;
         this.events = events;
         this.audit = audit;
@@ -69,8 +74,11 @@ public class ReviewService {
         switch (decided.status()) {
             case APPROVED -> {
                 documents.saveVersion(version.moveTo(VersionStatus.APPROVED, now));
-                var payload = new DocumentApproved(caller.tenantId(), task.documentId(), task.versionId(),
-                        caller.subjectId(), false, now);
+                String anonymized = artifacts.find(caller.tenantId(), task.versionId(), ArtifactType.ANONYMIZED)
+                        .orElseThrow(() -> CatalogException.conflict("No anonymized artifact for " + task.versionId()));
+                var payload = new DocumentApproved(caller.tenantId(), task.spaceId(), task.documentId(),
+                        task.versionId(), caller.subjectId(), false, now, version.classification().level(),
+                        anonymized);
                 events.publish(Topics.DOCUMENT_APPROVED,
                         EventEnvelope.of("document.approved", caller.tenantId(), null, payload, now));
             }
