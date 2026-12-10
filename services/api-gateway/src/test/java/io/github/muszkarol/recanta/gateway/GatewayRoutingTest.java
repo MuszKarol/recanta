@@ -44,8 +44,9 @@ class GatewayRoutingTest {
     static final StubService AGENTS = new StubService("agents");
     static final StubService WEBHOOKS = new StubService("webhooks");
     static final StubService NOTIFICATIONS = new StubService("notifications");
+    static final StubService COMPLIANCE = new StubService("compliance");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
-            WEBHOOKS, NOTIFICATIONS);
+            WEBHOOKS, NOTIFICATIONS, COMPLIANCE);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -58,6 +59,7 @@ class GatewayRoutingTest {
         registry.add("AGENT_REGISTRY_URL", AGENTS::url);
         registry.add("REVOCATION_FEED_URL", WEBHOOKS::url);
         registry.add("NOTIFICATION_URL", NOTIFICATIONS::url);
+        registry.add("COMPLIANCE_URL", COMPLIANCE::url);
     }
 
     @AfterAll
@@ -191,6 +193,16 @@ class GatewayRoutingTest {
         assertThat(authorized("GET", "/api/notifications?recallId=rcl_1").statusCode()).isEqualTo(200);
         assertThat(NOTIFICATIONS.last().path()).isEqualTo("/api/notifications");
         assertThat(send("GET", "/api/notification-templates", Map.of()).statusCode()).isEqualTo(401);
+        assertThat(RECALL.last()).isNull();
+    }
+
+    @Test
+    void routesBreachReportsToTheComplianceService() throws Exception {
+        assertThat(authorized("GET", "/api/breach-reports?recallId=rcl_1").body()).contains("compliance");
+        assertThat(COMPLIANCE.last().path()).isEqualTo("/api/breach-reports");
+        assertThat(authorized("GET", "/api/breach-reports/brp_1/exports/bex_1").statusCode()).isEqualTo(200);
+        assertThat(COMPLIANCE.last().path()).isEqualTo("/api/breach-reports/brp_1/exports/bex_1");
+        assertThat(send("GET", "/api/breach-reports", Map.of()).statusCode()).isEqualTo(401);
         assertThat(RECALL.last()).isNull();
     }
 
