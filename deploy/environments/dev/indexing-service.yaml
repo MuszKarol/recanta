@@ -1,0 +1,2 @@
+keda:
+  bootstrapServers: recanta-kafka-kafka-bootstrap.recanta-data.svc:9092

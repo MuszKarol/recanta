@@ -1,0 +1,23 @@
+# Environment-independent values for api-gateway; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-edge
+nameOverride: api-gateway
+image:
+  repository: ghcr.io/muszkarol/recanta/api-gateway
+networkPolicy:
+  ingressFromNamespaces: []
+  egressToNamespaces: [recanta-curation, recanta-access, recanta-trace, recanta-recall, recanta-security, recanta-data]
+env:
+  CATALOG_URL: http://catalog-service.recanta-curation.svc
+  INGESTION_URL: http://ingestion-service.recanta-curation.svc
+  PRIVACY_URL: http://privacy-service.recanta-curation.svc
+  RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  MCP_SERVER_URL: http://mcp-server.recanta-access.svc
+  TRACE_URL: http://usage-trace-service.recanta-trace.svc
+  RECALL_URL: http://recall-service.recanta-recall.svc
+  TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+httpRoute:
+  enabled: true
+  pathPrefixes: [/api, /mcp, /.well-known/oauth-protected-resource]

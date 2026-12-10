@@ -1,0 +1,2 @@
+env:
+  CATALOG_URL: https://dev.recanta.example/documents/{documentId}?version={versionId}

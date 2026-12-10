@@ -1,0 +1,28 @@
+# Environment-independent values for usage-trace-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-trace
+nameOverride: usage-trace-service
+image:
+  repository: ghcr.io/muszkarol/recanta/usage-trace-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge, recanta-access]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/trace
+  OPENBAO_URL: http://openbao.recanta-security.svc:8200
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/trace/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/trace/db, property: password }
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/trace/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/trace/s3, property: secret-key }
+    - name: openbao
+      data:
+        - { secretKey: OPENBAO_TOKEN, remoteKey: recanta/trace/openbao, property: token }
+replicas: 2
+podDisruptionBudget:
+  enabled: true

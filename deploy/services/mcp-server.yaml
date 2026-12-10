@@ -1,0 +1,15 @@
+# Environment-independent values for mcp-server; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-access
+nameOverride: mcp-server
+image:
+  repository: ghcr.io/muszkarol/recanta/mcp-server
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-trace, recanta-recall, recanta-security]
+env:
+  RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  TRACE_URL: http://usage-trace-service.recanta-trace.svc
+  RECALL_URL: http://recall-service.recanta-recall.svc
+replicas: 2
+podDisruptionBudget:
+  enabled: true
