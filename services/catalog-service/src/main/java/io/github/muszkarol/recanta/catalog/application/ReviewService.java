@@ -78,7 +78,8 @@ public class ReviewService {
                         .orElseThrow(() -> CatalogException.conflict("No anonymized artifact for " + task.versionId()));
                 var payload = new DocumentApproved(caller.tenantId(), task.spaceId(), task.documentId(),
                         task.versionId(), caller.subjectId(), false, now, version.classification().level(),
-                        anonymized);
+                        anonymized, documents.findDocument(caller.tenantId(), task.documentId())
+                                .map(d -> d.title()).orElse(""));
                 events.publish(Topics.DOCUMENT_APPROVED,
                         EventEnvelope.of("document.approved", caller.tenantId(), null, payload, now));
             }

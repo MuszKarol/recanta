@@ -13,4 +13,5 @@ public record DocumentApproved(
         boolean automatic,
         Instant approvedAt,
         int classification,
-        String anonymizedObjectUri) {}
+        String anonymizedObjectUri,
+        String title) {}

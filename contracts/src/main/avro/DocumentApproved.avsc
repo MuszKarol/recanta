@@ -45,6 +45,11 @@
     {
       "name": "anonymizedObjectUri",
       "type": "string"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "default": ""
     }
   ]
 }

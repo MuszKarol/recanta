@@ -14,7 +14,7 @@ class EventCodecTest {
         var codec = new EventCodec(JsonMapper.builder().build());
         var at = Instant.parse("2026-11-23T09:00:00Z");
         var envelope = EventEnvelope.of("document.approved", "acme", "trace-1",
-                new DocumentApproved("acme", "spc_1", "doc_1", "ver_1", null, true, at, 1, "s3://anon/ver_1.txt"), at);
+                new DocumentApproved("acme", "spc_1", "doc_1", "ver_1", null, true, at, 1, "s3://anon/ver_1.txt", "Pricing"), at);
 
         EventEnvelope<DocumentApproved> decoded = codec.decode(codec.encode(envelope), DocumentApproved.class);
 

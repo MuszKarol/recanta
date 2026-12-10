@@ -93,7 +93,7 @@ public class CurationPipelineService {
         } else {
             documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
             var payload = new DocumentApproved(e.tenantId(), doc.spaceId(), doc.id(), version.id(), null, true, now,
-                    processed.classification().level(), e.anonymizedObjectUri());
+                    processed.classification().level(), e.anonymizedObjectUri(), doc.title());
             events.publish(Topics.DOCUMENT_APPROVED,
                     EventEnvelope.of("document.approved", e.tenantId(), null, payload, now));
         }
