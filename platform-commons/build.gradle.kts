@@ -12,5 +12,6 @@ dependencies {
     implementation("io.micrometer:micrometer-tracing")
     compileOnly("org.springframework.boot:spring-boot-starter-jdbc")
     compileOnly("org.springframework.kafka:spring-kafka")
+    compileOnly("software.amazon.awssdk:s3")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 }

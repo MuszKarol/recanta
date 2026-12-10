@@ -3,3 +3,4 @@ io.github.muszkarol.recanta.commons.security.RecantaSecurityAutoConfiguration
 io.github.muszkarol.recanta.commons.audit.AuditAutoConfiguration
 io.github.muszkarol.recanta.commons.outbox.OutboxAutoConfiguration
 io.github.muszkarol.recanta.commons.authz.OpenFgaAutoConfiguration
+io.github.muszkarol.recanta.commons.storage.StorageAutoConfiguration

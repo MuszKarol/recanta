@@ -17,6 +17,7 @@ dependencies {
     api(platform(libs.findLibrary("spring-boot-bom").get()))
     api(platform(libs.findLibrary("spring-ai-bom").get()))
     api(platform(libs.findLibrary("testcontainers-bom").get()))
+    api(platform(libs.findLibrary("awssdk-bom").get()))
     annotationProcessor(platform(libs.findLibrary("spring-boot-bom").get()))
     compileOnly("org.jspecify:jspecify")
     testCompileOnly("org.jspecify:jspecify")
