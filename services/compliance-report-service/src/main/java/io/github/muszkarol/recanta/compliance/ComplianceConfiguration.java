@@ -3,8 +3,7 @@ package io.github.muszkarol.recanta.compliance;
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
-import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
-import io.github.muszkarol.recanta.compliance.adapter.archive.ObjectStorageArchive;
+import io.github.muszkarol.recanta.compliance.adapter.archive.S3Archive;
 import io.github.muszkarol.recanta.compliance.adapter.document.DocxReportRenderer;
 import io.github.muszkarol.recanta.compliance.adapter.persistence.JdbcComplianceStore;
 import io.github.muszkarol.recanta.compliance.adapter.recall.LineageClient;
@@ -30,6 +29,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
+import software.amazon.awssdk.services.s3.S3Client;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
@@ -70,8 +70,8 @@ class ComplianceConfiguration {
     }
 
     @Bean
-    CompliancePorts.Archive archive(ObjectStorage storage, ComplianceProperties props) {
-        return new ObjectStorageArchive(storage, props.archiveBucket());
+    CompliancePorts.Archive archive(S3Client s3, ComplianceProperties props) {
+        return new S3Archive(s3, props.archiveBucket());
     }
 
     @Bean
