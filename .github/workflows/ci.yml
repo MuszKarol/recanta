@@ -12,6 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  SERVICES: >-
+    api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
+    usage-trace-service lineage-service recall-service mcp-server
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,3 +37,74 @@ jobs:
         with:
           name: test-reports
           path: "**/build/reports/tests/"
+
+  console:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  python-sdk:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: sdk/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev]'
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: OpenFGA model JSON matches the DSL
+        run: |
+          npm install --no-save --prefix contracts/openfga @openfga/syntax-transformer@0.2.3
+          node contracts/openfga/model-json.mjs
+      - name: Lint the chart
+        run: helm lint deploy/helm/recanta-service -f deploy/services/catalog-service.yaml
+      - name: Render every service for every environment
+        run: |
+          mkdir -p rendered
+          for env in dev prod; do
+            for file in deploy/services/*.yaml; do
+              name=$(basename "$file" .yaml)
+              extra=()
+              [ -f "deploy/environments/$env/$name.yaml" ] && extra=(-f "deploy/environments/$env/$name.yaml")
+              helm template "$name" deploy/helm/recanta-service \
+                -f "$file" -f "deploy/environments/$env/common.yaml" "${extra[@]}" > "rendered/$env-$name.yaml"
+            done
+          done
+      - name: Validate manifests
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.7.0 \
+            -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered deploy/platform deploy/argocd
+      - name: Compose file is valid
+        run: docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env.example --profile lite --profile app --profile ai --profile tools config -q
+
