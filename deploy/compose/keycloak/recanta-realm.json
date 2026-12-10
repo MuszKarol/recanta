@@ -307,7 +307,24 @@
       }
     }
   ],
-  "clientScopeMappings": {},
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "recall-service",
+        "roles": [
+          "view-users",
+          "query-users"
+        ]
+      },
+      {
+        "client": "notification-service",
+        "roles": [
+          "view-users",
+          "query-users"
+        ]
+      }
+    ]
+  },
   "scopeMappings": [
     {
       "clientScope": "knowledge:read",
@@ -477,13 +494,29 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "realm-management roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "realm-management",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
         "basic",
         "tenant",
         "impact:compute",
-        "impact:read"
+        "impact:read",
+        "kc-admin-api"
       ],
       "optionalClientScopes": [
         "recall:read"
@@ -498,9 +531,26 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
-      "protocolMappers": [],
+      "protocolMappers": [
+        {
+          "name": "realm-management roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "realm-management",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
       "defaultClientScopes": [
-        "basic"
+        "basic",
+        "kc-admin-api"
       ],
       "optionalClientScopes": []
     },
