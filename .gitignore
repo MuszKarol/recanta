@@ -21,6 +21,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
+.ruff_cache/
 
 # IDE and OS
 .idea/
