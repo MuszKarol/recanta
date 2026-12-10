@@ -11,6 +11,7 @@ Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs
 - JDK 25
 - Docker (local stack and integration tests)
 - Node.js 22 (console)
+- Python 3.10+ (Python SDK)
 
 ## Build
 
@@ -25,7 +26,7 @@ Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs
 | --- | --- |
 | `platform-commons/` | JWT resource server, caller context, audit client, event envelope, hash chain |
 | `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point, `recall-service` runs recalls as Temporal workflows |
-| `sdk/java/` | Java client for agents: search, answer reporting, revocation polling |
+| `sdk/java/`, `sdk/python/` | Agent clients: search, answer reporting, revocation polling |
 | `console/` | Angular, Bootstrap and SCSS web console for stewards and the DPO |
 | `build-logic/` | Gradle convention plugins |
 | `docs/` | Architecture and ADRs |
