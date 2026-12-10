@@ -8,6 +8,10 @@
       "type": "string"
     },
     {
+      "name": "spaceId",
+      "type": "string"
+    },
+    {
       "name": "documentId",
       "type": "string"
     },
@@ -33,6 +37,14 @@
         "type": "long",
         "logicalType": "timestamp-millis"
       }
+    },
+    {
+      "name": "classification",
+      "type": "int"
+    },
+    {
+      "name": "anonymizedObjectUri",
+      "type": "string"
     }
   ]
 }
