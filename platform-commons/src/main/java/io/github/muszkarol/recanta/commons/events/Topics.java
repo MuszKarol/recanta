@@ -7,22 +7,22 @@ public final class Topics {
 
     private static final Pattern SEGMENT = Pattern.compile("[a-z][a-z0-9_]*");
 
-    public static final String DOCUMENT_UPLOADED = name("curation", "document_uploaded");
-    public static final String DOCUMENT_EXTRACTED = name("curation", "document_extracted");
-    public static final String DOCUMENT_PII_PROCESSED = name("curation", "document_pii_processed");
-    public static final String DOCUMENT_APPROVED = name("curation", "document_approved");
-    public static final String VERSION_PUBLISHED = name("curation", "version_published");
-    public static final String VERSION_INDEXED = name("curation", "version_indexed");
-    public static final String KNOWLEDGE_USAGE = name("trace", "knowledge_usage");
-    public static final String ANSWER_REPORTED = name("trace", "answer_reported");
-    public static final String GRANT_CHANGED = name("access", "grant_changed");
-    public static final String RECALL_OPENED = name("recall", "recall_opened");
-    public static final String RECALL_APPROVED = name("recall", "recall_approved");
-    public static final String KNOWLEDGE_RECALLED = name("recall", "knowledge_recalled");
-    public static final String RECALL_CLOSED = name("recall", "recall_closed");
-    public static final String REVOCATION_ISSUED = name("recall", "revocation_issued");
-    public static final String REVOCATION_ACKED = name("recall", "revocation_acked");
-    public static final String AUDIT = name("audit", "event");
+    public static final String DOCUMENT_UPLOADED = "recanta.curation.document_uploaded.v1";
+    public static final String DOCUMENT_EXTRACTED = "recanta.curation.document_extracted.v1";
+    public static final String DOCUMENT_PII_PROCESSED = "recanta.curation.document_pii_processed.v1";
+    public static final String DOCUMENT_APPROVED = "recanta.curation.document_approved.v1";
+    public static final String VERSION_PUBLISHED = "recanta.curation.version_published.v1";
+    public static final String VERSION_INDEXED = "recanta.curation.version_indexed.v1";
+    public static final String KNOWLEDGE_USAGE = "recanta.trace.knowledge_usage.v1";
+    public static final String ANSWER_REPORTED = "recanta.trace.answer_reported.v1";
+    public static final String GRANT_CHANGED = "recanta.access.grant_changed.v1";
+    public static final String RECALL_OPENED = "recanta.recall.recall_opened.v1";
+    public static final String RECALL_APPROVED = "recanta.recall.recall_approved.v1";
+    public static final String KNOWLEDGE_RECALLED = "recanta.recall.knowledge_recalled.v1";
+    public static final String RECALL_CLOSED = "recanta.recall.recall_closed.v1";
+    public static final String REVOCATION_ISSUED = "recanta.recall.revocation_issued.v1";
+    public static final String REVOCATION_ACKED = "recanta.recall.revocation_acked.v1";
+    public static final String AUDIT = "recanta.audit.event.v1";
 
     private Topics() {}
 
