@@ -1,0 +1,14 @@
+# Environment-independent values for model-gateway; deploy/environments/<env>/ sets the model catalog.
+namespace: recanta-access
+nameOverride: model-gateway
+image:
+  repository: ghcr.io/muszkarol/recanta/model-gateway
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+networkPolicy:
+  ingressFromNamespaces: [recanta-curation]
+  egressToNamespaces: [recanta-security, recanta-ai]
+env:
+  # Models marked LOCAL must be served from these hosts.
+  MODEL_LOCAL_HOSTS: .recanta-ai.svc,.recanta-ai.svc.cluster.local

@@ -5,10 +5,10 @@ image:
   repository: ghcr.io/muszkarol/recanta/indexing-service
 networkPolicy:
   ingressFromNamespaces: []
-  egressToNamespaces: [recanta-security, recanta-data, recanta-ai]
+  egressToNamespaces: [recanta-security, recanta-data, recanta-access]
 env:
   VECTOR_DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/vectors
-  OLLAMA_URL: http://ollama.recanta-ai.svc:11434
+  MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
 externalSecrets:
   enabled: true
   secrets:
@@ -20,6 +20,9 @@ externalSecrets:
       data:
         - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/indexing/s3, property: access-key }
         - { secretKey: S3_SECRET_KEY, remoteKey: recanta/indexing/s3, property: secret-key }
+    - name: oidc
+      data:
+        - { secretKey: INDEXING_CLIENT_SECRET, remoteKey: recanta/indexing/oidc, property: client-secret }
 keda:
   enabled: true
   consumerGroup: indexing-service

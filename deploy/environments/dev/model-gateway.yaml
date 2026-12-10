@@ -1,0 +1,9 @@
+# Dev runs everything on Ollama in recanta-ai; there is no external model.
+env:
+  SPRING_APPLICATION_JSON: >-
+    {"recanta":{"models":{"catalog":[
+    {"id":"bge-m3","kind":"EMBEDDING","hosting":"LOCAL","protocol":"OLLAMA",
+     "baseUrl":"http://ollama.recanta-ai.svc:11434","dimensions":1024},
+    {"id":"bielik-11b","kind":"CHAT","hosting":"LOCAL","protocol":"OLLAMA",
+     "baseUrl":"http://ollama.recanta-ai.svc:11434","providerModel":"SpeakLeash/bielik-11b-v2.3-instruct"}
+    ]}}}

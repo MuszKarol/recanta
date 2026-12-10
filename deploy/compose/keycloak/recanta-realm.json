@@ -296,6 +296,15 @@
         "include.in.token.scope": "true",
         "display.on.consent.screen": "false"
       }
+    },
+    {
+      "name": "models:invoke",
+      "description": "Call models through model-gateway",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clientScopeMappings": {},
@@ -463,6 +472,66 @@
         "tenant",
         "impact:compute",
         "impact:read"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "indexing-service",
+      "name": "indexing-service",
+      "publicClient": false,
+      "secret": "${INDEXING_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience model-gateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "model-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "models:invoke"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "retrieval-service",
+      "name": "retrieval-service",
+      "publicClient": false,
+      "secret": "${RETRIEVAL_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience model-gateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "model-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "models:invoke"
       ],
       "optionalClientScopes": []
     },
