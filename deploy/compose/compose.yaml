@@ -257,6 +257,7 @@ services:
       TRACE_URL: http://usage-trace-service:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
+      REVOCATION_FEED_URL: http://revocation-feed-service:8080
       MCP_SERVER_URL: http://mcp-server:8080
       MCP_RESOURCE_URL: http://localhost:8080/mcp
       CONSOLE_ORIGINS: http://localhost:4200
@@ -344,6 +345,16 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/agents
       AGENT_WEBHOOK_HOSTS: ${AGENT_WEBHOOK_HOSTS:-}
       AGENT_INSECURE_WEBHOOK_HOSTS: localhost,host.docker.internal
+
+  revocation-feed-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/revocation-feed-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/revocations
+      WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:?set WEBHOOK_SECRET_KEY in .env}
+    # Lets local agents receive webhooks on the host.
+    extra_hosts: ["host.docker.internal:host-gateway"]
 
   mcp-server:
     <<: *service

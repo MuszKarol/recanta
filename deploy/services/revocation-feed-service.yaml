@@ -1,0 +1,25 @@
+# Environment-independent values for revocation-feed-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-recall
+nameOverride: revocation-feed-service
+image:
+  repository: ghcr.io/muszkarol/recanta/revocation-feed-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+  # Agent webhooks are public HTTPS endpoints; private ranges stay closed so a webhook URL cannot reach the cluster.
+  egressCidrs:
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [443]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/revocations
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/revocations/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/revocations/db, property: password }
+    - name: app
+      data:
+        - { secretKey: WEBHOOK_SECRET_KEY, remoteKey: recanta/revocations/webhooks, property: secret-key }
