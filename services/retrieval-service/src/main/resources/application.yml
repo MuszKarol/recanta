@@ -18,26 +18,30 @@ spring:
         enable.idempotence: true
     consumer:
       auto-offset-reset: earliest
-  ai:
-    model:
-      chat: none
-      embedding: ollama
-    ollama:
-      base-url: ${OLLAMA_URL:http://localhost:11434}
-      embedding:
-        options:
-          model: bge-m3
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+      client:
+        registration:
+          model-gateway:
+            provider: keycloak
+            client-id: ${OIDC_CLIENT_ID:retrieval-service}
+            client-secret: ${RETRIEVAL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: models:invoke
+        provider:
+          keycloak:
+            token-uri: ${OIDC_TOKEN_URI:${OIDC_ISSUER:http://localhost:8081/realms/recanta}/protocol/openid-connect/token}
 
 server:
   port: ${PORT:8086}
   shutdown: graceful
 
 recanta:
+  model-gateway:
+    url: ${MODEL_GATEWAY_URL:http://localhost:8094}
   security:
     audiences: [knowledge-api, mcp-server, console]
   openfga:

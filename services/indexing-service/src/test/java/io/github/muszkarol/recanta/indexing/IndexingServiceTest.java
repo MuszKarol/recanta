@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.indexing;
 
+import io.github.muszkarol.recanta.commons.context.Classification;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
@@ -76,9 +77,11 @@ class IndexingServiceTest {
     private final InMemoryObjectStorage storage = new InMemoryObjectStorage();
     private final MemoryIndex index = new MemoryIndex();
     private final List<EventEnvelope<?>> events = new ArrayList<>();
+    private final List<Classification> embeddedAt = new ArrayList<>();
     private final Embedder embedder = new Embedder() {
         @Override
-        public List<float[]> embed(List<String> texts) {
+        public List<float[]> embed(List<String> texts, Classification classification) {
+            embeddedAt.add(classification);
             return texts.stream().map(t -> new float[] {t.length(), 1f, 0f}).toList();
         }
 
@@ -117,6 +120,7 @@ class IndexingServiceTest {
             assertThat(c.classification()).isEqualTo(1);
             assertThat(c.spaceId()).isEqualTo("spc_1");
         });
+        assertThat(embeddedAt).isNotEmpty().containsOnly(Classification.INTERNAL);
         var indexed = (VersionIndexed) events.getFirst().payload();
         assertThat(indexed.chunkIds()).containsExactly("chk_ABC_000", "chk_ABC_001", "chk_ABC_002");
         assertThat(indexed.subjectTokensByChunk()).containsOnlyKeys("chk_ABC_000", "chk_ABC_002");

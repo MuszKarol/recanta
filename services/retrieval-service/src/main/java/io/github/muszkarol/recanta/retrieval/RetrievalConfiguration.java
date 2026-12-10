@@ -4,7 +4,8 @@ import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventCodec;
 import io.github.muszkarol.recanta.commons.tracing.TraceIds;
-import io.github.muszkarol.recanta.retrieval.adapter.out.embedding.SpringAiQueryEmbedder;
+import io.github.muszkarol.recanta.commons.models.ModelGatewayClient;
+import io.github.muszkarol.recanta.retrieval.adapter.out.embedding.GatewayQueryEmbedder;
 import io.github.muszkarol.recanta.retrieval.adapter.out.messaging.KafkaUsagePublisher;
 import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.JdbcChunkSearch;
 import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.VectorDatabase;
@@ -23,7 +24,6 @@ import io.github.muszkarol.recanta.retrieval.application.port.out.UsagePublisher
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 import java.time.Clock;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,8 +53,8 @@ class RetrievalConfiguration {
     }
 
     @Bean
-    QueryEmbedder queryEmbedder(EmbeddingModel model, RetrievalProperties p) {
-        return new SpringAiQueryEmbedder(model, p.embeddingDimensions());
+    QueryEmbedder queryEmbedder(ModelGatewayClient gateway, RetrievalProperties p) {
+        return new GatewayQueryEmbedder(gateway, p.embeddingModel(), p.embeddingDimensions());
     }
 
     @Bean

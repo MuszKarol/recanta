@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.indexing;
 
+import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
@@ -68,7 +69,8 @@ public class IndexingService {
         Map<String, List<String>> subjects = new LinkedHashMap<>();
         for (int from = 0; from < chunks.size(); from += batchSize) {
             List<Chunk> batch = chunks.subList(from, Math.min(chunks.size(), from + batchSize));
-            List<float[]> vectors = embedder.embed(batch.stream().map(c -> e.title() + "\n" + c.text()).toList());
+            List<float[]> vectors = embedder.embed(batch.stream().map(c -> e.title() + "\n" + c.text()).toList(),
+                    Classification.ofLevel(e.classification()));
             List<IndexedChunk> points = new ArrayList<>();
             for (int i = 0; i < batch.size(); i++) {
                 Chunk c = batch.get(i);

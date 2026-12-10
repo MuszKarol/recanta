@@ -1,24 +1,25 @@
 package io.github.muszkarol.recanta.indexing.embedding;
 
+import io.github.muszkarol.recanta.commons.context.Classification;
+import io.github.muszkarol.recanta.commons.models.ModelGatewayClient;
 import java.util.List;
-import org.springframework.ai.embedding.EmbeddingModel;
 
-/** Local embedding model (Ollama in development, TEI or vLLM in production); no data leaves the cluster. */
-public class SpringAiEmbedder implements Embedder {
+/** Embeds through model-gateway, which keeps chunks of each classification on models allowed to see them. */
+public class GatewayEmbedder implements Embedder {
 
-    private final EmbeddingModel model;
+    private final ModelGatewayClient gateway;
     private final String modelName;
     private final int dimensions;
 
-    public SpringAiEmbedder(EmbeddingModel model, String modelName, int dimensions) {
-        this.model = model;
+    public GatewayEmbedder(ModelGatewayClient gateway, String modelName, int dimensions) {
+        this.gateway = gateway;
         this.modelName = modelName;
         this.dimensions = dimensions;
     }
 
     @Override
-    public List<float[]> embed(List<String> texts) {
-        List<float[]> vectors = model.embed(texts);
+    public List<float[]> embed(List<String> texts, Classification classification) {
+        List<float[]> vectors = gateway.embed(modelName, classification, texts);
         for (float[] v : vectors) {
             if (v.length != dimensions) {
                 throw new IllegalStateException("Model " + modelName + " returned " + v.length
