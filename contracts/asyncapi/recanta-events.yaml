@@ -62,3 +62,6 @@ channels:
   revocationOverdue:
     address: recanta.recall.revocation_overdue.v1
     messages: { RevocationOverdue: { payload: { $ref: "../src/main/avro/RevocationOverdue.avsc" } } }
+  revocationDeliveryFailed:
+    address: recanta.recall.revocation_delivery_failed.v1
+    messages: { RevocationDeliveryFailed: { payload: { $ref: "../src/main/avro/RevocationDeliveryFailed.avsc" } } }
