@@ -93,6 +93,9 @@ networkPolicy:
   egressCidrs: []
   # - cidr: 10.0.20.0/24
   #   ports: [587]
+  # - cidr: 0.0.0.0/0
+  #   except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+  #   ports: [443]
   # Scrapes metrics and receives OTLP traces.
   observabilityNamespace: observability
   # Istio ambient: allow HBONE (15008) and the SNAT address of kubelet probes.
