@@ -1,0 +1,181 @@
+{
+  "type": "record",
+  "name": "KnowledgeUsageEvent",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "occurredAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "type",
+      "type": {
+        "type": "enum",
+        "name": "UsageType",
+        "symbols": [
+          "RETRIEVED",
+          "CITED",
+          "DENIED"
+        ]
+      }
+    },
+    {
+      "name": "requestId",
+      "type": "string"
+    },
+    {
+      "name": "traceId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "channel",
+      "type": {
+        "type": "enum",
+        "name": "Channel",
+        "symbols": [
+          "MCP",
+          "REST"
+        ]
+      }
+    },
+    {
+      "name": "toolName",
+      "type": "string"
+    },
+    {
+      "name": "grantId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "queryHash",
+      "type": "string"
+    },
+    {
+      "name": "caller",
+      "type": {
+        "type": "record",
+        "name": "Caller",
+        "fields": [
+          {
+            "name": "tenantId",
+            "type": "string"
+          },
+          {
+            "name": "subjectId",
+            "type": "string"
+          },
+          {
+            "name": "actorId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "clientId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "purpose",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "sessionId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "tokenId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "scopes",
+            "type": {
+              "type": "array",
+              "items": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "chunks",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "UsedChunk",
+          "fields": [
+            {
+              "name": "spaceId",
+              "type": "string"
+            },
+            {
+              "name": "documentId",
+              "type": "string"
+            },
+            {
+              "name": "versionId",
+              "type": "string"
+            },
+            {
+              "name": "chunkId",
+              "type": "string"
+            },
+            {
+              "name": "classification",
+              "type": "int"
+            },
+            {
+              "name": "rank",
+              "type": "int"
+            },
+            {
+              "name": "score",
+              "type": "float"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "denialReason",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    }
+  ]
+}

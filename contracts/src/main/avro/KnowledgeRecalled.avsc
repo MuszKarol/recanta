@@ -1,0 +1,93 @@
+{
+  "type": "record",
+  "name": "KnowledgeRecalled",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "type",
+      "type": {
+        "type": "enum",
+        "name": "RecallType",
+        "symbols": [
+          "ERROR",
+          "OUTDATED",
+          "LEAK",
+          "UNAUTHORIZED",
+          "POISONED"
+        ]
+      }
+    },
+    {
+      "name": "severity",
+      "type": {
+        "type": "enum",
+        "name": "Severity",
+        "symbols": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ]
+      }
+    },
+    {
+      "name": "documentIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "versionIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "chunkIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "replacementVersionId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "freezeSpaces",
+      "type": "boolean"
+    },
+    {
+      "name": "spaceIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "reason",
+      "type": "string"
+    },
+    {
+      "name": "recalledAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

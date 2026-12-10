@@ -1,0 +1,30 @@
+{
+  "type": "record",
+  "name": "RevocationAcked",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "revocationId",
+      "type": "string"
+    },
+    {
+      "name": "agentId",
+      "type": "string"
+    },
+    {
+      "name": "removedCount",
+      "type": "int"
+    },
+    {
+      "name": "ackedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "type": "record",
+  "name": "DocumentPiiProcessed",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "documentId",
+      "type": "string"
+    },
+    {
+      "name": "versionId",
+      "type": "string"
+    },
+    {
+      "name": "anonymizedObjectUri",
+      "type": "string"
+    },
+    {
+      "name": "findingsByType",
+      "type": {
+        "type": "map",
+        "values": "int"
+      }
+    },
+    {
+      "name": "dataSubjects",
+      "type": "int"
+    },
+    {
+      "name": "suspiciousInstructions",
+      "type": "int"
+    },
+    {
+      "name": "processedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

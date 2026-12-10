@@ -15,6 +15,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "recanta"
 
+include("contracts")
 include("platform-commons")
 
 file("services").listFiles()
