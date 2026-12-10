@@ -8,12 +8,15 @@ import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.GrantChanged;
+import io.github.muszkarol.recanta.contracts.events.RevocationAcked;
+import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
 import io.github.muszkarol.recanta.retrieval.application.port.in.GrantRequest;
 import io.github.muszkarol.recanta.retrieval.application.port.out.AccessGraph;
 import io.github.muszkarol.recanta.retrieval.application.port.out.GrantRepository;
 import io.github.muszkarol.recanta.retrieval.domain.Grant;
-import io.github.muszkarol.recanta.retrieval.domain.GrantException;
 import io.github.muszkarol.recanta.retrieval.domain.GrantException.Code;
+import io.github.muszkarol.recanta.retrieval.domain.GrantException;
+import io.github.muszkarol.recanta.retrieval.domain.GrantStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -109,6 +112,39 @@ public class GrantService {
         return active;
     }
 
+    /** An agent that misses a revocation deadline loses access until it acknowledges (recall escalation). */
+    public void suspendForOverdueRevocation(RevocationOverdue e) {
+        Instant now = clock.instant();
+        for (Grant grant : grants.findByAgent(e.tenantId(), e.agentId())) {
+            if (grant.status() == GrantStatus.ACTIVE) {
+                Grant suspended = grant.suspend(overdueReason(e.revocationId()), now);
+                grants.save(suspended);
+                changed(suspended, "SUSPENDED", suspended.statusReason(), now);
+                systemAudit(e.tenantId(), "grant.suspended", suspended, Map.of("revocationId", e.revocationId(),
+                        "recallId", e.recallId()));
+            }
+        }
+    }
+
+    /** Lifts only the suspensions caused by this revocation; a steward's own suspension stays. */
+    public void reinstateAfterAck(RevocationAcked e) {
+        Instant now = clock.instant();
+        String reason = overdueReason(e.revocationId());
+        for (Grant grant : grants.findByAgent(e.tenantId(), e.agentId())) {
+            if (grant.status() == GrantStatus.SUSPENDED && reason.equals(grant.statusReason())
+                    && grant.expiresAt().isAfter(now)) {
+                Grant active = grant.reinstate(now);
+                grants.save(active);
+                changed(active, "REINSTATED", "revocation " + e.revocationId() + " acknowledged", now);
+                systemAudit(e.tenantId(), "grant.reinstated", active, Map.of("revocationId", e.revocationId()));
+            }
+        }
+    }
+
+    static String overdueReason(String revocationId) {
+        return "REVOCATION_OVERDUE:" + revocationId;
+    }
+
     @Transactional(readOnly = true)
     public Grant get(CallerContext caller, String grantId) {
         Grant grant = require(caller, grantId);
@@ -143,6 +179,11 @@ public class GrantService {
         var payload = new GrantChanged(grant.tenantId(), grant.id(), grant.agentId(), grant.spaceIds().stream()
                 .sorted().toList(), change, reason, now);
         events.publish(Topics.GRANT_CHANGED, EventEnvelope.of("grant.changed", grant.tenantId(), null, payload, now));
+    }
+
+    private void systemAudit(String tenantId, String action, Grant grant, Map<String, String> details) {
+        audit.record(new AuditEvent(clock.instant(), tenantId, "SYSTEM", "recall-escalation", action, "grant",
+                grant.id(), "OK", null, details));
     }
 
     private void audit(CallerContext caller, String action, Grant grant, Map<String, String> details) {

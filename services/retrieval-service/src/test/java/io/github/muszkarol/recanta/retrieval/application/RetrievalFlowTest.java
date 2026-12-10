@@ -10,6 +10,8 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.contracts.events.GrantChanged;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
+import io.github.muszkarol.recanta.contracts.events.RevocationAcked;
+import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeUsageEvent;
 import io.github.muszkarol.recanta.contracts.events.SpaceStatusChanged;
 import io.github.muszkarol.recanta.contracts.model.Channel;
@@ -203,6 +205,23 @@ class RetrievalFlowTest {
         assertDenied(agentForAnna(), DenialReason.NO_ACCESSIBLE_SPACE);
         assertThat(events).extracting(e -> ((GrantChanged) e.payload()).change())
                 .containsExactly("APPROVED", "SUSPENDED", "REVOKED");
+    }
+
+    @Test
+    void overdueRevocationSuspendsTheAgentUntilItAcknowledges() {
+        activeGrant(Set.of("spc_docs"), 1, Anonymization.MASKED);
+        String grantId = store.grants.values().iterator().next().id();
+
+        grants.suspendForOverdueRevocation(new RevocationOverdue("acme", "rev_1", "rcl_1", "support-bot", NOW, NOW));
+        assertDenied(agentForAnna(), DenialReason.NO_GRANT);
+
+        grants.reinstateAfterAck(new RevocationAcked("acme", "rev_other", "support-bot", 2, NOW));
+        assertDenied(agentForAnna(), DenialReason.NO_GRANT);
+
+        grants.reinstateAfterAck(new RevocationAcked("acme", "rev_1", "support-bot", 2, NOW));
+        assertThat(retrieval.search(agentForAnna(), query("gpt-x")).results()).hasSize(1);
+        assertThat(store.grants.get(grantId).statusReason()).isNull();
+        assertThat(audit).extracting(AuditEvent::action).contains("grant.suspended", "grant.reinstated");
     }
 
     @Test
