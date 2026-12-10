@@ -597,6 +597,16 @@
       "serviceAccountClientId": "support-bot"
     },
     {
+      "username": "service-account-indexing-service",
+      "enabled": true,
+      "serviceAccountClientId": "indexing-service"
+    },
+    {
+      "username": "service-account-retrieval-service",
+      "enabled": true,
+      "serviceAccountClientId": "retrieval-service"
+    },
+    {
       "username": "anna",
       "enabled": true,
       "email": "anna@recanta.local",
