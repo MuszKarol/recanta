@@ -5,7 +5,7 @@ image:
   repository: ghcr.io/muszkarol/recanta/api-gateway
 networkPolicy:
   ingressFromNamespaces: []
-  egressToNamespaces: [recanta-curation, recanta-access, recanta-trace, recanta-recall, recanta-security, recanta-data]
+  egressToNamespaces: [recanta-curation, recanta-access, recanta-control, recanta-trace, recanta-recall, recanta-security, recanta-data]
 env:
   CATALOG_URL: http://catalog-service.recanta-curation.svc
   INGESTION_URL: http://ingestion-service.recanta-curation.svc
@@ -14,6 +14,7 @@ env:
   MCP_SERVER_URL: http://mcp-server.recanta-access.svc
   TRACE_URL: http://usage-trace-service.recanta-trace.svc
   RECALL_URL: http://recall-service.recanta-recall.svc
+  AGENT_REGISTRY_URL: http://agent-registry-service.recanta-control.svc
   TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
 replicas: 2
 podDisruptionBudget:

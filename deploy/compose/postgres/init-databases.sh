@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creates one database per service on first start of the volume.
 set -eu
-for db in catalog ingestion privacy retrieval vectors trace lineage recall keycloak openfga; do
+for db in catalog ingestion privacy retrieval vectors trace lineage recall agents keycloak openfga; do
   psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = '$db'" \
     | grep -q 1 || psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE $db"
 done
