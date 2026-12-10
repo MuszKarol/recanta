@@ -17,6 +17,8 @@ rootProject.name = "recanta"
 
 include("contracts")
 include("platform-commons")
+include("sdk-java")
+project(":sdk-java").projectDir = file("sdk/java")
 
 file("services").listFiles()
     ?.filter { File(it, "build.gradle.kts").exists() }
