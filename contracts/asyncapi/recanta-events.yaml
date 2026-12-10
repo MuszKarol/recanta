@@ -77,3 +77,9 @@ channels:
   notificationRead:
     address: recanta.notification.read.v1
     messages: { NotificationRead: { payload: { $ref: "../src/main/avro/NotificationRead.avsc" } } }
+  breachReportDrafted:
+    address: recanta.compliance.breach_report_drafted.v1
+    messages: { BreachReportDrafted: { payload: { $ref: "../src/main/avro/BreachReportDrafted.avsc" } } }
+  breachReportDecided:
+    address: recanta.compliance.breach_report_decided.v1
+    messages: { BreachReportDecided: { payload: { $ref: "../src/main/avro/BreachReportDecided.avsc" } } }

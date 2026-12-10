@@ -1,0 +1,61 @@
+{
+  "type": "record",
+  "name": "BreachReportDecided",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "reportId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "version",
+      "type": "int"
+    },
+    {
+      "name": "risk",
+      "type": {
+        "type": "enum",
+        "name": "BreachRisk",
+        "symbols": [
+          "NONE",
+          "RISK",
+          "HIGH"
+        ]
+      }
+    },
+    {
+      "name": "decision",
+      "type": {
+        "type": "enum",
+        "name": "BreachDecision",
+        "symbols": [
+          "NOTIFY",
+          "NO_NOTIFICATION"
+        ]
+      }
+    },
+    {
+      "name": "decidedBy",
+      "type": "string"
+    },
+    {
+      "name": "late",
+      "type": "boolean"
+    },
+    {
+      "name": "decidedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}
