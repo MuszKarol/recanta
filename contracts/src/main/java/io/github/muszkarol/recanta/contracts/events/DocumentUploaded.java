@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.contracts.events;
 
 import java.time.Instant;
+import java.util.List;
 
 public record DocumentUploaded(
         String tenantId,
@@ -12,4 +13,11 @@ public record DocumentUploaded(
         String contentType,
         String sha256,
         String uploadedBy,
-        Instant uploadedAt) {}
+        Instant uploadedAt,
+        String title,
+        List<String> tags) {
+
+    public DocumentUploaded {
+        tags = List.copyOf(tags);
+    }
+}
