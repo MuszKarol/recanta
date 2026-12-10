@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.revocations.domain;
 
+import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import java.net.URI;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;

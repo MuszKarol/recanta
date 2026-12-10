@@ -2,10 +2,10 @@ package io.github.muszkarol.recanta.revocations.adapter.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import io.github.muszkarol.recanta.revocations.domain.Delivery;
 import io.github.muszkarol.recanta.revocations.domain.DeliveryStatus;
 import io.github.muszkarol.recanta.revocations.domain.Endpoint;
-import io.github.muszkarol.recanta.revocations.domain.RetryPolicy;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
