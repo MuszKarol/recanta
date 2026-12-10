@@ -112,6 +112,7 @@ services:
       SUPPORT_BOT_SECRET: ${SUPPORT_BOT_SECRET:?set SUPPORT_BOT_SECRET in .env}
       INDEXING_CLIENT_SECRET: ${INDEXING_CLIENT_SECRET:?set INDEXING_CLIENT_SECRET in .env}
       RETRIEVAL_CLIENT_SECRET: ${RETRIEVAL_CLIENT_SECRET:?set RETRIEVAL_CLIENT_SECRET in .env}
+      NOTIFICATION_CLIENT_SECRET: ${NOTIFICATION_CLIENT_SECRET:?set NOTIFICATION_CLIENT_SECRET in .env}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       CONSOLE_URL: http://localhost:4200
     ports: ["127.0.0.1:8081:8081"]
@@ -263,6 +264,8 @@ services:
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
       REVOCATION_FEED_URL: http://revocation-feed-service:8080
+      NOTIFICATION_URL: http://notification-service:8080
+      NOTIFICATION_READS_URL: ${NOTIFICATION_READS_URL:-http://notification-service:8080}
       MCP_SERVER_URL: http://mcp-server:8080
       MCP_RESOURCE_URL: http://localhost:8080/mcp
       CONSOLE_ORIGINS: http://localhost:4200
@@ -350,6 +353,8 @@ services:
       PUBLIC_URL: http://localhost:8080
       READ_LINK_SECRET: ${READ_LINK_SECRET:?set READ_LINK_SECRET in .env}
       DPO_EMAIL: dana@recanta.local
+      NOTIFICATION_DELIVERY: ${NOTIFICATION_DELIVERY:-service}
+      NOTIFICATION_URL: http://notification-service:8080
     depends_on:
       <<: *service-deps
       temporal: { condition: service_healthy }
@@ -372,6 +377,22 @@ services:
       WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:?set WEBHOOK_SECRET_KEY in .env}
     # Lets local agents receive webhooks on the host.
     extra_hosts: ["host.docker.internal:host-gateway"]
+
+  notification-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/notification-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/notifications
+      OIDC_TOKEN_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/token
+      NOTIFICATION_CLIENT_SECRET: ${NOTIFICATION_CLIENT_SECRET}
+      KEYCLOAK_URL: http://keycloak:8081
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      PUBLIC_URL: http://localhost:8080
+      READ_LINK_SECRET: ${READ_LINK_SECRET:?set READ_LINK_SECRET in .env}
+      NOTIFICATION_CHANNELS: ${NOTIFICATION_CHANNELS:-EMAIL}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
 
   mcp-server:
     <<: *service

@@ -11,6 +11,8 @@ env:
   LINEAGE_URL: http://lineage-service.recanta-recall.svc
   TEMPORAL_TARGET: temporal-frontend.recanta-data.svc:7233
   TEMPORAL_NAMESPACE: recanta
+  NOTIFICATION_DELIVERY: service
+  NOTIFICATION_URL: http://notification-service.recanta-recall.svc
 externalSecrets:
   enabled: true
   secrets:

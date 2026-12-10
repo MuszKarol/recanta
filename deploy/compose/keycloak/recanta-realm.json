@@ -465,6 +465,18 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience notification-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "notification-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -472,6 +484,23 @@
         "tenant",
         "impact:compute",
         "impact:read"
+      ],
+      "optionalClientScopes": [
+        "recall:read"
+      ]
+    },
+    {
+      "clientId": "notification-service",
+      "name": "notification-service",
+      "publicClient": false,
+      "secret": "${NOTIFICATION_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [],
+      "defaultClientScopes": [
+        "basic"
       ],
       "optionalClientScopes": []
     },
@@ -584,6 +613,17 @@
       "username": "service-account-recall-service",
       "enabled": true,
       "serviceAccountClientId": "recall-service",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "username": "service-account-notification-service",
+      "enabled": true,
+      "serviceAccountClientId": "notification-service",
       "clientRoles": {
         "realm-management": [
           "view-users",
