@@ -135,7 +135,9 @@ public class JdbcGraphStore implements GraphReader, GraphWriter {
         if (requestIds.isEmpty()) {
             return List.of();
         }
-        return jdbc.sql("SELECT * FROM answer_node WHERE tenant_id = :tenant AND request_ids && :requests")
+        return jdbc.sql("""
+                SELECT * FROM answer_node WHERE tenant_id = :tenant AND request_ids && CAST(:requests AS text[])
+                """)
                 .param("tenant", tenantId).param("requests", array(requestIds))
                 .query(this::answer).list();
     }
