@@ -13,6 +13,7 @@ const TONES: Record<string, string> = {
   PENDING: 'warning',
   SUSPENDED: 'danger',
   REVOKED: 'secondary',
+  EXPIRED: 'secondary',
   OPEN: 'warning',
   REJECTED: 'danger',
   PUBLISHED: 'success',
