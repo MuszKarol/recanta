@@ -43,18 +43,9 @@ recanta:
     access-key: ${S3_ACCESS_KEY:}
     secret-key: ${S3_SECRET_KEY:}
   trace:
-    request-wait: 3s
     retention: 730d
     anchor-bucket: recanta-trace-anchors
     max-query-rows: 1000
-    signing:
-      key-id: ${RECEIPT_KEY_ID:local-1}
-      private-key: ${RECEIPT_PRIVATE_KEY:}
-      public-key: ${RECEIPT_PUBLIC_KEY:}
-    openbao:
-      url: ${OPENBAO_URL:}
-      token: ${OPENBAO_TOKEN:}
-      key: recanta-receipts
 
 management:
   endpoints:

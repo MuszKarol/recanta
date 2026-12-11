@@ -4,7 +4,7 @@ public class TraceException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    public enum Code { FORBIDDEN, NOT_FOUND, INVALID, UNKNOWN_REQUEST, NOT_OWNER }
+    public enum Code { FORBIDDEN, NOT_FOUND, INVALID }
 
     private final Code code;
 
