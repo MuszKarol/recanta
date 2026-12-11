@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * Deny by default. A space is readable when the agent is its consumer, the user it acts for is its viewer,
  * an active grant covers it for the token's purpose and model, and the space is not frozen.
  */
-public class AccessResolver {
+public class AccessResolver implements AccessScopes {
 
     private final AccessGraph graph;
     private final GrantRepository grants;
@@ -42,6 +42,7 @@ public class AccessResolver {
         this.clock = clock;
     }
 
+    @Override
     public AccessScope resolve(CallerContext caller, String requiredScope, ModelUse model,
             Collection<String> requestedSpaces) {
         if (!caller.hasScope(requiredScope)) {

@@ -31,6 +31,12 @@ spring:
             client-secret: ${RETRIEVAL_CLIENT_SECRET:}
             authorization-grant-type: client_credentials
             scope: models:invoke
+          access-decision:
+            provider: keycloak
+            client-id: ${OIDC_CLIENT_ID:retrieval-service}
+            client-secret: ${RETRIEVAL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: access:decide
         provider:
           keycloak:
             token-uri: ${OIDC_TOKEN_URI:${OIDC_ISSUER:http://localhost:8081/realms/recanta}/protocol/openid-connect/token}
@@ -51,6 +57,10 @@ recanta:
   retrieval:
     # embedded: the MVP grant module; service: grants come from grant-service
     grants: ${GRANTS_SOURCE:embedded}
+    # embedded: decide here; service: ask access-decision-service and refuse when it does not answer
+    access: ${ACCESS_DECISION:embedded}
+    access-decision-url: ${ACCESS_DECISION_URL:http://localhost:8098}
+    access-decision-timeout: 500ms
     vector-db:
       url: ${VECTOR_DB_URL:jdbc:postgresql://localhost:5433/vectors}
       username: ${VECTOR_DB_USER:recanta}

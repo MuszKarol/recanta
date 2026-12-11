@@ -9,5 +9,8 @@ public enum DenialReason {
     MODEL_NOT_ALLOWED,
     SPACE_FROZEN,
     NOT_FOUND,
-    TRACE_UNAVAILABLE
+    TRACE_UNAVAILABLE,
+    /** The agent is suspended or retired in the registry. */
+    AGENT_BLOCKED,
+    DECISION_UNAVAILABLE
 }

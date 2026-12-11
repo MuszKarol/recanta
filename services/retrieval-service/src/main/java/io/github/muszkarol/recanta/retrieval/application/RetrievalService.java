@@ -7,8 +7,8 @@ import io.github.muszkarol.recanta.contracts.model.Caller;
 import io.github.muszkarol.recanta.contracts.model.UsageType;
 import io.github.muszkarol.recanta.contracts.model.UsedChunk;
 import io.github.muszkarol.recanta.retrieval.application.AccessScope.SpaceGrant;
-import io.github.muszkarol.recanta.retrieval.application.port.in.ChunkResult;
 import io.github.muszkarol.recanta.retrieval.application.port.in.ChunkResult.Citation;
+import io.github.muszkarol.recanta.retrieval.application.port.in.ChunkResult;
 import io.github.muszkarol.recanta.retrieval.application.port.in.DocumentView;
 import io.github.muszkarol.recanta.retrieval.application.port.in.RequestOrigin;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SearchQuery;
@@ -54,7 +54,7 @@ public class RetrievalService {
 
     private static final Logger log = LoggerFactory.getLogger(RetrievalService.class);
 
-    private final AccessResolver access;
+    private final AccessScopes access;
     private final ChunkSearch search;
     private final QueryEmbedder embedder;
     private final ContainmentStore containment;
@@ -63,7 +63,7 @@ public class RetrievalService {
     private final Supplier<@Nullable String> traceIds;
     private final Clock clock;
 
-    public RetrievalService(AccessResolver access, ChunkSearch search, QueryEmbedder embedder,
+    public RetrievalService(AccessScopes access, ChunkSearch search, QueryEmbedder embedder,
             ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings,
             Supplier<@Nullable String> traceIds, Clock clock) {
         this.access = access;

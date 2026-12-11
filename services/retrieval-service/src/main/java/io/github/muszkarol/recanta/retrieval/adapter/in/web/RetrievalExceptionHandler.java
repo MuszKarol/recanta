@@ -14,7 +14,7 @@ class RetrievalExceptionHandler {
     ProblemDetail denied(RetrievalDenied e) {
         HttpStatus status = switch (e.reason()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case TRACE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case TRACE_UNAVAILABLE, DECISION_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.FORBIDDEN;
         };
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());

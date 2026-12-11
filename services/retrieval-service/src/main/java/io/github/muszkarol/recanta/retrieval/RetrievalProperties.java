@@ -10,6 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param models          hosting of known model ids; any other model counts as external
  * @param failClosedLevel classification from which results wait for the usage event acknowledgement
  * @param traceTimeout    how long a fail-closed request waits for Kafka
+ * @param accessDecisionUrl     access-decision-service, used when {@code access} is {@code service}
+ * @param accessDecisionTimeout how long a request waits for a decision before it is refused
  */
 @ConfigurationProperties("recanta.retrieval")
 public record RetrievalProperties(
@@ -22,7 +24,9 @@ public record RetrievalProperties(
         @Nullable String catalogUrl,
         @Nullable String embeddingModel,
         int embeddingDimensions,
-        @Nullable Map<String, ModelHosting> models) {
+        @Nullable Map<String, ModelHosting> models,
+        @Nullable String accessDecisionUrl,
+        @Nullable Duration accessDecisionTimeout) {
 
     public record VectorDb(String url, String username, String password, int poolSize) {
 
@@ -41,5 +45,7 @@ public record RetrievalProperties(
         embeddingModel = embeddingModel == null ? "bge-m3" : embeddingModel;
         embeddingDimensions = embeddingDimensions <= 0 ? 1024 : embeddingDimensions;
         models = models == null ? Map.of() : Map.copyOf(models);
+        accessDecisionUrl = accessDecisionUrl == null ? "http://localhost:8098" : accessDecisionUrl;
+        accessDecisionTimeout = accessDecisionTimeout == null ? Duration.ofMillis(500) : accessDecisionTimeout;
     }
 }
