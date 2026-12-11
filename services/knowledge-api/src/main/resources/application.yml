@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: knowledge-api
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    apiversion:
+      use:
+        header: API-Version
+      supported: ["1"]
+      default: "1"
+  http:
+    clients:
+      read-timeout: 15s
+      connect-timeout: 2s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8103}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [knowledge-api]
+  knowledge:
+    retrieval-url: ${RETRIEVAL_URL:http://localhost:8086}
+    ledger-url: ${LEDGER_URL:http://localhost:8101}
+    recall-url: ${RECALL_URL:http://localhost:8091}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
