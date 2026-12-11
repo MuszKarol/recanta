@@ -5,19 +5,16 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @param allowedTypes media types detected from content (not from the client header) that may be ingested
- * @param maxTextCharacters extraction stops after this many characters
+ * @param allowedTypes media types detected from content (not from the client header) that may be ingested;
+ *                     images are read by OCR in extraction-service
  */
 @ConfigurationProperties("recanta.ingestion")
 public record IngestionProperties(
         @Nullable String rawBucket,
-        @Nullable String textBucket,
-        @Nullable Set<String> allowedTypes,
-        int maxTextCharacters) {
+        @Nullable Set<String> allowedTypes) {
 
     public IngestionProperties {
         rawBucket = rawBucket == null ? "recanta-raw" : rawBucket;
-        textBucket = textBucket == null ? "recanta-text" : textBucket;
         allowedTypes = allowedTypes == null ? Set.of(
                 "application/pdf",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -26,7 +23,9 @@ public record IngestionProperties(
                 "text/plain",
                 "text/markdown",
                 "text/html",
-                "text/csv") : Set.copyOf(allowedTypes);
-        maxTextCharacters = maxTextCharacters <= 0 ? 5_000_000 : maxTextCharacters;
+                "text/csv",
+                "image/png",
+                "image/jpeg",
+                "image/tiff") : Set.copyOf(allowedTypes);
     }
 }

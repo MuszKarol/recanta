@@ -10,7 +10,6 @@ dependencies {
     implementation("software.amazon.awssdk:s3")
     implementation(libs.tika.core)
     implementation(libs.tika.parsers)
-    implementation(libs.tika.langdetect)
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 
