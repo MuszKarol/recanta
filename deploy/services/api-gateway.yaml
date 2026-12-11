@@ -11,6 +11,7 @@ env:
   INGESTION_URL: http://ingestion-service.recanta-curation.svc
   PRIVACY_URL: http://privacy-service.recanta-curation.svc
   RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  GRANTS_URL: http://grant-service.recanta-control.svc
   MCP_SERVER_URL: http://mcp-server.recanta-access.svc
   TRACE_URL: http://usage-trace-service.recanta-trace.svc
   RECALL_URL: http://recall-service.recanta-recall.svc

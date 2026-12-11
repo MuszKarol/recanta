@@ -10,6 +10,7 @@ env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/retrieval
   VECTOR_DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/vectors
   MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
+  GRANTS_SOURCE: service
 externalSecrets:
   enabled: true
   secrets:

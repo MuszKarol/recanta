@@ -261,6 +261,7 @@ services:
       INGESTION_URL: http://ingestion-service:8080
       PRIVACY_URL: http://privacy-service:8080
       RETRIEVAL_URL: http://retrieval-service:8080
+      GRANTS_URL: http://grant-service:8080
       TRACE_URL: http://usage-trace-service:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
@@ -312,6 +313,7 @@ services:
     environment:
       <<: [*env, *vectors, *model-gateway]
       DB_URL: jdbc:postgresql://postgres:5432/retrieval
+      GRANTS_SOURCE: service
       RETRIEVAL_CLIENT_SECRET: ${RETRIEVAL_CLIENT_SECRET}
       CATALOG_URL: http://localhost:4200/documents/{documentId}?version={versionId}
 
@@ -369,6 +371,13 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/agents
       AGENT_WEBHOOK_HOSTS: ${AGENT_WEBHOOK_HOSTS:-}
       AGENT_INSECURE_WEBHOOK_HOSTS: localhost,host.docker.internal
+
+  grant-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/grant-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/grants
 
   revocation-feed-service:
     <<: *service
