@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.authz.Relations;
+import io.github.muszkarol.recanta.commons.tenancy.TenantAwareDataSource;
 import io.github.muszkarol.recanta.tracequery.usage.JdbcUsageReader;
 import io.github.muszkarol.recanta.tracequery.usage.TraceQueries;
 import io.github.muszkarol.recanta.tracequery.usage.UsageReader;
@@ -33,7 +34,7 @@ class TraceQueryConfiguration {
 
     @Bean
     UsageReader usageReader(TraceSource source) {
-        return new JdbcUsageReader(JdbcClient.create(source.pool()));
+        return new JdbcUsageReader(JdbcClient.create(new TenantAwareDataSource(source.pool())));
     }
 
     @Bean
