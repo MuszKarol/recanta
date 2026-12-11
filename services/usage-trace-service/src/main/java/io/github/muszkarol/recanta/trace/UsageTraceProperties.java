@@ -7,12 +7,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("recanta.trace")
 public record UsageTraceProperties(
         @Nullable Duration retention,
-        @Nullable String anchorBucket,
-        int maxQueryRows) {
+        @Nullable String anchorBucket) {
 
     public UsageTraceProperties {
         retention = retention == null ? Duration.ofDays(730) : retention;
         anchorBucket = anchorBucket == null ? "recanta-trace-anchors" : anchorBucket;
-        maxQueryRows = maxQueryRows <= 0 ? 1000 : maxQueryRows;
     }
 }

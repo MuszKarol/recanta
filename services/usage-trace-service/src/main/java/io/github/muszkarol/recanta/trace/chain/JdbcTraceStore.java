@@ -90,32 +90,6 @@ public class JdbcTraceStore implements TraceStore {
     }
 
     @Override
-    public List<ChainedRecord> byDocument(String tenantId, String documentId, int limit) {
-        return jdbc.sql("""
-                SELECT * FROM knowledge_usage WHERE tenant_id = :tenant AND document_id = :document
-                ORDER BY occurred_at DESC, seq DESC LIMIT :limit
-                """)
-                .param("tenant", tenantId).param("document", documentId).param("limit", limit)
-                .query(JdbcTraceStore::chained).list();
-    }
-
-    @Override
-    public List<ChainedRecord> bySubject(String tenantId, String subjectId, int limit) {
-        return jdbc.sql("""
-                SELECT * FROM knowledge_usage WHERE tenant_id = :tenant AND subject_id = :subject
-                ORDER BY occurred_at DESC, seq DESC LIMIT :limit
-                """)
-                .param("tenant", tenantId).param("subject", subjectId).param("limit", limit)
-                .query(JdbcTraceStore::chained).list();
-    }
-
-    @Override
-    public List<ChainedRecord> byRequest(String tenantId, String requestId) {
-        return jdbc.sql("SELECT * FROM knowledge_usage WHERE tenant_id = :tenant AND request_id = :request ORDER BY seq")
-                .param("tenant", tenantId).param("request", requestId).query(JdbcTraceStore::chained).list();
-    }
-
-    @Override
     public int deleteOlderThan(Instant cutoff) {
         return jdbc.sql("DELETE FROM knowledge_usage WHERE occurred_at < :cutoff")
                 .param("cutoff", Timestamp.from(cutoff)).update();

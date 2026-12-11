@@ -33,11 +33,7 @@ server:
 
 recanta:
   security:
-    audiences: [knowledge-api, mcp-server, console]
-  openfga:
-    api-url: ${OPENFGA_URL:http://localhost:8090}
-    store-id: ${OPENFGA_STORE_ID:}
-    authorization-model-id: ${OPENFGA_MODEL_ID:}
+    audiences: [knowledge-api, console]
   storage:
     endpoint: ${S3_ENDPOINT:http://localhost:9000}
     access-key: ${S3_ACCESS_KEY:}
@@ -45,7 +41,6 @@ recanta:
   trace:
     retention: 730d
     anchor-bucket: recanta-trace-anchors
-    max-query-rows: 1000
 
 management:
   endpoints:

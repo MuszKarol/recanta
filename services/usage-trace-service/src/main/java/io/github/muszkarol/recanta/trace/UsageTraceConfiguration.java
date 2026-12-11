@@ -1,8 +1,8 @@
 package io.github.muszkarol.recanta.trace;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
-import io.github.muszkarol.recanta.commons.authz.Relations;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
+import io.github.muszkarol.recanta.trace.chain.ChainAudit;
 import io.github.muszkarol.recanta.trace.chain.ChainMaintenance;
 import io.github.muszkarol.recanta.trace.chain.ChainVerifier;
 import io.github.muszkarol.recanta.trace.chain.CitationRecorder;
@@ -10,7 +10,6 @@ import io.github.muszkarol.recanta.trace.chain.JdbcTraceStore;
 import io.github.muszkarol.recanta.trace.chain.TraceRecorder;
 import io.github.muszkarol.recanta.trace.chain.TraceStore;
 import io.github.muszkarol.recanta.trace.chain.UsageIngestService;
-import io.github.muszkarol.recanta.trace.query.TraceQueryService;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,8 +49,7 @@ class UsageTraceConfiguration {
     }
 
     @Bean
-    TraceQueryService traceQueryService(TraceStore store, ChainVerifier verifier, Relations relations,
-            AuditClient audit, UsageTraceProperties p, Clock clock) {
-        return new TraceQueryService(store, verifier, relations, audit, clock, p.maxQueryRows());
+    ChainAudit chainAudit(ChainVerifier verifier, AuditClient audit, Clock clock) {
+        return new ChainAudit(verifier, audit, clock);
     }
 }
