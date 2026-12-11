@@ -68,7 +68,7 @@ metadata:
     istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: restricted
   annotations:
-    recanta.io/contents: usage-trace
+    recanta.io/contents: usage-trace, answer-ledger, trace-query
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -17,6 +17,8 @@ env:
   REVIEWS_URL: http://review-service.recanta-control.svc
   MCP_SERVER_URL: http://mcp-server.recanta-access.svc
   TRACE_URL: http://usage-trace-service.recanta-trace.svc
+  TRACE_QUERY_URL: http://trace-query-service.recanta-trace.svc
+  LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
   RECALL_URL: http://recall-service.recanta-recall.svc
   AGENT_REGISTRY_URL: http://agent-registry-service.recanta-control.svc
   REVOCATION_FEED_URL: http://revocation-feed-service.recanta-recall.svc

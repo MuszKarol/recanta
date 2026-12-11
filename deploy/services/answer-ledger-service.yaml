@@ -1,0 +1,24 @@
+# Environment-independent values for answer-ledger-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-trace
+nameOverride: answer-ledger-service
+image:
+  repository: ghcr.io/muszkarol/recanta/answer-ledger-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge, recanta-access]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/ledger
+  OPENBAO_URL: http://openbao.recanta-security.svc:8200
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/ledger/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/ledger/db, property: password }
+    - name: openbao
+      data:
+        - { secretKey: OPENBAO_TOKEN, remoteKey: recanta/ledger/openbao, property: token }
+replicas: 2
+podDisruptionBudget:
+  enabled: true
