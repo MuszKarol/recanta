@@ -22,4 +22,5 @@ In the MVP ingestion-service parsed uploads with Tika in the same process that s
 - Uploads return as soon as the file is stored; heavy parsing scales on its own.
 - Scans and photos of documents become searchable.
 - One more database and one more image to patch; the base image follows the Temurin and Ubuntu updates through CI.
+- At cutover the `extraction-service` consumer group is created at the end of `document.uploaded` (`kafka-consumer-groups --reset-offsets --to-latest`) before ingestion stops extracting; otherwise the retained uploads are extracted again. Consumers tolerate that, but it costs OCR time.
 - OCR text is less reliable than a text layer. The `ocr` flag lets reviewers and cleaning treat it with care.
