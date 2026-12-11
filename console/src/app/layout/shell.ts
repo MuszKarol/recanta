@@ -16,6 +16,7 @@ export class Shell {
     { path: '/spaces', label: 'Spaces' },
     { path: '/grants', label: 'Agent grants' },
     { path: '/notification-templates', label: 'Notification templates' },
+    { path: '/breach-reports', label: 'Breach reports' },
     { path: '/audit', label: 'Usage trace' },
     { path: '/actions', label: 'Action log' },
   ];

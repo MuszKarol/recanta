@@ -23,6 +23,8 @@ const TONES: Record<string, string> = {
   OVERDUE: 'danger',
   ACKED: 'success',
   DRAFT: 'secondary',
+  DECIDED: 'success',
+  NOT_APPLICABLE: 'light',
   QUEUED: 'info',
   SENT: 'primary',
   READ: 'success',
