@@ -24,9 +24,17 @@ spring:
               predicates:
                 - Path=/mcp,/mcp/**
             - id: answer-ledger
+              uri: ${LEDGER_URL:http://localhost:8101}
+              predicates:
+                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**
+            - id: trace-verify
               uri: ${TRACE_URL:http://localhost:8087}
               predicates:
-                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**,/api/trace/**
+                - Path=/api/trace/verify
+            - id: trace-query
+              uri: ${TRACE_QUERY_URL:http://localhost:8102}
+              predicates:
+                - Path=/api/trace/**
             - id: recall
               uri: ${RECALL_URL:http://localhost:8091}
               predicates:
