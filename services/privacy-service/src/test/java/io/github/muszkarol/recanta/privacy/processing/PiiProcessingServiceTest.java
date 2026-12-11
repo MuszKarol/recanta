@@ -77,7 +77,7 @@ class PiiProcessingServiceTest {
     private DocumentExtracted extracted(String text) {
         URI uri = storage.put("recanta-text", "acme/doc_1/ver_1.txt", text.getBytes(StandardCharsets.UTF_8),
                 "text/plain");
-        return new DocumentExtracted("acme", "spc_1", "doc_1", "ver_1", uri.toString(), "pl", text.length(), T0);
+        return new DocumentExtracted("acme", "spc_1", "doc_1", "ver_1", uri.toString(), "pl", text.length(), T0, false, null, 0, Map.of());
     }
 
     @Test

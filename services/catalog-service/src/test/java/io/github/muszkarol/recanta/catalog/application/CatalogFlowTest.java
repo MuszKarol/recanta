@@ -76,7 +76,7 @@ class CatalogFlowTest {
         pipeline.onUploaded(new DocumentUploaded("acme", space.id(), docId, versionId, number, "s3://raw/" + versionId,
                 "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of("pricing")));
         pipeline.onExtracted(new DocumentExtracted("acme", space.id(), docId, versionId, "s3://text/" + versionId,
-                "pl", 1200, T0));
+                "pl", 1200, T0, false, 3, 0, Map.of()));
         pipeline.onPiiProcessed(new DocumentPiiProcessed("acme", docId, versionId, "s3://anon/" + versionId,
                 Map.of("EMAIL", 2), 1, suspicious, T0));
     }

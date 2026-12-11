@@ -11,6 +11,9 @@ channels:
   documentExtracted:
     address: recanta.curation.document_extracted.v1
     messages: { DocumentExtracted: { payload: { $ref: "../src/main/avro/DocumentExtracted.avsc" } } }
+  documentExtractionFailed:
+    address: recanta.curation.document_extraction_failed.v1
+    messages: { DocumentExtractionFailed: { payload: { $ref: "../src/main/avro/DocumentExtractionFailed.avsc" } } }
   documentPiiProcessed:
     address: recanta.curation.document_pii_processed.v1
     messages: { DocumentPiiProcessed: { payload: { $ref: "../src/main/avro/DocumentPiiProcessed.avsc" } } }

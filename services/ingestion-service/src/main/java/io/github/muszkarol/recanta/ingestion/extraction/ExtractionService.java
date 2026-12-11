@@ -15,6 +15,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,7 +71,8 @@ public class ExtractionService {
                 "text/plain; charset=utf-8");
         uploads.save(upload.extracted(text, result.language()));
         var payload = new DocumentExtracted(upload.tenantId(), upload.spaceId(), upload.documentId(),
-                upload.versionId(), text.toString(), result.language(), result.text().length(), now);
+                upload.versionId(), text.toString(), result.language(), result.text().length(), now,
+                false, null, 0, Map.of());
         events.publish(Topics.DOCUMENT_EXTRACTED,
                 EventEnvelope.of("document.extracted", upload.tenantId(), null, payload, now));
         for (String answerId : receipts.answerIds(result.text(), upload.tenantId())) {

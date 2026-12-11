@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "DocumentExtractionFailed",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {"name": "tenantId", "type": "string"},
+    {"name": "spaceId", "type": "string"},
+    {"name": "documentId", "type": "string"},
+    {"name": "versionId", "type": "string"},
+    {"name": "reason", "type": "string"},
+    {"name": "failedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}
