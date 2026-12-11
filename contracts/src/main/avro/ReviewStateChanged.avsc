@@ -1,0 +1,79 @@
+{
+  "type": "record",
+  "name": "ReviewStateChanged",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "ReviewKind",
+        "symbols": [
+          "DOCUMENT_VERSION",
+          "GRANT",
+          "RECALL",
+          "REMEDIATION"
+        ]
+      }
+    },
+    {
+      "name": "subjectId",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "ReviewStatus",
+        "symbols": [
+          "OPEN",
+          "APPROVED",
+          "REJECTED",
+          "WITHDRAWN"
+        ]
+      }
+    },
+    {
+      "name": "approvedBy",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "rejectedBy",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "refusedReviewerId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "refusedReason",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "changedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

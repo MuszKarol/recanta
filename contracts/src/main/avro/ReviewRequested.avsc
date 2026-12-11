@@ -1,0 +1,104 @@
+{
+  "type": "record",
+  "name": "ReviewRequested",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "ReviewKind",
+        "symbols": [
+          "DOCUMENT_VERSION",
+          "GRANT",
+          "RECALL",
+          "REMEDIATION"
+        ]
+      }
+    },
+    {
+      "name": "subjectId",
+      "type": "string"
+    },
+    {
+      "name": "title",
+      "type": "string"
+    },
+    {
+      "name": "spaceIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "submittedBy",
+      "type": "string"
+    },
+    {
+      "name": "requiredApprovals",
+      "type": "int"
+    },
+    {
+      "name": "eligibleReviewers",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "ReviewerRole",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "relation",
+              "type": [
+                "null",
+                "string"
+              ],
+              "default": null
+            },
+            {
+              "name": "scope",
+              "type": [
+                "null",
+                "string"
+              ],
+              "default": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "details",
+      "type": {
+        "type": "map",
+        "values": "string"
+      }
+    },
+    {
+      "name": "requestedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "dueAt",
+      "type": [
+        "null",
+        {
+          "type": "long",
+          "logicalType": "timestamp-millis"
+        }
+      ],
+      "default": null
+    }
+  ]
+}
