@@ -78,6 +78,15 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: pytest
 
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rego is formatted and its tests pass
+        run: |
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static fmt --fail /policy
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static test /policy -v
+
   deploy:
     runs-on: ubuntu-latest
     steps:
@@ -116,7 +125,7 @@ jobs:
 
   images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, console, deploy]
+    needs: [build, console, deploy, policy]
     runs-on: ubuntu-latest
     permissions:
       contents: read

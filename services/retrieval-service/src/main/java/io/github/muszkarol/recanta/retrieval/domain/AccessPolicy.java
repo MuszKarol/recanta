@@ -4,8 +4,9 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Contextual rule from {@code policy/retrieval.rego}: the highest classification a request may see is the lower of
- * the grant limit and the model cap. Local models may read everything, external ones at most Internal.
+ * Contextual rule from {@code policy/recanta/retrieval.rego}, for the MVP mode: the highest classification a request
+ * may see is the lower of the grant limit and the model cap. Local models may read everything, external ones at most
+ * Internal.
  */
 public final class AccessPolicy {
 
