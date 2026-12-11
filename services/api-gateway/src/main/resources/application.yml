@@ -58,6 +58,10 @@ spring:
               uri: ${GRANTS_URL:${RETRIEVAL_URL:http://localhost:8086}}
               predicates:
                 - Path=/api/grants,/api/grants/**
+            - id: audit
+              uri: ${AUDIT_URL:http://localhost:8099}
+              predicates:
+                - Path=/api/audit/**
             - id: access
               uri: ${ACCESS_DECISION_URL:http://localhost:8098}
               predicates:
