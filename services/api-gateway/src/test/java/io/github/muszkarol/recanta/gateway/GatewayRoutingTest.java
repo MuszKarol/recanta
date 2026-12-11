@@ -39,6 +39,7 @@ class GatewayRoutingTest {
     static final StubService TRACE = new StubService("trace");
     static final StubService LEDGER = new StubService("ledger");
     static final StubService TRACE_QUERY = new StubService("trace-query");
+    static final StubService KNOWLEDGE = new StubService("knowledge-api");
     static final StubService INGESTION = new StubService("ingestion");
     static final StubService CATALOG = new StubService("catalog");
     static final StubService MCP = new StubService("mcp");
@@ -53,7 +54,7 @@ class GatewayRoutingTest {
     static final StubService REVIEWS = new StubService("reviews");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
             WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT, REVIEWS,
-            LEDGER, TRACE_QUERY);
+            LEDGER, TRACE_QUERY, KNOWLEDGE);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -65,6 +66,7 @@ class GatewayRoutingTest {
         registry.add("TRACE_URL", TRACE::url);
         registry.add("LEDGER_URL", LEDGER::url);
         registry.add("TRACE_QUERY_URL", TRACE_QUERY::url);
+        registry.add("KNOWLEDGE_API_URL", KNOWLEDGE::url);
         registry.add("INGESTION_URL", INGESTION::url);
         registry.add("CATALOG_URL", CATALOG::url);
         registry.add("MCP_SERVER_URL", MCP::url);
@@ -121,7 +123,7 @@ class GatewayRoutingTest {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue(ClientRateLimitFilter.REMAINING_HEADER)).contains("39");
-        StubService.Received received = RETRIEVAL.last();
+        StubService.Received received = KNOWLEDGE.last();
         assertThat(received.path()).isEqualTo("/api/knowledge/search");
         assertThat(received.headers().getFirst("Authorization")).isEqualTo("Bearer " + TOKEN);
         assertThat(received.headers().getFirst("traceparent")).contains(TRACE_ID);
@@ -132,12 +134,13 @@ class GatewayRoutingTest {
 
     @Test
     void routesEachApiToItsService() throws Exception {
-        assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("ledger");
+        assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("knowledge-api");
+        assertThat(authorized("POST", "/api/knowledge/answers/ans_1/deliveries").body()).contains("knowledge-api");
         assertThat(authorized("GET", "/api/knowledge/receipts/keys").body()).contains("ledger");
         assertThat(authorized("GET", "/api/trace/verify").body()).contains("\"trace\"");
         assertThat(authorized("GET", "/api/trace/stats").body()).contains("trace-query");
         assertThat(authorized("GET", "/api/trace/agents/support-bot/usage").body()).contains("trace-query");
-        assertThat(authorized("GET", "/api/knowledge/spaces").body()).contains("retrieval");
+        assertThat(authorized("GET", "/api/knowledge/spaces").body()).contains("knowledge-api");
         assertThat(authorized("POST", "/api/grants").body()).contains("grants");
         assertThat(authorized("POST", "/api/grants/grt_1/renew").body()).contains("grants");
         assertThat(authorized("GET", "/api/access/explain?agentId=a&documentId=d").body()).contains("access");
@@ -150,8 +153,8 @@ class GatewayRoutingTest {
         assertThat(authorized("POST", "/api/reviews/rev_1/approve").body()).contains("reviews");
         assertThat(authorized("POST", "/mcp").body()).contains("mcp");
         assertThat(authorized("POST", "/api/recalls").body()).contains("recall");
-        assertThat(authorized("GET", "/api/knowledge/revocations").body()).contains("recall");
-        assertThat(authorized("POST", "/api/knowledge/revocations/rev_1/ack").body()).contains("recall");
+        assertThat(authorized("GET", "/api/knowledge/revocations").body()).contains("knowledge-api");
+        assertThat(authorized("POST", "/api/knowledge/revocations/rev_1/ack").body()).contains("knowledge-api");
     }
 
     @Test
@@ -161,7 +164,7 @@ class GatewayRoutingTest {
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.headers().firstValue("WWW-Authenticate")).hasValueSatisfying(value ->
                 assertThat(value).contains("resource_metadata=").contains("/.well-known/oauth-protected-resource"));
-        assertThat(RETRIEVAL.last()).isNull();
+        assertThat(KNOWLEDGE.last()).isNull();
     }
 
     @Test
@@ -186,7 +189,7 @@ class GatewayRoutingTest {
         assertThat(response.statusCode()).isEqualTo(429);
         assertThat(response.headers().firstValue("Retry-After")).contains("3");
         assertThat(response.body()).contains("RATE_LIMITED");
-        assertThat(RETRIEVAL.last()).isNull();
+        assertThat(KNOWLEDGE.last()).isNull();
     }
 
     @Test
