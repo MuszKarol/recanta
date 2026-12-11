@@ -26,6 +26,7 @@ env:
   NOTIFICATION_URL: http://notification-service.recanta-recall.svc
   NOTIFICATION_READS_URL: http://notification-service.recanta-recall.svc
   COMPLIANCE_URL: http://compliance-report-service.recanta-recall.svc
+  STEWARD_URL: http://steward-agent-service.recanta-curation.svc
   TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
 replicas: 2
 podDisruptionBudget:

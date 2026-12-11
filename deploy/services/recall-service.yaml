@@ -4,7 +4,7 @@ nameOverride: recall-service
 image:
   repository: ghcr.io/muszkarol/recanta/recall-service
 networkPolicy:
-  ingressFromNamespaces: [recanta-edge, recanta-access]
+  ingressFromNamespaces: [recanta-edge, recanta-access, recanta-curation]
   egressToNamespaces: [recanta-security, recanta-data]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/recall

@@ -1,0 +1,28 @@
+# Environment-independent values for steward-agent-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-curation
+nameOverride: steward-agent-service
+image:
+  repository: ghcr.io/muszkarol/recanta/steward-agent-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data, recanta-access, recanta-recall]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/steward
+  LINEAGE_URL: http://lineage-service.recanta-recall.svc
+  RECALL_URL: http://recall-service.recanta-recall.svc
+  MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/steward/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/steward/db, property: password }
+    # Read-only on the anonymized bucket.
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/steward/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/steward/s3, property: secret-key }
+    - name: oidc
+      data:
+        - { secretKey: STEWARD_CLIENT_SECRET, remoteKey: recanta/steward/oidc, property: client-secret }
