@@ -27,6 +27,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SearchResponse" }
         "403": { $ref: "#/components/responses/Denied" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /api/knowledge/documents/{documentId}:
     get:
       operationId: getDocument
@@ -42,6 +43,7 @@ paths:
               schema: { $ref: "#/components/schemas/DocumentView" }
         "403": { $ref: "#/components/responses/Denied" }
         "404": { description: Not found or not visible }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /api/knowledge/spaces:
     get:
       operationId: listSpaces
@@ -165,7 +167,19 @@ components:
             type: object
             properties:
               requestId: { type: string }
-              reason: { type: string, enum: [NO_GRANT, GRANT_EXPIRED, PURPOSE_MISMATCH, MODEL_NOT_ALLOWED, SPACE_FROZEN, TRACE_UNAVAILABLE] }
+              reason:
+                type: string
+                enum: [MISSING_SCOPE, NO_ACCESSIBLE_SPACE, NO_GRANT, PURPOSE_NOT_ALLOWED, MODEL_NOT_ALLOWED, SPACE_FROZEN,
+                  AGENT_BLOCKED]
+    Unavailable:
+      description: A dependency the request cannot be answered without is down; the request is refused, not served
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              requestId: { type: string }
+              reason: { type: string, enum: [TRACE_UNAVAILABLE, DECISION_UNAVAILABLE, EMBEDDING_UNAVAILABLE] }
   schemas:
     SearchRequest:
       type: object
