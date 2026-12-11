@@ -28,7 +28,7 @@ metadata:
     istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: restricted
   annotations:
-    recanta.io/contents: ingestion, extraction, privacy, indexing, catalog
+    recanta.io/contents: ingestion, extraction, cleaning, privacy, indexing, catalog
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
