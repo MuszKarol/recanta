@@ -277,6 +277,7 @@ services:
       TRACE_URL: http://usage-trace-service:8080
       TRACE_QUERY_URL: http://trace-query-service:8080
       LEDGER_URL: http://answer-ledger-service:8080
+      KNOWLEDGE_API_URL: http://knowledge-api:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
       REVOCATION_FEED_URL: http://revocation-feed-service:8080
@@ -477,6 +478,15 @@ services:
     depends_on:
       <<: *service-deps
       minio-bootstrap: { condition: service_completed_successfully }
+
+  knowledge-api:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/knowledge-api:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      RETRIEVAL_URL: http://retrieval-service:8080
+      LEDGER_URL: http://answer-ledger-service:8080
+      RECALL_URL: http://recall-service:8080
 
   mcp-server:
     <<: *service

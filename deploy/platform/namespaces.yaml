@@ -48,7 +48,7 @@ metadata:
     istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: restricted
   annotations:
-    recanta.io/contents: mcp-server, retrieval, model-gateway
+    recanta.io/contents: mcp-server, knowledge-api, retrieval, model-gateway
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

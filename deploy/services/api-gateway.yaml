@@ -19,6 +19,7 @@ env:
   TRACE_URL: http://usage-trace-service.recanta-trace.svc
   TRACE_QUERY_URL: http://trace-query-service.recanta-trace.svc
   LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
+  KNOWLEDGE_API_URL: http://knowledge-api.recanta-access.svc
   RECALL_URL: http://recall-service.recanta-recall.svc
   AGENT_REGISTRY_URL: http://agent-registry-service.recanta-control.svc
   REVOCATION_FEED_URL: http://revocation-feed-service.recanta-recall.svc
