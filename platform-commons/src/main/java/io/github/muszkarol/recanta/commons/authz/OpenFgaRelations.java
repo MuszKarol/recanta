@@ -62,7 +62,7 @@ public class OpenFgaRelations implements Relations {
     public void write(Collection<RelationTuple> tuples) {
         if (!tuples.isEmpty()) {
             Map<String, Object> body = base();
-            body.put("writes", Map.of("tuple_keys", toKeys(tuples, true)));
+            body.put("writes", Map.of("tuple_keys", toKeys(tuples, true), "on_duplicate", "ignore"));
             http.post().uri("/stores/{store}/write", storeId).body(body).retrieve().toBodilessEntity();
         }
     }
@@ -71,7 +71,7 @@ public class OpenFgaRelations implements Relations {
     public void delete(Collection<RelationTuple> tuples) {
         if (!tuples.isEmpty()) {
             Map<String, Object> body = base();
-            body.put("deletes", Map.of("tuple_keys", toKeys(tuples, false)));
+            body.put("deletes", Map.of("tuple_keys", toKeys(tuples, false), "on_missing", "ignore"));
             http.post().uri("/stores/{store}/write", storeId).body(body).retrieve().toBodilessEntity();
         }
     }
