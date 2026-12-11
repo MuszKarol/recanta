@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: steward-agent-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/steward}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons,classpath:db/migration
+  http:
+    clients:
+      connect-timeout: 5s
+      # A local model may take a while to compare long changes.
+      read-timeout: 120s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+      max-poll-records: 5
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+      client:
+        registration:
+          lineage:
+            provider: keycloak
+            client-id: ${STEWARD_CLIENT_ID:steward-agent}
+            client-secret: ${STEWARD_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: impact:compute,impact:read
+          recall:
+            provider: keycloak
+            client-id: ${STEWARD_CLIENT_ID:steward-agent}
+            client-secret: ${STEWARD_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: recall:write,recall:read
+          models:
+            provider: keycloak
+            client-id: ${STEWARD_CLIENT_ID:steward-agent}
+            client-secret: ${STEWARD_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: models:invoke
+        provider:
+          keycloak:
+            token-uri: ${OIDC_TOKEN_URI:${OIDC_ISSUER:http://localhost:8081/realms/recanta}/protocol/openid-connect/token}
+
+server:
+  port: ${PORT:8106}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [steward-agent-service, console]
+  storage:
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+  steward:
+    reach-window: ${STEWARD_REACH_WINDOW:90d}
+    max-changes-for-model: 20
+    lineage:
+      url: ${LINEAGE_URL:http://localhost:8089}
+      client-registration: lineage
+    recall:
+      url: ${RECALL_URL:http://localhost:8091}
+      client-registration: recall
+    models:
+      url: ${MODEL_GATEWAY_URL:http://localhost:8094}
+      client-registration: models
+      model: ${STEWARD_MODEL:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
