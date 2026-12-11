@@ -177,7 +177,7 @@ public class TextExtractor {
 
     static String normalize(String text) {
         return text.replace("\r\n", "\n")
-                .replace(' ', ' ')
+                .replace('\u00A0', ' ')
                 .replaceAll("[ \\x0B\\f]+", " ")
                 .replaceAll(" *\t *", "\t")
                 .replaceAll("\t+\n", "\n")

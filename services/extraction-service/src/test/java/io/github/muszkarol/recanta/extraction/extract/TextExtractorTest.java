@@ -97,6 +97,6 @@ class TextExtractorTest {
 
     @Test
     void normalizesWhitespaceButKeepsCells() {
-        assertThat(TextExtractor.normalize("  a   b \r\n\r\n\r\n\n c \t d\t\t\n")).isEqualTo("a b\n\nc\td");
+        assertThat(TextExtractor.normalize("  a \u00A0 b \r\n\r\n\r\n\n c \t d\t\t\n")).isEqualTo("a b\n\nc\td");
     }
 }
