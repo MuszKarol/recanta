@@ -52,9 +52,10 @@ class GatewayRoutingTest {
     static final StubService ACCESS = new StubService("access");
     static final StubService AUDIT = new StubService("audit");
     static final StubService REVIEWS = new StubService("reviews");
+    static final StubService STEWARD = new StubService("steward");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
             WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT, REVIEWS,
-            LEDGER, TRACE_QUERY, KNOWLEDGE);
+            LEDGER, TRACE_QUERY, KNOWLEDGE, STEWARD);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -63,6 +64,7 @@ class GatewayRoutingTest {
         registry.add("ACCESS_DECISION_URL", ACCESS::url);
         registry.add("AUDIT_URL", AUDIT::url);
         registry.add("REVIEWS_URL", REVIEWS::url);
+        registry.add("STEWARD_URL", STEWARD::url);
         registry.add("TRACE_URL", TRACE::url);
         registry.add("LEDGER_URL", LEDGER::url);
         registry.add("TRACE_QUERY_URL", TRACE_QUERY::url);
@@ -227,6 +229,13 @@ class GatewayRoutingTest {
         assertThat(COMPLIANCE.last().path()).isEqualTo("/api/breach-reports/brp_1/exports/bex_1");
         assertThat(send("GET", "/api/breach-reports", Map.of()).statusCode()).isEqualTo(401);
         assertThat(RECALL.last()).isNull();
+    }
+
+    @Test
+    void routesChangeReviewsToTheStewardAgent() throws Exception {
+        assertThat(authorized("GET", "/api/steward/change-reviews/stats").body()).contains("steward");
+        assertThat(STEWARD.last().path()).isEqualTo("/api/steward/change-reviews/stats");
+        assertThat(send("GET", "/api/steward/change-reviews", Map.of()).statusCode()).isEqualTo(401);
     }
 
     @Test

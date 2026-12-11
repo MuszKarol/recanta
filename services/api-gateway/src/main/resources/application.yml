@@ -62,6 +62,10 @@ spring:
               uri: ${COMPLIANCE_URL:http://localhost:8096}
               predicates:
                 - Path=/api/breach-reports,/api/breach-reports/**
+            - id: steward
+              uri: ${STEWARD_URL:http://localhost:8106}
+              predicates:
+                - Path=/api/steward/**
             - id: grants
               uri: ${GRANTS_URL:${RETRIEVAL_URL:http://localhost:8086}}
               predicates:
