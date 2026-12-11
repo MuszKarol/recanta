@@ -25,8 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Grant lifecycle driven by people. Stewards of every covered space request, approve, suspend and revoke;
  * the agent must be registered and active, and may only be granted the purposes it declares.
+ *
+ * <p>Every check runs before the first write, so a refused change leaves nothing to roll back; that lets a review
+ * decision be refused and reported inside the transaction that received it.
  */
-@Transactional
+@Transactional(noRollbackFor = GrantException.class)
 public class Grants {
 
     public static final int MAX_LIST = 200;
@@ -92,6 +95,20 @@ public class Grants {
                                     approved.id())));
         }
         return approved;
+    }
+
+    /** Turns down a pending grant; it can no longer be approved. */
+    public Grant reject(CallerContext caller, String grantId, String reason) {
+        Grant grant = require(caller, grantId);
+        requireSteward(caller, grant.spaceIds());
+        if (grant.status() != GrantStatus.PENDING) {
+            throw new GrantException(Code.CONFLICT, "Grant " + grantId + " is " + grant.status());
+        }
+        String note = "rejected by " + caller.subjectId() + ": " + reason;
+        Grant rejected = grant.revoke(note, clock.instant());
+        changes.apply(grant, rejected, Actor.user(caller.subjectId()), "grant.rejected", "REVOKED", note,
+                Map.of("reason", reason), caller.subjectId());
+        return rejected;
     }
 
     public Grant revoke(CallerContext caller, String grantId, String reason) {

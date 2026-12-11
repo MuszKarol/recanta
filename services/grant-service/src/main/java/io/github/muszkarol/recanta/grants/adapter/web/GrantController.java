@@ -79,6 +79,11 @@ class GrantController {
         return grants.approve(CallerContext.from(jwt), grantId);
     }
 
+    @PostMapping("/{grantId}/reject")
+    Grant reject(@AuthenticationPrincipal Jwt jwt, @PathVariable String grantId, @Valid @RequestBody ReasonRequest r) {
+        return grants.reject(CallerContext.from(jwt), grantId, r.reason());
+    }
+
     @PostMapping("/{grantId}/revoke")
     Grant revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable String grantId, @Valid @RequestBody ReasonRequest r) {
         return grants.revoke(CallerContext.from(jwt), grantId, r.reason());

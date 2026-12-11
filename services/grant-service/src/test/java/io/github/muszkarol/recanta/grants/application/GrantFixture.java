@@ -31,6 +31,7 @@ class GrantFixture {
     final InMemoryGrantStore store = new InMemoryGrantStore();
     final InMemoryRelations relations = new InMemoryRelations(clock);
     final List<EventEnvelope<?>> events = new ArrayList<>();
+    final List<EventEnvelope<?>> reviewEvents = new ArrayList<>();
     final List<AuditEvent> audit = new ArrayList<>();
     final AccessGraph graph = new AccessGraph() {
         @Override
@@ -48,9 +49,12 @@ class GrantFixture {
             }
         }
     };
-    final GrantChanges changes = new GrantChanges(store, graph, (topic, e) -> events.add(e), audit::add, clock);
+    final GrantReviews reviews = new GrantReviews((topic, e) -> reviewEvents.add(e), clock);
+    final GrantChanges changes = new GrantChanges(store, graph, (topic, e) -> events.add(e), audit::add, reviews,
+            clock);
     final Grants grants = new Grants(store, store, graph, changes, true, clock);
     final GrantAutomation automation = new GrantAutomation(store, store, changes, clock);
+    final GrantReviewDecisions reviewDecisions = new GrantReviewDecisions(grants, store, reviews);
 
     GrantFixture() {
         relations.write(List.of(
