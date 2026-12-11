@@ -307,6 +307,13 @@ services:
       <<: [*env, *s3]
       DB_URL: jdbc:postgresql://postgres:5432/ingestion
 
+  extraction-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/extraction-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/extraction
+
   privacy-service:
     <<: *service
     image: ghcr.io/muszkarol/recanta/privacy-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}

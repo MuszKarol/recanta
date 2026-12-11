@@ -14,7 +14,7 @@ concurrency:
 
 env:
   SERVICES: >-
-    api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
+    api-gateway catalog-service ingestion-service extraction-service privacy-service indexing-service retrieval-service
     usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service
     model-gateway notification-service compliance-report-service grant-service access-decision-service
     audit-service review-service answer-ledger-service trace-query-service knowledge-api
@@ -148,9 +148,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: sigstore/cosign-installer@v3
+      - name: Push extraction base image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/extraction-service/docker
+          push: true
+          tags: ${{ env.REGISTRY }}/extraction-base:${{ env.TAG }}
       - name: Push service images
         run: >-
           ./gradlew jib -x test
+          -PextractionBaseImage=${REGISTRY}/extraction-base:${TAG}
           -Djib.to.tags=${TAG}
           -Djib.to.auth.username=${{ github.actor }}
           -Djib.to.auth.password=${{ secrets.GITHUB_TOKEN }}
