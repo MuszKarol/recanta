@@ -40,6 +40,11 @@ export const routes: Routes = [
         path: 'grants',
         loadComponent: () => import('./features/grants/grants').then((m) => m.Grants),
       },
+      {
+        path: 'notification-templates',
+        loadComponent: () =>
+          import('./features/notifications/templates').then((m) => m.NotificationTemplates),
+      },
       { path: 'audit', loadComponent: () => import('./features/audit/audit').then((m) => m.Audit) },
       {
         path: 'actions',
