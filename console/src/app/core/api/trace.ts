@@ -36,7 +36,29 @@ export interface ChainCheck {
   lastHash: string;
 }
 
-export type TraceLookup = 'documents' | 'subjects' | 'requests';
+export interface AgentUsage {
+  agentId: string;
+  requests: number;
+  retrieved: number;
+  cited: number;
+}
+
+export interface DocumentUsage {
+  spaceId: string | null;
+  documentId: string;
+  retrieved: number;
+  cited: number;
+}
+
+export interface UsageStats {
+  from: string;
+  to: string;
+  byType: Record<string, number>;
+  agents: AgentUsage[];
+  documents: DocumentUsage[];
+}
+
+export type TraceLookup = 'documents' | 'subjects' | 'requests' | 'agents';
 
 @Injectable({ providedIn: 'root' })
 export class TraceApi {
@@ -49,6 +71,14 @@ export class TraceApi {
         ? `requests/${encodeURIComponent(id)}`
         : `${kind}/${encodeURIComponent(id)}/usage`;
     return this.http.get<ChainedRecord[]>(`${this.base}/${path}`);
+  }
+
+  /** Usage in the caller's spaces; the server defaults to the last 7 days. */
+  stats(from?: string, to?: string): Observable<UsageStats> {
+    const params: Record<string, string> = {};
+    if (from) params['from'] = from;
+    if (to) params['to'] = to;
+    return this.http.get<UsageStats>(`${this.base}/stats`, { params });
   }
 
   verify(): Observable<ChainCheck> {
