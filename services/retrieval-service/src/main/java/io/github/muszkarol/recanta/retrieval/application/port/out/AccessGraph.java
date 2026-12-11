@@ -1,8 +1,8 @@
 package io.github.muszkarol.recanta.retrieval.application.port.out;
 
 import java.time.Instant;
-import java.util.Collection;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /** Relationships kept in OpenFGA. */
 public interface AccessGraph {
@@ -14,7 +14,6 @@ public interface AccessGraph {
 
     boolean isSteward(String userId, String spaceId);
 
-    void addConsumer(String agentId, Collection<String> spaceIds, Instant expiresAt);
-
-    void removeConsumer(String agentId, Collection<String> spaceIds);
+    /** Sets the agent's {@code consumer} relation on the space to expire at {@code expiresAt}, or removes it. */
+    void setConsumer(String agentId, String spaceId, @Nullable Instant expiresAt);
 }

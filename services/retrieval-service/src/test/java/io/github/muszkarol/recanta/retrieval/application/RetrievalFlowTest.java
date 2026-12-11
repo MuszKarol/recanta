@@ -10,9 +10,9 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.contracts.events.GrantChanged;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
+import io.github.muszkarol.recanta.contracts.events.KnowledgeUsageEvent;
 import io.github.muszkarol.recanta.contracts.events.RevocationAcked;
 import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
-import io.github.muszkarol.recanta.contracts.events.KnowledgeUsageEvent;
 import io.github.muszkarol.recanta.contracts.events.SpaceStatusChanged;
 import io.github.muszkarol.recanta.contracts.model.Channel;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
@@ -36,10 +36,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -70,15 +70,13 @@ class RetrievalFlowTest {
         }
 
         @Override
-        public void addConsumer(String agentId, Collection<String> spaceIds, Instant expiresAt) {
-            spaceIds.forEach(s -> relations.write(List.of(new RelationTuple(RelationTuple.agent(agentId), "consumer",
-                    RelationTuple.space(s), expiresAt))));
-        }
-
-        @Override
-        public void removeConsumer(String agentId, Collection<String> spaceIds) {
-            spaceIds.forEach(s -> relations.delete(List.of(RelationTuple.of(RelationTuple.agent(agentId),
-                    "consumer", RelationTuple.space(s)))));
+        public void setConsumer(String agentId, String spaceId, @Nullable Instant expiresAt) {
+            relations.delete(List.of(RelationTuple.of(RelationTuple.agent(agentId), "consumer",
+                    RelationTuple.space(spaceId))));
+            if (expiresAt != null) {
+                relations.write(List.of(new RelationTuple(RelationTuple.agent(agentId), "consumer",
+                        RelationTuple.space(spaceId), expiresAt)));
+            }
         }
     };
     private final AllowedSpacesCache cache = new AllowedSpacesCache(Duration.ofSeconds(30), clock);

@@ -4,8 +4,9 @@ import io.github.muszkarol.recanta.commons.authz.RelationTuple;
 import io.github.muszkarol.recanta.commons.authz.Relations;
 import io.github.muszkarol.recanta.retrieval.application.port.out.AccessGraph;
 import java.time.Instant;
-import java.util.Collection;
+import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -33,14 +34,12 @@ class RelationsAccessGraph implements AccessGraph {
     }
 
     @Override
-    public void addConsumer(String agentId, Collection<String> spaceIds, Instant expiresAt) {
-        relations.write(spaceIds.stream().map(s -> new RelationTuple(RelationTuple.agent(agentId), "consumer",
-                RelationTuple.space(s), expiresAt)).toList());
-    }
-
-    @Override
-    public void removeConsumer(String agentId, Collection<String> spaceIds) {
-        relations.delete(spaceIds.stream().map(s -> RelationTuple.of(RelationTuple.agent(agentId), "consumer",
-                RelationTuple.space(s))).toList());
+    public void setConsumer(String agentId, String spaceId, @Nullable Instant expiresAt) {
+        String agent = RelationTuple.agent(agentId);
+        String space = RelationTuple.space(spaceId);
+        relations.delete(List.of(RelationTuple.of(agent, "consumer", space)));
+        if (expiresAt != null) {
+            relations.write(List.of(new RelationTuple(agent, "consumer", space, expiresAt)));
+        }
     }
 }
