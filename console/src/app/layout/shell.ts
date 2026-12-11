@@ -15,6 +15,7 @@ export class Shell {
     { path: '/reviews', label: 'Review queue' },
     { path: '/spaces', label: 'Spaces' },
     { path: '/grants', label: 'Agent grants' },
-    { path: '/audit', label: 'Audit' },
+    { path: '/audit', label: 'Usage trace' },
+    { path: '/actions', label: 'Action log' },
   ];
 }
