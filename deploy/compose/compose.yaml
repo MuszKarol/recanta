@@ -273,6 +273,7 @@ services:
       GRANTS_URL: http://grant-service:8080
       ACCESS_DECISION_URL: http://access-decision-service:8080
       AUDIT_URL: http://audit-service:8080
+      REVIEWS_URL: http://review-service:8080
       TRACE_URL: http://usage-trace-service:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
@@ -398,6 +399,13 @@ services:
     environment:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/grants
+
+  review-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/review-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/reviews
 
   access-decision-service:
     <<: *service
