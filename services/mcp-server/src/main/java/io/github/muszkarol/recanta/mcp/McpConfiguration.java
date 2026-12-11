@@ -18,7 +18,7 @@ class McpConfiguration {
     @Bean
     KnowledgeClient knowledgeClient(RestClient.Builder http, RecantaMcpProperties p) {
         return new KnowledgeClient(http.clone().baseUrl(p.retrievalUrl()).build(),
-                http.clone().baseUrl(p.traceUrl()).build(), http.clone().baseUrl(p.recallUrl()).build());
+                http.clone().baseUrl(p.ledgerUrl()).build(), http.clone().baseUrl(p.recallUrl()).build());
     }
 
     @Bean

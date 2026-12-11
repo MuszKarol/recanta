@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("recanta.mcp")
 public record RecantaMcpProperties(
         String retrievalUrl,
-        String traceUrl,
+        String ledgerUrl,
         String recallUrl,
         String resourceUrl,
         String issuer,
