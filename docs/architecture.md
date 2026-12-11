@@ -745,7 +745,7 @@ The central unit is the document version: all artifacts (text, anonymized versio
 | KnowledgeSpace | id, tenant, owner, default classification, anonymization profile, chunking strategy, embedding model, retention | catalog-service |
 | Document | id, space, title, source, tags, active version | catalog-service |
 | DocumentVersion | id, document, version number, hash, status, classification, created\_by | catalog-service |
-| Artifact | version, type (RAW, TEXT, CLEAN, ANONYMIZED), MinIO uri, hash | ingestion / extraction / privacy |
+| Artifact | version, type (RAW, TEXT, CLEAN, ANONYMIZED), MinIO uri, hash | ingestion / extraction / cleaning / privacy |
 | PiiFinding | version, entity type, offset, confidence, action, pseudonym token | privacy-service |
 | ReviewTask | version or grant, required approvers, decisions, due date | review-service |
 | Chunk | id, version, position, anonymized text, token count | indexing-service |
