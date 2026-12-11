@@ -71,6 +71,12 @@ class RecallController {
         return recalls.approve(CallerContext.from(jwt), recallId);
     }
 
+    @PostMapping("/{recallId}/reject")
+    Recall reject(@AuthenticationPrincipal Jwt jwt, @PathVariable String recallId,
+            @RequestBody ReasonRequest request) {
+        return recalls.reject(CallerContext.from(jwt), recallId, request.reason());
+    }
+
     @PostMapping("/{recallId}/cancel")
     Recall cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String recallId,
             @RequestBody ReasonRequest request) {

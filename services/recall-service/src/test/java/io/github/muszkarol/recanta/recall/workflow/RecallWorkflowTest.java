@@ -11,8 +11,14 @@ import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
 import io.github.muszkarol.recanta.contracts.events.NotificationRead;
 import io.github.muszkarol.recanta.contracts.events.NotificationRequested;
 import io.github.muszkarol.recanta.contracts.events.NotificationSent;
+import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
+import io.github.muszkarol.recanta.contracts.events.ReviewRequested;
+import io.github.muszkarol.recanta.contracts.events.ReviewStateChanged;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
+import io.github.muszkarol.recanta.contracts.model.ReviewKind;
+import io.github.muszkarol.recanta.contracts.model.ReviewStatus;
+import io.github.muszkarol.recanta.contracts.model.ReviewerRole;
 import io.github.muszkarol.recanta.contracts.model.Severity;
 import io.github.muszkarol.recanta.recall.application.DirectNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.NotificationOutcomes;
@@ -20,6 +26,7 @@ import io.github.muszkarol.recanta.recall.application.NotificationReads;
 import io.github.muszkarol.recanta.recall.application.NotificationTemplates;
 import io.github.muszkarol.recanta.recall.application.QueuedNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.ReadLinks;
+import io.github.muszkarol.recanta.recall.application.RecallReviews;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;
 import io.github.muszkarol.recanta.recall.application.RecallSteps;
@@ -89,7 +96,8 @@ class RecallWorkflowTest {
         var settings = new RecallSettings(null, null, DPO_EMAIL, "https://recanta.test");
         Clock clock = new WorkflowEnvironmentClock(env);
         NotificationDelivery delivery = deliveryAt.apply(clock);
-        var steps = new RecallSteps(fake, fake, fake, fake, fake, fake, delivery, settings);
+        var reviews = new RecallReviews(fake);
+        var steps = new RecallSteps(fake, fake, fake, fake, fake, fake, delivery, settings, reviews);
         Worker worker = env.newWorker(QUEUE);
         worker.registerWorkflowImplementationTypes(RecallWorkflowImpl.class);
         worker.registerActivitiesImplementations(
@@ -97,7 +105,7 @@ class RecallWorkflowTest {
         env.start();
 
         var workflows = new TemporalRecallWorkflows(env.getWorkflowClient(), QUEUE, settings.reminderAfter());
-        service = new RecallService(fake, fake, workflows, relations, fake, fake, delivery, clock);
+        service = new RecallService(fake, fake, workflows, relations, fake, fake, delivery, reviews, clock);
         feed = new RevocationFeed(fake, workflows, fake, fake, clock, 100);
         reads = new NotificationReads(fake, links, fake, clock);
     }
@@ -317,6 +325,60 @@ class RecallWorkflowTest {
         assertThat(cancelled.closeReason()).isEqualTo("False alarm");
         assertThat(fake.revocations).isEmpty();
         assertThat(fake.topics()).doesNotContain(Topics.KNOWLEDGE_RECALLED, Topics.REVOCATION_ISSUED);
+    }
+
+    private <T> List<T> published(Class<T> type) {
+        return fake.events.stream().map(p -> p.event().payload()).filter(type::isInstance).map(type::cast).toList();
+    }
+
+    private ReviewDecisionMade decision(Recall recall, String reviewer, boolean approve, String... scopes) {
+        return new ReviewDecisionMade("acme", "rev_1", ReviewKind.RECALL, recall.recallId(), reviewer, approve,
+                approve ? null : "Not an error", null, List.of(scopes), Instant.now());
+    }
+
+    @Test
+    void reviewQueueGetsTheRolesTheSeverityNeedsAndItsDecisionsApply() {
+        Recall recall = open(RecallType.POISONED, Severity.HIGH);
+        awaitStatus(recall, RecallStatus.ASSESSED);
+
+        ReviewRequested requested = single(published(ReviewRequested.class));
+        assertThat(requested.subjectId()).isEqualTo(recall.recallId());
+        assertThat(requested.spaceIds()).containsExactly("spc_1");
+        assertThat(requested.submittedBy()).isEqualTo("olga");
+        assertThat(requested.requiredApprovals()).isEqualTo(2);
+        assertThat(requested.eligibleReviewers()).containsExactly(
+                new ReviewerRole("STEWARD", "steward", "recall:approve"),
+                new ReviewerRole("SPACE_OWNER", "owner", "recall:approve"));
+        assertThat(requested.dueAt()).isEqualTo(fake.recalls.get(recall.recallId()).breachDeadline());
+
+        service.onDecision(decision(recall, "stefan", true, "recall:approve"));
+        assertThat(published(ReviewStateChanged.class).getLast().approvedBy()).containsExactly("stefan");
+        service.onDecision(decision(recall, "oskar", true, "recall:approve"));
+
+        awaitStatus(recall, RecallStatus.MONITORING);
+        assertThat(published(ReviewStateChanged.class)).extracting(ReviewStateChanged::status)
+                .containsExactly(ReviewStatus.OPEN, ReviewStatus.OPEN, ReviewStatus.APPROVED);
+    }
+
+    @Test
+    void refusedReviewDecisionIsReportedAndARejectionCancels() {
+        Recall recall = open(RecallType.ERROR, Severity.MEDIUM);
+        awaitStatus(recall, RecallStatus.ASSESSED);
+
+        // the review forwarded no approve scope, so recall-service refuses
+        service.onDecision(decision(recall, "stefan", true));
+        ReviewStateChanged refused = published(ReviewStateChanged.class).getLast();
+        assertThat(refused.status()).isEqualTo(ReviewStatus.OPEN);
+        assertThat(refused.refusedReviewerId()).isEqualTo("stefan");
+        assertThat(refused.refusedReason()).isEqualTo("Token lacks scope recall:approve");
+
+        service.onDecision(decision(recall, "stefan", false, "recall:approve"));
+
+        assertThat(result(recall).status()).isEqualTo(RecallStatus.CANCELLED);
+        assertThat(fake.recalls.get(recall.recallId()).closeReason()).isEqualTo("rejected: Not an error");
+        assertThat(published(ReviewStateChanged.class)).extracting(ReviewStateChanged::status)
+                .containsExactly(ReviewStatus.OPEN, ReviewStatus.REJECTED, ReviewStatus.WITHDRAWN);
+        assertThat(fake.auditActions()).contains("recall.rejected");
     }
 
     @Test

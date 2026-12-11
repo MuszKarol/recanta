@@ -11,6 +11,7 @@ import io.github.muszkarol.recanta.contracts.events.RecallStateChanged;
 import io.github.muszkarol.recanta.contracts.events.RevocationIssued;
 import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;
+import io.github.muszkarol.recanta.contracts.model.ReviewStatus;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
 import io.github.muszkarol.recanta.recall.application.port.out.Mailer;
 import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
@@ -60,9 +61,11 @@ public class RecallSteps {
     private final Mailer mailer;
     private final NotificationDelivery delivery;
     private final RecallSettings settings;
+    private final RecallReviews reviews;
 
     public RecallSteps(RecallRepository recalls, ImpactClient impact, DomainEventPublisher events, AuditClient audit,
-            RecipientDirectory directory, Mailer mailer, NotificationDelivery delivery, RecallSettings settings) {
+            RecipientDirectory directory, Mailer mailer, NotificationDelivery delivery, RecallSettings settings,
+            RecallReviews reviews) {
         this.recalls = recalls;
         this.impact = impact;
         this.events = events;
@@ -71,6 +74,7 @@ public class RecallSteps {
         this.mailer = mailer;
         this.delivery = delivery;
         this.settings = settings;
+        this.reviews = reviews;
     }
 
     public AssessResult assess(String recallId, Instant now) {
@@ -81,7 +85,9 @@ public class RecallSteps {
         if (recall.status() == RecallStatus.OPENED) {
             List<String> spaces = result.targets().stream().filter(t -> !t.derived())
                     .map(ImpactClient.Target::spaceId).distinct().sorted().toList();
-            recalls.save(recall.assessed(result.impactId(), result.hash(), spaces, now));
+            Recall assessed = recall.assessed(result.impactId(), result.hash(), spaces, now);
+            recalls.save(assessed);
+            reviews.requested(assessed, now);
             record(recall, "recall.assessed", "SYSTEM", "recall-workflow", now,
                     Map.of("impactId", result.impactId(), "hash", result.hash()));
         }
@@ -95,6 +101,7 @@ public class RecallSteps {
             recalls.save(approved);
             String approvers = String.join(",", recall.approvals().stream().map(a -> a.actorId()).toList());
             stateChanged(approved, Topics.RECALL_APPROVED, "recall.approved", approvers, null, now);
+            reviews.stateChanged(approved, ReviewStatus.APPROVED, null, null, null, now);
         }
     }
 
@@ -309,6 +316,9 @@ public class RecallSteps {
         }
         Recall done = recall.finish(status, actorId, reason, now);
         recalls.save(done);
+        if (recall.status() == RecallStatus.ASSESSED) {
+            reviews.stateChanged(done, ReviewStatus.WITHDRAWN, null, null, null, now);
+        }
         stateChanged(done, Topics.RECALL_CLOSED, "recall." + status.name().toLowerCase(), actorId, reason, now);
     }
 
