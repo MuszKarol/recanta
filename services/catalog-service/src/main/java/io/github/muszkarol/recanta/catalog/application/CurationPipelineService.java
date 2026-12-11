@@ -61,10 +61,10 @@ public class CurationPipelineService {
             documents.save(new Document(e.documentId(), e.tenantId(), e.spaceId(), e.title(), e.rawObjectUri(), e.tags(), null,
                     e.uploadedAt()));
         }
-        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.RAW, e.rawObjectUri());
         documents.saveVersion(new DocumentVersion(e.versionId(), e.tenantId(), e.documentId(), e.versionNumber(),
                 e.sha256(), VersionStatus.UPLOADED, space.defaultClassification(), e.uploadedBy(), e.uploadedAt(),
                 e.uploadedAt(), null, null));
+        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.RAW, e.rawObjectUri());
     }
 
     public void onExtracted(DocumentExtracted e) {
