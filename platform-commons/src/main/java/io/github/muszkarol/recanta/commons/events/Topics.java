@@ -10,6 +10,7 @@ public final class Topics {
     public static final String DOCUMENT_UPLOADED = "recanta.curation.document_uploaded.v1";
     public static final String DOCUMENT_EXTRACTED = "recanta.curation.document_extracted.v1";
     public static final String DOCUMENT_EXTRACTION_FAILED = "recanta.curation.document_extraction_failed.v1";
+    public static final String DOCUMENT_CLEANED = "recanta.curation.document_cleaned.v1";
     public static final String DOCUMENT_PII_PROCESSED = "recanta.curation.document_pii_processed.v1";
     public static final String DOCUMENT_APPROVED = "recanta.curation.document_approved.v1";
     public static final String VERSION_PUBLISHED = "recanta.curation.version_published.v1";
