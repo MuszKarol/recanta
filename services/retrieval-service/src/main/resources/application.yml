@@ -49,6 +49,8 @@ recanta:
     store-id: ${OPENFGA_STORE_ID:}
     authorization-model-id: ${OPENFGA_MODEL_ID:}
   retrieval:
+    # embedded: the MVP grant module; service: grants come from grant-service
+    grants: ${GRANTS_SOURCE:embedded}
     vector-db:
       url: ${VECTOR_DB_URL:jdbc:postgresql://localhost:5433/vectors}
       username: ${VECTOR_DB_USER:recanta}

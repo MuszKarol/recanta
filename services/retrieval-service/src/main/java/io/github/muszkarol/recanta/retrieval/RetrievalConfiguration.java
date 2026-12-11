@@ -3,8 +3,8 @@ package io.github.muszkarol.recanta.retrieval;
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventCodec;
-import io.github.muszkarol.recanta.commons.tracing.TraceIds;
 import io.github.muszkarol.recanta.commons.models.ModelGatewayClient;
+import io.github.muszkarol.recanta.commons.tracing.TraceIds;
 import io.github.muszkarol.recanta.retrieval.adapter.out.embedding.GatewayQueryEmbedder;
 import io.github.muszkarol.recanta.retrieval.adapter.out.messaging.KafkaUsagePublisher;
 import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.JdbcChunkSearch;
@@ -12,6 +12,7 @@ import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.VectorDatab
 import io.github.muszkarol.recanta.retrieval.application.AccessResolver;
 import io.github.muszkarol.recanta.retrieval.application.AllowedSpacesCache;
 import io.github.muszkarol.recanta.retrieval.application.ContainmentService;
+import io.github.muszkarol.recanta.retrieval.application.GrantProjection;
 import io.github.muszkarol.recanta.retrieval.application.GrantService;
 import io.github.muszkarol.recanta.retrieval.application.RetrievalService;
 import io.github.muszkarol.recanta.retrieval.application.RetrievalSettings;
@@ -25,6 +26,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -83,9 +85,16 @@ class RetrievalConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "recanta.retrieval.grants", havingValue = "embedded", matchIfMissing = true)
     GrantService grantService(GrantRepository grants, AccessGraph graph, DomainEventPublisher events,
             AuditClient audit, AllowedSpacesCache cache, Clock clock) {
         return new GrantService(grants, graph, events, audit, cache, clock);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "recanta.retrieval.grants", havingValue = "service")
+    GrantProjection grantProjection(GrantRepository grants) {
+        return new GrantProjection(grants);
     }
 
     @Bean
