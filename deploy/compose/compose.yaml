@@ -364,6 +364,8 @@ services:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/tracequery
       TRACE_DB_URL: jdbc:postgresql://postgres:5432/trace
+      TRACE_DB_USER: ${POSTGRES_USER:-recanta}
+      TRACE_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
 
   audit-service:
     <<: *service
