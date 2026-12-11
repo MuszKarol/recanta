@@ -12,5 +12,6 @@ public enum DenialReason {
     TRACE_UNAVAILABLE,
     /** The agent is suspended or retired in the registry. */
     AGENT_BLOCKED,
-    DECISION_UNAVAILABLE
+    DECISION_UNAVAILABLE,
+    EMBEDDING_UNAVAILABLE
 }
