@@ -2,7 +2,7 @@
 
 | Profile | Contents |
 | --- | --- |
-| `lite` | PostgreSQL with pgvector, Kafka (KRaft), Keycloak, OpenFGA, MinIO, Valkey, Temporal, Mailpit |
+| `lite` | PostgreSQL with pgvector, Kafka (KRaft), Keycloak, OpenFGA, OPA, MinIO, Valkey, Temporal, Mailpit |
 | `app` | The Recanta services behind the gateway, and the console |
 | `ai` | Ollama with the `bge-m3` embedding model |
 | `tools` | Temporal UI |
@@ -32,5 +32,6 @@ The demo agent `support-bot` gets tokens with the client credentials grant and `
 - Keycloak issues tokens with `iss` `http://localhost:8081`; containers fetch keys and tokens from `keycloak:8081` (`KC_HOSTNAME_BACKCHANNEL_DYNAMIC`, `JWK_SET_URI`).
 - `tenant_id` is a fixed claim (`acme`), scopes are limited by realm role (steward, dpo, auditor).
 - `openfga-bootstrap` creates the store, writes `contracts/openfga/model.json` and passes the ids to the services through a shared volume. After changing `model.fga`, regenerate the JSON with `node contracts/openfga/model-json.mjs --write`.
+- OPA serves `policy/` from the working tree; restart `opa` after editing the Rego.
 - The trace anchor bucket uses object lock in GOVERNANCE mode for 7 days; shared environments use COMPLIANCE.
 - `docker compose down -v` removes all data.

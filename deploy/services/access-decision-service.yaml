@@ -1,0 +1,25 @@
+# Environment-independent values for access-decision-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-control
+nameOverride: access-decision-service
+image:
+  repository: ghcr.io/muszkarol/recanta/access-decision-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge, recanta-access]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/access
+  OPA_URL: http://localhost:8181
+opa:
+  enabled: true
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/access/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/access/db, property: password }
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+autoscaling:
+  enabled: true

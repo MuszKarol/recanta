@@ -316,6 +316,15 @@
       }
     },
     {
+      "name": "access:decide",
+      "description": "Ask access-decision-service for access decisions",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "kc-admin-api",
       "description": "Grants access to the Keycloak Admin REST API by adding its required audience to the token",
       "protocol": "openid-connect",
@@ -692,12 +701,25 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience access-decision-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "access-decision-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
         "basic",
         "tenant",
-        "models:invoke"
+        "models:invoke",
+        "access:decide"
       ],
       "optionalClientScopes": []
     },
