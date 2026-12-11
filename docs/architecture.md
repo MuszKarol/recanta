@@ -293,7 +293,7 @@ Agents and applications have two entry points with the same semantics: REST (kno
 | GET /api/recalls/{id}/impact | Recall reach (dry run) | recall:read |
 | GET /api/trace/\*\* | Trace queries, routed to trace-query-service | trace:read |
 
-The agent-facing API lives under `/api/knowledge`, so the gateway can route it apart from the console API (`/api/spaces`, `/api/documents`, `/api/reviews`) served by catalog-service.
+The agent-facing API lives under `/api/knowledge`, so the gateway can route it apart from the console API (`/api/spaces`, `/api/documents`) served by catalog-service and the review queue (`/api/reviews`) served by review-service.
 
 Versioning uses the built-in API versioning in Spring Boot 4 (`API-Version` header), the contract is in OpenAPI 3.1, and Java and Python clients are generated from it.
 
