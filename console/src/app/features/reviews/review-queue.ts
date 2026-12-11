@@ -63,14 +63,14 @@ const KIND_LABELS: Record<string, string> = {
                 <a [routerLink]="link(r)">{{ r.title }}</a>
                 <div class="small text-secondary mono">{{ r.spaceIds.join(', ') }}</div>
               </td>
-              <td>{{ r.submittedBy }}</td>
+              <td class="mono small" [title]="r.submittedBy">{{ who(r.submittedBy) }}</td>
               <td>
                 {{ r.approvedBy.length }} / {{ r.requiredApprovals }}
                 <div class="small text-secondary">
                   {{ r.eligibleRoles.join(', ').toLowerCase() }}
                 </div>
               </td>
-              <td [class.text-danger]="r.overdue">
+              <td class="text-nowrap" [class.text-danger]="r.overdue">
                 {{ r.dueAt ? (r.dueAt | date: 'yyyy-MM-dd HH:mm') : '-' }}
               </td>
               <td>
@@ -89,7 +89,8 @@ const KIND_LABELS: Record<string, string> = {
                         [id]="'class-' + r.id"
                         class="form-select"
                         style="max-width: 9rem"
-                        [(ngModel)]="levels[r.id]"
+                        [ngModel]="levels[r.id] ?? null"
+                        (ngModelChange)="levels[r.id] = $event"
                       >
                         <option [ngValue]="null">
                           {{ r.details['classification']?.toLowerCase() }}
@@ -172,6 +173,10 @@ export class ReviewQueue {
       default:
         return ['/grants'];
     }
+  }
+
+  protected who(userId: string): string {
+    return userId === this.auth.userId() ? 'you' : userId.slice(0, 8);
   }
 
   /** Why the caller cannot decide on an open item; nothing for a closed one. */
