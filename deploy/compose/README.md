@@ -25,7 +25,7 @@ With only `lite`, run the services from the IDE or `./gradlew :<service>:bootRun
 | http://localhost:8025 | Mailpit, recall notifications |
 | http://localhost:9001 | MinIO console |
 
-The demo agent `support-bot` gets tokens with the client credentials grant and `SUPPORT_BOT_SECRET`. It needs a grant on a space (console, Grants) before search returns anything.
+The demo agent `support-bot` gets tokens with the client credentials grant and `SUPPORT_BOT_SECRET`; they carry the purpose `support`. It needs a grant for that purpose on a space (console, Grants) before search returns anything.
 
 ## Notes
 
