@@ -34,4 +34,5 @@ The demo agent `support-bot` gets tokens with the client credentials grant and `
 - `openfga-bootstrap` creates the store, writes `contracts/openfga/model.json` and passes the ids to the services through a shared volume. After changing `model.fga`, regenerate the JSON with `node contracts/openfga/model-json.mjs --write`.
 - OPA serves `policy/` from the working tree; restart `opa` after editing the Rego.
 - The trace anchor bucket uses object lock in GOVERNANCE mode for 7 days; shared environments use COMPLIANCE.
+- Services connect to PostgreSQL as `recanta_app`, which owns their databases and is no superuser, so row level security isolates tenants (ADR 0031). On a volume created before this role existed, set `APP_DB_PASSWORD` and run `docker compose exec postgres sh /docker-entrypoint-initdb.d/10-databases.sh` once.
 - `docker compose down -v` removes all data.

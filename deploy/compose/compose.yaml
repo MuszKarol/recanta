@@ -25,8 +25,8 @@ x-env: &env
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/certs
   KAFKA_BOOTSTRAP: kafka:29092
   OPENFGA_URL: http://openfga:8080
-  DB_USER: ${POSTGRES_USER:-recanta}
-  DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  DB_USER: recanta_app
+  DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
   SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
   OTEL_SDK_DISABLED: "true"
 
@@ -37,8 +37,8 @@ x-s3: &s3
 
 x-vectors: &vectors
   VECTOR_DB_URL: jdbc:postgresql://postgres:5432/vectors
-  VECTOR_DB_USER: ${POSTGRES_USER:-recanta}
-  VECTOR_DB_PASSWORD: ${POSTGRES_PASSWORD}
+  VECTOR_DB_USER: recanta_app
+  VECTOR_DB_PASSWORD: ${APP_DB_PASSWORD}
 
 x-model-gateway: &model-gateway
   MODEL_GATEWAY_URL: http://model-gateway:8080
@@ -54,6 +54,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-recanta}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: postgres
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres:/var/lib/postgresql
@@ -391,8 +392,8 @@ services:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/tracequery
       TRACE_DB_URL: jdbc:postgresql://postgres:5432/trace
-      TRACE_DB_USER: ${POSTGRES_USER:-recanta}
-      TRACE_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TRACE_DB_USER: recanta_app
+      TRACE_DB_PASSWORD: ${APP_DB_PASSWORD}
 
   audit-service:
     <<: *service
