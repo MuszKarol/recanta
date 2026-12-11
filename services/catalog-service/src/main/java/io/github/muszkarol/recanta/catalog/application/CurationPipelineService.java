@@ -36,9 +36,11 @@ public class CurationPipelineService {
     private final DomainEventPublisher events;
     private final Clock clock;
     private final Duration reviewSla;
+    private final CatalogReviews reviewQueue;
 
     public CurationPipelineService(SpaceRepository spaces, DocumentRepository documents, ReviewTaskRepository reviews,
-            ArtifactRepository artifacts, DomainEventPublisher events, Clock clock, Duration reviewSla) {
+            ArtifactRepository artifacts, DomainEventPublisher events, Clock clock, Duration reviewSla,
+            CatalogReviews reviewQueue) {
         this.spaces = spaces;
         this.documents = documents;
         this.reviews = reviews;
@@ -46,6 +48,7 @@ public class CurationPipelineService {
         this.events = events;
         this.clock = clock;
         this.reviewSla = reviewSla;
+        this.reviewQueue = reviewQueue;
     }
 
     public void onUploaded(DocumentUploaded e) {
@@ -87,9 +90,12 @@ public class CurationPipelineService {
 
         if (space.reviewPolicy().needsHumanReview(processed.classification(), e.suspiciousInstructions())) {
             documents.saveVersion(processed.moveTo(VersionStatus.IN_REVIEW, now));
-            reviews.save(new ReviewTask(Ids.newId("rvw", now), e.tenantId(), doc.spaceId(), doc.id(), version.id(),
+            var task = new ReviewTask(Ids.newId("rvw", now), e.tenantId(), doc.spaceId(), doc.id(), version.id(),
                     version.createdBy(), space.reviewPolicy().requiredApprovals(processed.classification()),
-                    ReviewTask.Status.OPEN, List.of(), now, now.plus(reviewSla)));
+                    ReviewTask.Status.OPEN, List.of(), now, now.plus(reviewSla));
+            reviews.save(task);
+            reviewQueue.requested(task, doc.title(), version.number(), processed.classification(),
+                    e.suspiciousInstructions());
         } else {
             documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
             var payload = new DocumentApproved(e.tenantId(), doc.spaceId(), doc.id(), version.id(), null, true, now,
