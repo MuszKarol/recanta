@@ -110,7 +110,7 @@ Synchronous: REST externally, gRPC internally. Asynchronous: Kafka with topics n
 | Service | Domain | Phase | Responsibility | Technology | Data |
 | --- | --- | --- | --- | --- | --- |
 | api-gateway | Edge | MVP | Routing, JWT validation, rate limiting per client\_id, traceparent propagation | Spring Cloud Gateway | Redis |
-| ingestion-service | Curation | MVP | Upload, connectors, file versioning, workflow start; in the MVP also extraction | Spring Boot, Spring Batch, Temporal | MinIO, PostgreSQL |
+| ingestion-service | Curation | MVP | Upload, connectors, file versioning, workflow start | Spring Boot, Spring Batch, Temporal | MinIO, PostgreSQL |
 | extraction-service | Curation | 2 | Parsing, OCR, metadata, tables | Apache Tika + Tesseract | MinIO |
 | cleaning-service | Curation | 2 | Normalization, deduplication, quality scoring | Spring Boot | PostgreSQL |
 | privacy-service | Curation | MVP | PII detection, anonymization, pseudonyms; count of data subjects (for GDPR) | Spring Boot + Presidio with Polish rules | PostgreSQL, OpenBao |
