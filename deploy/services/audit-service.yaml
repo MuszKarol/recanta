@@ -1,0 +1,21 @@
+# Environment-independent values for audit-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-trace
+nameOverride: audit-service
+image:
+  repository: ghcr.io/muszkarol/recanta/audit-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/audit
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/audit/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/audit/db, property: password }
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/audit/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/audit/s3, property: secret-key }
