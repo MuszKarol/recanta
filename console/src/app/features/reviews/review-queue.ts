@@ -3,21 +3,52 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { CatalogApi, ReviewTask } from '../../core/api/catalog';
+import { CLASSIFICATIONS } from '../../core/api/catalog';
+import {
+  REVIEW_STATUSES,
+  ReviewDecision,
+  ReviewItem,
+  ReviewStatus,
+  ReviewsApi,
+} from '../../core/api/reviews';
+import { AuthService } from '../../core/auth';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { StatusBadge } from '../../shared/status-badge';
+
+const KIND_LABELS: Record<string, string> = {
+  DOCUMENT_VERSION: 'Document',
+  GRANT: 'Grant',
+  RECALL: 'Recall',
+  REMEDIATION: 'Remediation',
+};
 
 @Component({
   selector: 'rc-review-queue',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge],
   template: `
-    <h1 class="page-title">Review queue</h1>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h1 class="page-title mb-0">Review queue</h1>
+      <div>
+        <label class="visually-hidden" for="review-status">Status</label>
+        <select
+          id="review-status"
+          class="form-select form-select-sm"
+          [ngModel]="status()"
+          (ngModelChange)="show($event)"
+        >
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s.toLowerCase() }}</option>
+          }
+        </select>
+      </div>
+    </div>
     <rc-error [message]="error()" />
     <div class="card">
       <table class="table mb-0">
         <thead>
           <tr>
-            <th scope="col">Document</th>
+            <th scope="col">Item</th>
             <th scope="col">Submitted by</th>
             <th scope="col">Approvals</th>
             <th scope="col">Due</th>
@@ -25,41 +56,75 @@ import { ErrorAlert } from '../../shared/error-alert';
           </tr>
         </thead>
         <tbody>
-          @for (t of tasks(); track t.id) {
+          @for (r of items(); track r.id) {
             <tr>
               <td>
-                <a class="mono" [routerLink]="['/documents', t.documentId]">{{ t.documentId }}</a>
-                <div class="small text-secondary mono">{{ t.versionId }}</div>
+                <span class="badge text-bg-light border me-1">{{ kind(r) }}</span>
+                <a [routerLink]="link(r)">{{ r.title }}</a>
+                <div class="small text-secondary mono">{{ r.spaceIds.join(', ') }}</div>
               </td>
-              <td>{{ t.submittedBy }}</td>
-              <td>{{ approvals(t) }} / {{ t.requiredApprovals }}</td>
-              <td [class.text-danger]="overdue(t)">{{ t.dueAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>{{ r.submittedBy }}</td>
               <td>
-                <div class="input-group input-group-sm">
-                  <label class="visually-hidden" [for]="'note-' + t.id">Comment or reason</label>
-                  <input
-                    [id]="'note-' + t.id"
-                    class="form-control"
-                    placeholder="Comment or reason"
-                    [(ngModel)]="notes[t.id]"
-                  />
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    [disabled]="busy()"
-                    (click)="approve(t)"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-outline-danger"
-                    [disabled]="busy() || !notes[t.id]"
-                    (click)="reject(t)"
-                  >
-                    Reject
-                  </button>
+                {{ r.approvedBy.length }} / {{ r.requiredApprovals }}
+                <div class="small text-secondary">
+                  {{ r.eligibleRoles.join(', ').toLowerCase() }}
                 </div>
+              </td>
+              <td [class.text-danger]="r.overdue">
+                {{ r.dueAt ? (r.dueAt | date: 'yyyy-MM-dd HH:mm') : '-' }}
+              </td>
+              <td>
+                @if (r.canDecide) {
+                  <div class="input-group input-group-sm">
+                    <label class="visually-hidden" [for]="'note-' + r.id">Comment or reason</label>
+                    <input
+                      [id]="'note-' + r.id"
+                      class="form-control"
+                      placeholder="Comment or reason"
+                      [(ngModel)]="notes[r.id]"
+                    />
+                    @if (r.kind === 'DOCUMENT_VERSION') {
+                      <label class="visually-hidden" [for]="'class-' + r.id">Classification</label>
+                      <select
+                        [id]="'class-' + r.id"
+                        class="form-select"
+                        style="max-width: 9rem"
+                        [(ngModel)]="levels[r.id]"
+                      >
+                        <option [ngValue]="null">
+                          {{ r.details['classification']?.toLowerCase() }}
+                        </option>
+                        @for (c of classifications; track c; let level = $index) {
+                          <option [ngValue]="level">{{ c.toLowerCase() }}</option>
+                        }
+                      </select>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="busy()"
+                      (click)="approve(r)"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger"
+                      [disabled]="busy() || !notes[r.id]"
+                      (click)="reject(r)"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                } @else {
+                  <rc-status [value]="r.status" />
+                  <span class="small text-secondary ms-1">{{ note(r) }}</span>
+                }
+                @if (refused(r); as d) {
+                  <div class="small text-danger mt-1">
+                    {{ d.reviewerId }}: {{ d.refusedReason }}
+                  </div>
+                }
               </td>
             </tr>
           } @empty {
@@ -73,34 +138,72 @@ import { ErrorAlert } from '../../shared/error-alert';
   `,
 })
 export class ReviewQueue {
-  private readonly api = inject(CatalogApi);
+  private readonly api = inject(ReviewsApi);
+  private readonly auth = inject(AuthService);
 
-  protected readonly tasks = signal<ReviewTask[]>([]);
+  protected readonly statuses = REVIEW_STATUSES;
+  protected readonly classifications = CLASSIFICATIONS;
+  protected readonly status = signal<ReviewStatus>('OPEN');
+  protected readonly items = signal<ReviewItem[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly notes: Record<string, string> = {};
+  protected readonly levels: Record<string, number | null> = {};
 
   constructor() {
     this.load();
   }
 
-  protected approvals(task: ReviewTask): number {
-    return task.decisions.filter((d) => d.approved).length;
+  protected show(status: ReviewStatus): void {
+    this.status.set(status);
+    this.load();
   }
 
-  protected overdue(task: ReviewTask): boolean {
-    return new Date(task.dueAt).getTime() < Date.now();
+  protected kind(r: ReviewItem): string {
+    return KIND_LABELS[r.kind] ?? r.kind;
   }
 
-  protected approve(task: ReviewTask): void {
-    this.decide(this.api.approveReview(task.id, this.notes[task.id]?.trim() || null));
+  protected link(r: ReviewItem): string[] {
+    switch (r.kind) {
+      case 'DOCUMENT_VERSION':
+        return ['/documents', r.details['documentId']];
+      case 'RECALL':
+        return ['/recalls', r.subjectId];
+      default:
+        return ['/grants'];
+    }
   }
 
-  protected reject(task: ReviewTask): void {
-    this.decide(this.api.rejectReview(task.id, this.notes[task.id].trim()));
+  /** Why the caller cannot decide on an open item; nothing for a closed one. */
+  protected note(r: ReviewItem): string {
+    if (r.status !== 'OPEN') {
+      return '';
+    }
+    const me = this.auth.userId();
+    if (r.submittedBy === me) {
+      return 'submitted by you';
+    }
+    if (r.decisions.some((d) => d.reviewerId === me && d.state === 'PENDING')) {
+      return 'your decision is being applied';
+    }
+    return r.myRoles.length === 0 ? 'you hold none of the roles' : 'you have decided';
   }
 
-  private decide(call: Observable<ReviewTask>): void {
+  protected refused(r: ReviewItem): ReviewDecision | undefined {
+    return [...r.decisions].reverse().find((d) => d.state === 'REFUSED');
+  }
+
+  protected approve(r: ReviewItem): void {
+    this.decide(
+      this.api.approve(r.id, this.notes[r.id]?.trim() || null, this.levels[r.id] ?? null),
+    );
+  }
+
+  protected reject(r: ReviewItem): void {
+    this.decide(this.api.reject(r.id, this.notes[r.id].trim()));
+  }
+
+  private decide(call: Observable<ReviewItem>): void {
     this.busy.set(true);
     call.subscribe({
       next: () => {
@@ -115,9 +218,9 @@ export class ReviewQueue {
   }
 
   private load(): void {
-    this.api.reviews().subscribe({
-      next: (tasks) => {
-        this.tasks.set(tasks);
+    this.api.list(this.status()).subscribe({
+      next: (items) => {
+        this.items.set(items);
         this.error.set(null);
       },
       error: (e) => this.error.set(problemMessage(e)),
