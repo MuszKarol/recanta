@@ -76,6 +76,17 @@ class ReviewItemTest {
     }
 
     @Test
+    void staysAsItClosed() {
+        ReviewItem rejected = open(1).decide("steward-2", false, "wrong scope", null, T0)
+                .stateChanged(ReviewStatus.REJECTED, List.of(), "steward-2", null, null, T0);
+
+        ReviewItem after = rejected.stateChanged(ReviewStatus.WITHDRAWN, List.of(), null, null, null,
+                T0.plusSeconds(30));
+
+        assertThat(after).isEqualTo(rejected);
+    }
+
+    @Test
     void startsANewRoundWhenAClosedItemIsRequestedAgain() {
         ReviewItem rejected = open(1).decide("steward-2", false, "too broad", null, T0)
                 .stateChanged(ReviewStatus.REJECTED, List.of(), "steward-2", null, null, T0);

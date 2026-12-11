@@ -84,10 +84,14 @@ public record ReviewItem(
 
     /**
      * The owner's view after a change. Pending decisions it counted are accepted; the one it refused, and any still
-     * pending once the item closed, are refused.
+     * pending once the item closed, are refused. A closed item stays as it closed: an owner may report the end of a
+     * subject (a recall cancelled after its rejection) after the review already ended it.
      */
     public ReviewItem stateChanged(ReviewStatus newStatus, List<String> newApprovedBy, @Nullable String newRejectedBy,
             @Nullable String refusedReviewerId, @Nullable String refusedReason, Instant now) {
+        if (status != ReviewStatus.OPEN) {
+            return this;
+        }
         List<ReviewDecision> next = new ArrayList<>(decisions.size());
         for (ReviewDecision d : decisions) {
             next.add(settle(d, newStatus, newApprovedBy, newRejectedBy, refusedReviewerId, refusedReason));
