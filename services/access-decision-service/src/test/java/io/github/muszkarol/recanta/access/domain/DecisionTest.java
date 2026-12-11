@@ -29,6 +29,15 @@ class DecisionTest {
     }
 
     @Test
+    void aRevokedGrantDoesNotHideWhyTheLiveOneDenied() {
+        Decision decision = Decision.select(List.of("spc_1"), List.of(grant("g1", Set.of("spc_1")),
+                grant("g2", Set.of("spc_1"))), Map.of("g1", PolicyVerdict.deny(DenialReason.NO_GRANT),
+                        "g2", PolicyVerdict.deny(DenialReason.PURPOSE_NOT_ALLOWED)));
+
+        assertThat(decision.denialReason()).isEqualTo(DenialReason.PURPOSE_NOT_ALLOWED);
+    }
+
+    @Test
     void aGrantTheEngineDidNotAnswerForIsDenied() {
         Decision decision = Decision.select(List.of("spc_1"), List.of(grant("g1", Set.of("spc_1"))), Map.of());
 

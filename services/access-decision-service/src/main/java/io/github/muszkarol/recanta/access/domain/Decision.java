@@ -28,7 +28,7 @@ public record Decision(List<SpaceDecision> spaces, @Nullable DenialReason denial
 
     /**
      * For each candidate space, the grant with the highest level wins. Without any allowed space the reason is the
-     * first denial the policy gave, or NO_GRANT when no grant covers the spaces at all.
+     * first denial the policy gave for a live grant, or NO_GRANT when no live grant covers the spaces.
      */
     public static Decision select(Collection<String> candidates, List<GrantView> grants,
             Map<String, PolicyVerdict> verdicts) {
@@ -46,7 +46,7 @@ public record Decision(List<SpaceDecision> spaces, @Nullable DenialReason denial
                         best.put(spaceId, new SpaceDecision(spaceId, verdict.maxLevel(), grant.id(),
                                 grant.anonymization(), grant.maxChunks()));
                     }
-                } else if (firstReason == null) {
+                } else if (firstReason == null && verdict.reason() != DenialReason.NO_GRANT) {
                     firstReason = verdict.reason();
                 }
             }
