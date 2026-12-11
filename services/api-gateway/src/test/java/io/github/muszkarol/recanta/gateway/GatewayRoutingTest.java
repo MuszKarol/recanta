@@ -48,8 +48,9 @@ class GatewayRoutingTest {
     static final StubService GRANTS = new StubService("grants");
     static final StubService ACCESS = new StubService("access");
     static final StubService AUDIT = new StubService("audit");
+    static final StubService REVIEWS = new StubService("reviews");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
-            WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT);
+            WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT, REVIEWS);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -57,6 +58,7 @@ class GatewayRoutingTest {
         registry.add("GRANTS_URL", GRANTS::url);
         registry.add("ACCESS_DECISION_URL", ACCESS::url);
         registry.add("AUDIT_URL", AUDIT::url);
+        registry.add("REVIEWS_URL", REVIEWS::url);
         registry.add("TRACE_URL", TRACE::url);
         registry.add("INGESTION_URL", INGESTION::url);
         registry.add("CATALOG_URL", CATALOG::url);
@@ -136,7 +138,8 @@ class GatewayRoutingTest {
         assertThat(authorized("POST", "/api/documents/doc_1/versions").body()).contains("ingestion");
         assertThat(authorized("GET", "/api/spaces/spc_1/documents").body()).contains("catalog");
         assertThat(authorized("GET", "/api/documents/doc_1").body()).contains("catalog");
-        assertThat(authorized("POST", "/api/reviews/tsk_1/approve").body()).contains("catalog");
+        assertThat(authorized("GET", "/api/reviews").body()).contains("reviews");
+        assertThat(authorized("POST", "/api/reviews/rev_1/approve").body()).contains("reviews");
         assertThat(authorized("POST", "/mcp").body()).contains("mcp");
         assertThat(authorized("POST", "/api/recalls").body()).contains("recall");
         assertThat(authorized("GET", "/api/knowledge/revocations").body()).contains("recall");

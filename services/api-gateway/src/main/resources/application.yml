@@ -62,6 +62,10 @@ spring:
               uri: ${AUDIT_URL:http://localhost:8099}
               predicates:
                 - Path=/api/audit/**
+            - id: reviews
+              uri: ${REVIEWS_URL:http://localhost:8100}
+              predicates:
+                - Path=/api/reviews,/api/reviews/**
             - id: access
               uri: ${ACCESS_DECISION_URL:http://localhost:8098}
               predicates:
@@ -86,7 +90,7 @@ spring:
             - id: catalog
               uri: ${CATALOG_URL:http://localhost:8082}
               predicates:
-                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**,/api/reviews,/api/reviews/**
+                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**
 
 server:
   port: ${PORT:8080}
