@@ -15,6 +15,7 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
+import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
@@ -77,6 +78,8 @@ class CatalogFlowTest {
                 "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of("pricing")));
         pipeline.onExtracted(new DocumentExtracted("acme", space.id(), docId, versionId, "s3://text/" + versionId,
                 "pl", 1200, T0, false, 3, 0, Map.of()));
+        pipeline.onCleaned(new DocumentCleaned("acme", space.id(), docId, versionId, "s3://clean/" + versionId, "pl",
+                1180, 95, List.of("OCR"), null, false, T0));
         pipeline.onPiiProcessed(new DocumentPiiProcessed("acme", docId, versionId, "s3://anon/" + versionId,
                 Map.of("EMAIL", 2), 1, suspicious, T0));
     }
@@ -93,6 +96,19 @@ class CatalogFlowTest {
         assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.PUBLISHED);
         assertThat(store.documents.get("doc_1").activeVersionId()).isEqualTo("ver_1");
         assertThat(store.publishedTopics).endsWith(Topics.VERSION_PUBLISHED);
+    }
+
+    @Test
+    void cleanedVersionKeepsItsCleanArtifact() {
+        pipeline.onUploaded(new DocumentUploaded("acme", space.id(), "doc_1", "ver_1", 1, "s3://raw/ver_1",
+                "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of()));
+        pipeline.onExtracted(new DocumentExtracted("acme", space.id(), "doc_1", "ver_1", "s3://text/ver_1", "pl", 1200,
+                T0, false, 3, 0, Map.of()));
+        pipeline.onCleaned(new DocumentCleaned("acme", space.id(), "doc_1", "ver_1", "s3://clean/ver_1", "pl", 1180,
+                80, List.of("NOISY_TEXT"), "ver_0", false, T0));
+
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.CLEANED);
+        assertThat(store.artifacts).containsEntry("ver_1/CLEAN", "s3://clean/ver_1");
     }
 
     @Test
