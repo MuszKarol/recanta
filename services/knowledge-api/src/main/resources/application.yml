@@ -5,6 +5,8 @@ spring:
     virtual:
       enabled: true
   mvc:
+    problemdetails:
+      enabled: true
     apiversion:
       use:
         header: API-Version

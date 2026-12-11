@@ -99,7 +99,8 @@ class KnowledgeApiTest {
     @Test
     void refusesUnsupportedVersionsAndUnknownOperations() throws Exception {
         mvc.perform(get("/api/knowledge/spaces").header("API-Version", "2").with(agent()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType("application/problem+json"));
         mvc.perform(get("/api/knowledge/spaces").header("API-Version", "1").with(agent()))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/knowledge/answers/ans_1").with(agent()))
