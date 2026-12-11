@@ -125,7 +125,7 @@ Synchronous: REST externally, gRPC internally. Asynchronous: Kafka with topics n
 | access-decision-service | Access control | 2 | Hot-path decisions, explanations, kill switch | Spring Boot (gRPC) + OpenFGA + OPA | Redis |
 | grant-service | Access control | 2 | Grant lifecycle, suspension for missing revocation ACK | Spring Boot | PostgreSQL, OpenFGA |
 | agent-registry-service | Access control | 2 | Agents, owners, purposes, webhook endpoints, Keycloak clients | Spring Boot | PostgreSQL |
-| usage-trace-service | Trace and ledger | MVP | Retrieval events with JWT identity, hash chain; in the MVP also the answer ledger | Spring Boot, Spring Kafka | ClickHouse, MinIO |
+| usage-trace-service | Trace and ledger | MVP | Retrieval events with JWT identity, hash chain; citations from the ledger | Spring Boot, Spring Kafka | ClickHouse, MinIO |
 | answer-ledger-service | Trace and ledger | 2 | Answers, recipients, deliveries, signed receipts, encrypted content | Spring Boot | PostgreSQL, ClickHouse, OpenBao |
 | trace-query-service | Trace and ledger | 2 | Trace API, GDPR Art. 15 reports, statistics | Spring Boot | ClickHouse |
 | audit-service | Trace and ledger | 2 | Log of human and system actions | Spring Boot | OpenSearch, MinIO |
@@ -560,7 +560,7 @@ public interface RecallWorkflow {
 
 ### Answer ledger
 
-The retrieval trace says what the model saw; the ledger says what came out of it and who received it. Without the ledger a recall stops at the agent. Owner: answer-ledger-service (in the MVP a module of usage-trace-service).
+The retrieval trace says what the model saw; the ledger says what came out of it and who received it. Without the ledger a recall stops at the agent. Owner: answer-ledger-service, which publishes `answer.reported`; usage-trace-service chains the citations from it (ADR 0026).
 
 How it works:
 
