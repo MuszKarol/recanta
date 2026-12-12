@@ -30,6 +30,8 @@ const TONES: Record<string, string> = {
   READ: 'success',
   EXPORTED: 'info',
   FAILED: 'danger',
+  SUCCEEDED: 'success',
+  PARTIAL: 'warning',
   LOW: 'secondary',
   MEDIUM: 'info',
   HIGH: 'warning',

@@ -37,6 +37,10 @@ export const routes: Routes = [
           import('./features/spaces/document-detail').then((m) => m.DocumentDetail),
       },
       {
+        path: 'connectors',
+        loadComponent: () => import('./features/connectors/connectors').then((m) => m.Connectors),
+      },
+      {
         path: 'grants',
         loadComponent: () => import('./features/grants/grants').then((m) => m.Grants),
       },
