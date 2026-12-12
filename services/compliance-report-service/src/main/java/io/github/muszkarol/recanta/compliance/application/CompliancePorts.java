@@ -96,6 +96,7 @@ public final class CompliancePorts {
 
         String put(String key, byte[] content, String contentType);
 
-        byte[] get(String uri);
+        /** Empty when the object or the pinned version no longer exists. */
+        Optional<byte[]> get(String uri);
     }
 }
