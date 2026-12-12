@@ -70,6 +70,29 @@ class DecisionControllerTest {
     }
 
     @Test
+    void simulatesWithItsOwnScopeAndAReason() throws Exception {
+        String body = BODY.replace("\"requestedSpaceIds\":[\"spc_docs\"]",
+                "\"requestedSpaceIds\":[\"spc_docs\"],\"reason\":\"remediation rem_1\"");
+        given(decisions.simulate(any(), eq(new Subject("acme", "anna", "support-bot", null, "customer-support")),
+                eq(ModelUse.of("bielik-11b", "local")), eq(List.of("spc_docs")), eq("remediation rem_1")))
+                .willReturn(new Decision(List.of(new SpaceDecision("spc_docs", 2, "grt_1", "MASKED", 8)), null));
+
+        mvc.perform(post("/internal/access/simulate").with(jwt().jwt(j -> j.claim("scope", "access:decide")
+                                .claim("tenant_id", "acme")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/internal/access/simulate").with(jwt().jwt(j -> j.claim("scope", "access:simulate")
+                                .claim("tenant_id", "acme")))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/internal/access/simulate").with(jwt().jwt(j -> j.claim("scope", "access:simulate")
+                                .claim("tenant_id", "acme")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.allowedSpaceIds[0]").value("spc_docs"));
+    }
+
+    @Test
     void explainsToAPersonAsTheAgentActingForAUser() throws Exception {
         given(decisions.explainFor(any(), eq(new Subject("acme", "anna", "support-bot", null, "customer-support")),
                 eq("doc_1"), eq(null), eq(ModelUse.of(null, "external"))))

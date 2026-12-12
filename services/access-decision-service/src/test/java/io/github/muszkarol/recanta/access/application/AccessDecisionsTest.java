@@ -110,4 +110,25 @@ class AccessDecisionsTest {
         assertThatThrownBy(() -> f.decisions.explain(forAnna("x"), "doc_404", null, local()))
                 .isInstanceOf(AccessException.class);
     }
+
+    @Test
+    void simulationDecidesAsTheSubjectAndIsAudited() {
+        f.state.put(grant("grt_high", Set.of("spc_docs"), 2, "MASKED"));
+        var service = new CallerContext("acme", "service-account-retrieval-service", null, "retrieval-service",
+                null, null, null, Set.of("access:simulate"));
+
+        Decision decision = f.decisions.simulate(service, forAnna("customer-support"), local(), List.of(),
+                "remediation rem_1");
+
+        assertThat(decision.spaces()).extracting(SpaceDecision::spaceId).containsExactly("spc_docs");
+        assertThat(f.audit).singleElement().satisfies(e -> {
+            assertThat(e.action()).isEqualTo("access.simulated");
+            assertThat(e.actorId()).isEqualTo("retrieval-service");
+            assertThat(e.decision()).isEqualTo("ALLOW");
+            assertThat(e.attributes()).containsEntry("user", "anna").containsEntry("reason", "remediation rem_1");
+        });
+        var foreign = new CallerContext("globex", "svc", null, "retrieval-service", null, null, null, Set.of());
+        assertThatThrownBy(() -> f.decisions.simulate(foreign, forAnna("customer-support"), local(), List.of(), "x"))
+                .isInstanceOf(AccessException.class);
+    }
 }
