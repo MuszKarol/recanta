@@ -6,6 +6,11 @@ image:
 networkPolicy:
   ingressFromNamespaces: [recanta-edge]
   egressToNamespaces: [recanta-security, recanta-data]
+  # Connector sources such as Confluence Cloud; private ranges stay closed.
+  egressCidrs:
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [443]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/ingestion
 externalSecrets:
@@ -19,6 +24,10 @@ externalSecrets:
       data:
         - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/ingestion/s3, property: access-key }
         - { secretKey: S3_SECRET_KEY, remoteKey: recanta/ingestion/s3, property: secret-key }
+    # Connector connections with their credentials, as JSON under recanta.connectors.connections.
+    - name: connectors
+      data:
+        - { secretKey: SPRING_APPLICATION_JSON, remoteKey: recanta/ingestion/connectors, property: config }
 resources:
   requests:
     cpu: 200m

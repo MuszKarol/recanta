@@ -35,4 +35,5 @@ The demo agent `support-bot` gets tokens with the client credentials grant and `
 - OPA serves `policy/` from the working tree; restart `opa` after editing the Rego.
 - The trace anchor bucket uses object lock in GOVERNANCE mode for 7 days; shared environments use COMPLIANCE.
 - Services connect to PostgreSQL as `recanta_app`, which owns their databases and is no superuser, so row level security isolates tenants (ADR 0031). On a volume created before this role existed, set `APP_DB_PASSWORD` and run `docker compose exec postgres sh /docker-entrypoint-initdb.d/10-databases.sh` once.
+- The `localshare` connection mirrors the MinIO bucket `recanta-share` for tenant `acme`: add a source under Connectors in the console, then drop files into the bucket. On an existing volume, rerun `minio-bootstrap` to create the bucket.
 - `docker compose down -v` removes all data.
