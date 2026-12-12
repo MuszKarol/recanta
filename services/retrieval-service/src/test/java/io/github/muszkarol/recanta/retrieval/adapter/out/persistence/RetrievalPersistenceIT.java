@@ -76,6 +76,10 @@ class RetrievalPersistenceIT {
         assertThat(dense).extracting(h -> h.chunkId()).containsExactly("a", "c");
         assertThat(sparse).extracting(h -> h.chunkId()).containsExactlyInAnyOrder("a", "b");
         assertThat(search.publishedChunks("acme", "doc_d", null)).isEmpty();
+        assertThat(search.dense("acme", Map.of("spc_1", 1, "spc_2", 3), List.of("ver_c"), query, 10))
+                .extracting(h -> h.chunkId()).containsExactly("c");
+        assertThat(search.sparse("acme", Map.of("spc_1", 2), List.of("ver_b"), "zwrot towaru", 10))
+                .extracting(h -> h.chunkId()).containsExactly("b");
     }
 
     @Test

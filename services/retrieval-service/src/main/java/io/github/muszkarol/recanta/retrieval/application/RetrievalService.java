@@ -1,5 +1,7 @@
 package io.github.muszkarol.recanta.retrieval.application;
 
+import io.github.muszkarol.recanta.commons.audit.AuditClient;
+import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Ids;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeUsageEvent;
@@ -13,6 +15,7 @@ import io.github.muszkarol.recanta.retrieval.application.port.in.DocumentView;
 import io.github.muszkarol.recanta.retrieval.application.port.in.RequestOrigin;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SearchQuery;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SearchResult;
+import io.github.muszkarol.recanta.retrieval.application.port.in.Simulation;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SpaceView;
 import io.github.muszkarol.recanta.retrieval.application.port.out.ChunkHit;
 import io.github.muszkarol.recanta.retrieval.application.port.out.ChunkSearch;
@@ -51,6 +54,8 @@ public class RetrievalService {
 
     public static final String SEARCH_SCOPE = "knowledge:search";
     public static final String READ_SCOPE = "knowledge:read";
+    /** For services that search as someone else, such as answer remediation in steward-agent. */
+    public static final String SIMULATE_SCOPE = "knowledge:simulate";
 
     private static final Logger log = LoggerFactory.getLogger(RetrievalService.class);
 
@@ -60,11 +65,12 @@ public class RetrievalService {
     private final ContainmentStore containment;
     private final UsagePublisher usage;
     private final RetrievalSettings settings;
+    private final AuditClient audit;
     private final Supplier<@Nullable String> traceIds;
     private final Clock clock;
 
     public RetrievalService(AccessScopes access, ChunkSearch search, QueryEmbedder embedder,
-            ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings,
+            ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings, AuditClient audit,
             Supplier<@Nullable String> traceIds, Clock clock) {
         this.access = access;
         this.search = search;
@@ -72,6 +78,7 @@ public class RetrievalService {
         this.containment = containment;
         this.usage = usage;
         this.settings = settings;
+        this.audit = audit;
         this.traceIds = traceIds;
         this.clock = clock;
     }
@@ -84,10 +91,68 @@ public class RetrievalService {
         AccessScope scope = guarded(caller, origin, requestId, queryHash, now,
                 () -> access.resolve(caller, SEARCH_SCOPE, settings.model(q.modelId()), q.spaces()));
 
+        List<Ranked> ranked = rank(caller.tenantId(), scope, q.query(), q.topK(), List.of());
+        List<ChunkResult> results = new ArrayList<>();
+        List<UsedChunk> used = new ArrayList<>();
+        for (int i = 0; i < ranked.size(); i++) {
+            Ranked r = ranked.get(i);
+            results.add(result(r, scope));
+            used.add(new UsedChunk(r.hit().spaceId(), r.hit().documentId(), r.hit().versionId(), r.hit().chunkId(),
+                    r.hit().classification(), i + 1, (float) r.score()));
+        }
+        record(caller, origin, requestId, queryHash, now,
+                scope.grantIds(ranked.stream().map(r -> r.hit().spaceId()).toList()), used);
+        return new SearchResult(requestId, results);
+    }
+
+    /**
+     * Searches as the subject of {@code s} would now, within the given versions. Nothing reaches the subject, so
+     * no usage is recorded; the simulation is audited instead, with its reason and the chunks it found.
+     */
+    public List<ChunkResult> simulate(CallerContext service, Simulation s) {
+        if (!service.hasScope(SIMULATE_SCOPE)) {
+            throw new RetrievalDenied(DenialReason.MISSING_SCOPE, "Token lacks scope " + SIMULATE_SCOPE);
+        }
+        CallerContext subject = s.userId() == null
+                ? new CallerContext(service.tenantId(), s.agentId(), null, s.agentId(), s.purpose(), null, null,
+                        Set.of(SEARCH_SCOPE))
+                : new CallerContext(service.tenantId(), s.userId(), s.agentId(), s.agentId(), s.purpose(), null, null,
+                        Set.of(SEARCH_SCOPE));
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("agent", s.agentId());
+        if (s.userId() != null) {
+            details.put("user", s.userId());
+        }
+        details.put("reason", s.reason());
+        details.put("versions", String.join(",", s.versionIds()));
+        AccessScope scope;
+        try {
+            scope = access.simulate(subject, SEARCH_SCOPE, settings.model(s.modelId()), s.reason());
+        } catch (RetrievalDenied e) {
+            details.put("denial", e.reason().name());
+            simulated(service, details, "DENY");
+            throw e;
+        }
+        List<ChunkResult> results = rank(service.tenantId(), scope, s.query(), s.topK(), s.versionIds()).stream()
+                .map(r -> result(r, scope)).toList();
+        details.put("chunks", String.join(",", results.stream().map(r -> r.citation().chunkId()).toList()));
+        simulated(service, details, "ALLOW");
+        return results;
+    }
+
+    private void simulated(CallerContext service, Map<String, String> details, String decision) {
+        audit.record(new AuditEvent(clock.instant(), service.tenantId(), "SYSTEM", service.agentId(),
+                "knowledge.simulated", "agent", details.get("agent"), decision, traceIds.get(), details));
+    }
+
+    private record Ranked(ChunkHit hit, double score) {}
+
+    private List<Ranked> rank(String tenantId, AccessScope scope, String query, int topK,
+            Collection<String> versionIds) {
         Map<String, Integer> levels = scope.levelBySpace();
-        float[] vector = embedder.embed(q.query());
-        List<ChunkHit> dense = search.dense(caller.tenantId(), levels, vector, settings.candidates());
-        List<ChunkHit> sparse = search.sparse(caller.tenantId(), levels, q.query(), settings.candidates());
+        float[] vector = embedder.embed(query);
+        List<ChunkHit> dense = search.dense(tenantId, levels, versionIds, vector, settings.candidates());
+        List<ChunkHit> sparse = search.sparse(tenantId, levels, versionIds, query, settings.candidates());
         Map<String, ChunkHit> byId = new LinkedHashMap<>();
         dense.forEach(h -> byId.putIfAbsent(h.chunkId(), h));
         sparse.forEach(h -> byId.putIfAbsent(h.chunkId(), h));
@@ -95,35 +160,26 @@ public class RetrievalService {
                 List.of(dense.stream().map(ChunkHit::chunkId).toList(), sparse.stream().map(ChunkHit::chunkId).toList()),
                 settings.rrfK());
 
-        Set<String> recalled = recalledAmong(caller.tenantId(), byId.values());
-        int limit = Math.min(q.topK(), scope.maxChunks());
-        List<ChunkHit> accepted = new ArrayList<>();
-        List<Double> scores = new ArrayList<>();
+        Set<String> recalled = recalledAmong(tenantId, byId.values());
+        int limit = Math.min(topK, scope.maxChunks());
+        List<Ranked> accepted = new ArrayList<>();
         for (Map.Entry<String, Double> e : fused.entrySet()) {
             if (accepted.size() == limit) {
                 break;
             }
             ChunkHit hit = byId.get(e.getKey());
             if (stillAllowed(hit, scope, recalled)) {
-                accepted.add(hit);
-                scores.add(e.getValue());
+                accepted.add(new Ranked(hit, e.getValue()));
             }
         }
+        return accepted;
+    }
 
-        List<ChunkResult> results = new ArrayList<>();
-        List<UsedChunk> used = new ArrayList<>();
-        for (int i = 0; i < accepted.size(); i++) {
-            ChunkHit hit = accepted.get(i);
-            SpaceGrant grant = scope.grant(hit.spaceId());
-            Anonymization level = grant == null ? Anonymization.MASKED : grant.anonymization();
-            results.add(new ChunkResult(Redactor.apply(hit.content(), level), citation(hit), scores.get(i),
-                    hit.classification()));
-            used.add(new UsedChunk(hit.spaceId(), hit.documentId(), hit.versionId(), hit.chunkId(),
-                    hit.classification(), i + 1, scores.get(i).floatValue()));
-        }
-        record(caller, origin, requestId, queryHash, now, scope.grantIds(accepted.stream().map(ChunkHit::spaceId).toList()),
-                used);
-        return new SearchResult(requestId, results);
+    private ChunkResult result(Ranked r, AccessScope scope) {
+        SpaceGrant grant = scope.grant(r.hit().spaceId());
+        Anonymization level = grant == null ? Anonymization.MASKED : grant.anonymization();
+        return new ChunkResult(Redactor.apply(r.hit().content(), level), citation(r.hit()), r.score(),
+                r.hit().classification());
     }
 
     public DocumentView document(CallerContext caller, String documentId, @Nullable String versionId,

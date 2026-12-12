@@ -30,18 +30,34 @@ public class AccessDecisionClient implements AccessDecisionPort {
 
     record Request(Caller caller, Model model, List<String> requestedSpaceIds) {}
 
+    record SimulateRequest(Caller caller, Model model, List<String> requestedSpaceIds, String reason) {}
+
     record Space(String spaceId, int maxLevel, String grantId, String anonymization, int maxChunks) {}
 
     record Response(boolean allowed, @Nullable String denialReason, @Nullable List<Space> spaces) {}
 
     @Override
     public RemoteDecision decide(CallerContext caller, ModelUse model, Collection<String> requestedSpaces) {
-        Request request = new Request(new Caller(caller.tenantId(), caller.subjectId(), caller.actorId(),
-                caller.clientId(), caller.purpose()), new Model(model.modelId(),
-                model.hosting() == ModelHosting.LOCAL ? "local" : "external"), List.copyOf(requestedSpaces));
+        return call("/internal/access/decide", new Request(caller(caller), model(model), List.copyOf(requestedSpaces)));
+    }
+
+    @Override
+    public RemoteDecision simulate(CallerContext subject, ModelUse model, String reason) {
+        return call("/internal/access/simulate", new SimulateRequest(caller(subject), model(model), List.of(), reason));
+    }
+
+    private static Caller caller(CallerContext c) {
+        return new Caller(c.tenantId(), c.subjectId(), c.actorId(), c.clientId(), c.purpose());
+    }
+
+    private static Model model(ModelUse model) {
+        return new Model(model.modelId(), model.hosting() == ModelHosting.LOCAL ? "local" : "external");
+    }
+
+    private RemoteDecision call(String path, Object request) {
         Response response;
         try {
-            response = http.post().uri("/internal/access/decide").body(request).retrieve().body(Response.class);
+            response = http.post().uri(path).body(request).retrieve().body(Response.class);
         } catch (RestClientException e) {
             throw new DecisionUnavailableException("access-decision-service did not answer", e);
         }

@@ -12,6 +12,9 @@ public interface AccessDecisionPort {
 
     RemoteDecision decide(CallerContext caller, ModelUse model, Collection<String> requestedSpaces);
 
+    /** The decision for {@code subject}, asked by this service on its behalf; audited with the reason. */
+    RemoteDecision simulate(CallerContext subject, ModelUse model, String reason);
+
     record RemoteDecision(Map<String, SpaceGrant> spaces, @Nullable String denialReason) {
 
         public RemoteDecision {

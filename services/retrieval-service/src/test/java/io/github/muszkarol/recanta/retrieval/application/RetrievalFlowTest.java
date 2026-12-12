@@ -24,6 +24,7 @@ import io.github.muszkarol.recanta.retrieval.application.port.in.GrantRequest;
 import io.github.muszkarol.recanta.retrieval.application.port.in.RequestOrigin;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SearchQuery;
 import io.github.muszkarol.recanta.retrieval.application.port.in.SearchResult;
+import io.github.muszkarol.recanta.retrieval.application.port.in.Simulation;
 import io.github.muszkarol.recanta.retrieval.application.port.out.AccessGraph;
 import io.github.muszkarol.recanta.retrieval.domain.Anonymization;
 import io.github.muszkarol.recanta.retrieval.domain.DenialReason;
@@ -84,7 +85,7 @@ class RetrievalFlowTest {
             "https://recanta.test/documents/{documentId}?version={versionId}", Map.of("bielik-11b", ModelHosting.LOCAL));
     private final AccessResolver resolver = new AccessResolver(graph, store, store, cache, clock);
     private final RetrievalService retrieval = new RetrievalService(resolver, store, text -> new float[] {1f}, store,
-            store, settings, () -> "trace-1", clock);
+            store, settings, audit::add, () -> "trace-1", clock);
     private final GrantService grants = new GrantService(store, graph, (topic, e) -> events.add(e), audit::add,
             cache, clock);
     private final ContainmentService containment = new ContainmentService(store);
@@ -267,6 +268,32 @@ class RetrievalFlowTest {
                 .satisfies(s -> assertThat(s.maxClassification()).isEqualTo(2));
         assertThat(retrieval.spaces(agentForAnna(), null)).singleElement()
                 .satisfies(s -> assertThat(s.maxClassification()).isEqualTo(1));
+    }
+
+    @Test
+    void simulatesTheOriginalCallerWithinTheReplacementVersionWithoutRecordingUsage() {
+        activeGrant(Set.of("spc_docs"), 1, Anonymization.MASKED);
+        store.chunk("chk_4_000", "spc_docs", "doc_1", "ver_4", 0, 1, "PUBLISHED", "Zwrot towaru: czternaście dni.");
+        var steward = new CallerContext("acme", "service-account-steward-agent", null, "steward-agent", null, null,
+                null, Set.of("knowledge:simulate"));
+
+        List<ChunkResult> results = retrieval.simulate(steward, new Simulation("zwrot towaru", "anna", "support-bot",
+                "customer-support", List.of("ver_4"), 8, "bielik-11b", "remediation rem_1"));
+
+        assertThat(results).extracting(r -> r.citation().chunkId()).containsExactly("chk_4_000");
+        assertThat(store.usage).isEmpty();
+        assertThat(audit).last().satisfies(e -> {
+            assertThat(e.action()).isEqualTo("knowledge.simulated");
+            assertThat(e.actorId()).isEqualTo("steward-agent");
+            assertThat(e.attributes()).containsEntry("user", "anna").containsEntry("chunks", "chk_4_000")
+                    .containsEntry("reason", "remediation rem_1");
+        });
+        assertThatThrownBy(() -> retrieval.simulate(agentForAnna(), new Simulation("zwrot towaru", "anna",
+                "support-bot", "customer-support", List.of(), 8, "bielik-11b", "x")))
+                .extracting(e -> ((RetrievalDenied) e).reason()).isEqualTo(DenialReason.MISSING_SCOPE);
+        assertThatThrownBy(() -> retrieval.simulate(steward, new Simulation("zwrot towaru", "bob", "support-bot",
+                "customer-support", List.of("ver_4"), 8, "bielik-11b", "x")))
+                .isInstanceOf(RetrievalDenied.class);
     }
 
     private void assertDenied(CallerContext caller, DenialReason reason) {

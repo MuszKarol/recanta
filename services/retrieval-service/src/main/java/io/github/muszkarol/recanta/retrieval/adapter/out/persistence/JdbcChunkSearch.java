@@ -5,6 +5,7 @@ import io.github.muszkarol.recanta.retrieval.application.port.out.ChunkSearch;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,11 +27,17 @@ public class JdbcChunkSearch implements ChunkSearch {
 
     @Override
     public List<ChunkHit> dense(String tenantId, Map<String, Integer> levelBySpace, float[] vector, int limit) {
+        return dense(tenantId, levelBySpace, List.of(), vector, limit);
+    }
+
+    @Override
+    public List<ChunkHit> dense(String tenantId, Map<String, Integer> levelBySpace, Collection<String> versionIds,
+            float[] vector, int limit) {
         if (levelBySpace.isEmpty()) {
             return List.of();
         }
         Map<String, Object> params = new HashMap<>();
-        String filter = scopeFilter(levelBySpace, params);
+        String filter = scopeFilter(levelBySpace, params) + versionFilter(versionIds, params);
         params.put("tenant", tenantId);
         params.put("vector", vectorLiteral(vector));
         params.put("limit", limit);
@@ -42,11 +49,17 @@ public class JdbcChunkSearch implements ChunkSearch {
 
     @Override
     public List<ChunkHit> sparse(String tenantId, Map<String, Integer> levelBySpace, String query, int limit) {
+        return sparse(tenantId, levelBySpace, List.of(), query, limit);
+    }
+
+    @Override
+    public List<ChunkHit> sparse(String tenantId, Map<String, Integer> levelBySpace, Collection<String> versionIds,
+            String query, int limit) {
         if (levelBySpace.isEmpty() || query.isBlank()) {
             return List.of();
         }
         Map<String, Object> params = new HashMap<>();
-        String filter = scopeFilter(levelBySpace, params);
+        String filter = scopeFilter(levelBySpace, params) + versionFilter(versionIds, params);
         params.put("tenant", tenantId);
         params.put("query", query);
         params.put("limit", limit);
@@ -82,6 +95,14 @@ public class JdbcChunkSearch implements ChunkSearch {
             i++;
         }
         return "(" + String.join(" OR ", clauses) + ")";
+    }
+
+    private static String versionFilter(Collection<String> versionIds, Map<String, Object> params) {
+        if (versionIds.isEmpty()) {
+            return "";
+        }
+        params.put("versions", List.copyOf(versionIds));
+        return " AND version_id IN (:versions)";
     }
 
     static String vectorLiteral(float[] v) {
