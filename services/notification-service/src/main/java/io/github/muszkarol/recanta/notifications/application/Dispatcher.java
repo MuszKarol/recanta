@@ -112,7 +112,7 @@ public class Dispatcher {
             return d.failed("No enabled channel reaches " + d.recipientId(), now);
         }
         Message message = template.get().text().render(d.values(), links.link(d.notificationId()),
-                d.kind() == NotificationKind.REMINDER);
+                d.kind());
         List<String> errors = new ArrayList<>();
         for (NotificationChannel channel : order) {
             try {

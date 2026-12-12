@@ -92,6 +92,8 @@ class NotificationPersistenceIT {
         assertThat(store.insert(dispatch("ndp_2", "ntf_1", NotificationKind.INITIAL, T0))).isFalse();
         assertThat(store.insert(dispatch("ndp_3", "ntf_1", NotificationKind.REMINDER, T0.plusSeconds(3600))))
                 .isTrue();
+        assertThat(store.insert(dispatch("ndp_c", "ntf_c", NotificationKind.CORRECTION, T0.plusSeconds(7200))))
+                .isTrue();
 
         var claimed = store.claimDue(T0, Duration.ofMinutes(1), 10);
         assertThat(claimed).extracting(Dispatch::dispatchId).containsExactly("ndp_1");

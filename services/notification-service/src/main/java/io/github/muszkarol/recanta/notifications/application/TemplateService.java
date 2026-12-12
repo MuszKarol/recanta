@@ -4,6 +4,7 @@ import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Ids;
+import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.notifications.domain.Message;
 import io.github.muszkarol.recanta.notifications.domain.NotificationException.Code;
@@ -77,7 +78,7 @@ public class TemplateService {
         Template t = templateId != null ? load(caller, templateId)
                 : templates.approved(caller.tenantId(), type).orElseThrow(() -> new NotificationException(
                         Code.NO_APPROVED_TEMPLATE, "No approved template for " + type));
-        return t.text().render(values, links.link(PREVIEW_ID), false);
+        return t.text().render(values, links.link(PREVIEW_ID), NotificationKind.INITIAL);
     }
 
     private Template load(CallerContext caller, String templateId) {
