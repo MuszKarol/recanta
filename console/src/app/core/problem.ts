@@ -13,3 +13,20 @@ export function problemMessage(error: unknown): string {
   }
   return error instanceof Error ? error.message : String(error);
 }
+
+/** Like {@link problemMessage} for requests that expect a blob, whose error body arrives as a Blob too. */
+export async function blobProblemMessage(error: unknown): Promise<string> {
+  if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+    try {
+      const body = JSON.parse(await error.error.text()) as unknown;
+      return problemMessage(
+        new HttpErrorResponse({ ...error, error: body, url: error.url ?? undefined }),
+      );
+    } catch {
+      return problemMessage(
+        new HttpErrorResponse({ ...error, error: null, url: error.url ?? undefined }),
+      );
+    }
+  }
+  return problemMessage(error);
+}
