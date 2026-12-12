@@ -154,6 +154,18 @@ public class JdbcRecallRepository implements RecallRepository {
     }
 
     @Override
+    public boolean markCorrected(Notification n, String runId, List<String> answerIds, Instant at) {
+        return jdbc.sql("""
+                INSERT INTO notification_correction (notification_id, tenant_id, run_id, answer_ids, sent_at)
+                VALUES (:id, :tenant, :run, :answers, :at)
+                ON CONFLICT (notification_id) DO NOTHING
+                """)
+                .param("id", n.notificationId()).param("tenant", n.tenantId()).param("run", runId)
+                .param("answers", answerIds.toArray(String[]::new)).param("at", ts(at))
+                .update() == 1;
+    }
+
+    @Override
     public Optional<Notification> findNotification(String notificationId) {
         return jdbc.sql("SELECT * FROM notification WHERE notification_id = :id").param("id", notificationId)
                 .query(JdbcRecallRepository::notification).optional();

@@ -94,5 +94,7 @@ class RecallPersistenceIT {
         assertThat(repository.notifications("rcl_02")).extracting(Notification::status)
                 .containsExactly(NotificationStatus.SENT);
         assertThat(repository.findNotification("ntf_01").orElseThrow().sentAt()).isEqualTo(AT);
+        assertThat(repository.markCorrected(draft, "rmd_1", List.of("ans_1"), AT)).isTrue();
+        assertThat(repository.markCorrected(draft, "rmd_1", List.of("ans_1"), AT)).isFalse();
     }
 }
