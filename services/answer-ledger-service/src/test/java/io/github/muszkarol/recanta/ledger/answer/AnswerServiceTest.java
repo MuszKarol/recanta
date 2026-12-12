@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.muszkarol.recanta.commons.context.CallerContext;
+import io.github.muszkarol.recanta.commons.crypto.LocalContentCipher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.contracts.events.AnswerReported;
 import io.github.muszkarol.recanta.contracts.model.Delivery;
@@ -13,6 +14,9 @@ import io.github.muszkarol.recanta.contracts.model.DeliveryChannel;
 import io.github.muszkarol.recanta.contracts.model.Recipient;
 import io.github.muszkarol.recanta.contracts.model.RecipientType;
 import io.github.muszkarol.recanta.ledger.LedgerException;
+import io.github.muszkarol.recanta.ledger.content.AnswerContent;
+import io.github.muszkarol.recanta.ledger.content.AnswerContents;
+import io.github.muszkarol.recanta.ledger.content.MemoryContents;
 import io.github.muszkarol.recanta.ledger.receipt.LocalEd25519Signer;
 import io.github.muszkarol.recanta.ledger.receipt.ReceiptIssuer;
 import io.github.muszkarol.recanta.ledger.retrieval.MemoryRetrievals;
@@ -71,7 +75,11 @@ class AnswerServiceTest {
     private final LocalEd25519Signer signer = LocalEd25519Signer.generate("test-1");
     private final ReceiptIssuer receipts = new ReceiptIssuer(signer, JsonMapper.builder().build());
     private final List<EventEnvelope<?>> events = new ArrayList<>();
-    private final AnswerService service = new AnswerService(answers, retrievals, receipts,
+    private final MemoryContents contentRows = new MemoryContents();
+    private final AnswerContents contents = new AnswerContents(contentRows,
+            new LocalContentCipher(new byte[32], "test"), event -> { },
+            new AnswerContents.Settings(Set.of("acme"), Duration.ofDays(30), 8000, 32000), clock);
+    private final AnswerService service = new AnswerService(answers, retrievals, receipts, contents,
             (topic, e) -> events.add(e), TransactionOperations.withoutTransaction(), Duration.ZERO, clock);
 
     private static CallerContext caller(String subject, String agent) {
@@ -142,5 +150,41 @@ class AnswerServiceTest {
         assertThat(events.getLast().type()).isEqualTo("answer.delivery_added");
         assertThatThrownBy(() -> service.addDelivery(caller("anna", "other-bot"), receipt.answerId(), email))
                 .extracting(e -> ((LedgerException) e).code()).isEqualTo(LedgerException.Code.NOT_FOUND);
+    }
+
+    @Test
+    void storesContentOfTenantsThatEnabledItAndReportsItInTheReceipt() {
+        String text = "Przysługuje 26 dni urlopu.";
+        AnswerReport withContent = new AnswerReport(List.of("req_1"), sha256(text), List.of("chk_1"), List.of(),
+                List.of(), new AnswerContent("Ile dni urlopu?", text));
+
+        AnswerReceipt receipt = service.report(caller("anna", "support-bot"), withContent);
+        AnswerReceipt again = service.report(caller("anna", "support-bot"), withContent);
+
+        assertThat(receipt.contentStored()).isTrue();
+        assertThat(again.contentStored()).isTrue();
+        assertThat(contentRows.rows).containsOnlyKeys(receipt.answerId());
+        assertThat(service.report(caller("anna", "support-bot"), report(List.of("req_1"), List.of()))
+                .contentStored()).isFalse();
+    }
+
+    @Test
+    void refusesContentBeforeAnythingIsStored() {
+        AnswerReport mismatch = new AnswerReport(List.of("req_1"), HASH, List.of(), List.of(), List.of(),
+                new AnswerContent(null, "not the hashed text"));
+
+        assertThatThrownBy(() -> service.report(caller("anna", "support-bot"), mismatch))
+                .extracting(e -> ((LedgerException) e).code()).isEqualTo(LedgerException.Code.INVALID);
+        assertThat(answers.answers).isEmpty();
+        assertThat(events).isEmpty();
+    }
+
+    private static String sha256(String text) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

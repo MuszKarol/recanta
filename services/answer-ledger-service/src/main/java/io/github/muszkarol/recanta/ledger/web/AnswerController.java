@@ -9,6 +9,8 @@ import io.github.muszkarol.recanta.ledger.LedgerException;
 import io.github.muszkarol.recanta.ledger.answer.AnswerReceipt;
 import io.github.muszkarol.recanta.ledger.answer.AnswerReport;
 import io.github.muszkarol.recanta.ledger.answer.AnswerService;
+import io.github.muszkarol.recanta.ledger.content.AnswerContent;
+import io.github.muszkarol.recanta.ledger.content.AnswerContents;
 import io.github.muszkarol.recanta.ledger.receipt.ReceiptIssuer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,11 +40,13 @@ import org.springframework.web.bind.annotation.RestController;
 class AnswerController {
 
     private final AnswerService answers;
+    private final AnswerContents contents;
     private final ReceiptIssuer receipts;
     private final Clock clock;
 
-    AnswerController(AnswerService answers, ReceiptIssuer receipts, Clock clock) {
+    AnswerController(AnswerService answers, AnswerContents contents, ReceiptIssuer receipts, Clock clock) {
         this.answers = answers;
+        this.contents = contents;
         this.receipts = receipts;
         this.clock = clock;
     }
@@ -57,22 +62,32 @@ class AnswerController {
             @Nullable List<@NotBlank String> citedChunkIds,
             @Nullable List<@Valid RecipientBody> recipients,
             @Nullable List<@Valid DeliveryBody> deliveries,
-            @Nullable String question,
-            @Nullable String answer) {}
+            @Nullable @Size(max = 8000) String question,
+            @Nullable @Size(max = 32000) String answer) {}
 
     @PostMapping("/answers")
     @ResponseStatus(HttpStatus.CREATED)
     AnswerReceipt report(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReportBody body) {
+        AnswerContent content = null;
         if (body.question() != null || body.answer() != null) {
-            throw new LedgerException(LedgerException.Code.INVALID,
-                    "Answer content storage is not enabled; send answerHash only");
+            if (body.answer() == null) {
+                throw new LedgerException(LedgerException.Code.INVALID, "answer is required when content is sent");
+            }
+            content = new AnswerContent(body.question(), body.answer());
         }
         List<Recipient> recipients = body.recipients() == null ? List.of()
                 : body.recipients().stream().map(r -> new Recipient(r.subjectId(), r.type())).toList();
         List<Delivery> deliveries = body.deliveries() == null ? List.of()
                 : body.deliveries().stream().map(this::delivery).toList();
         return answers.report(CallerContext.from(jwt), new AnswerReport(body.requestIds(), body.answerHash(),
-                body.citedChunkIds() == null ? List.of() : body.citedChunkIds(), recipients, deliveries));
+                body.citedChunkIds() == null ? List.of() : body.citedChunkIds(), recipients, deliveries, content));
+    }
+
+    /** Stored question and answer text, for answer remediation and the DPO; every read is audited. */
+    @GetMapping("/answers/{answerId}/content")
+    AnswerContents.Revealed content(@AuthenticationPrincipal Jwt jwt, @PathVariable String answerId,
+            @RequestParam(required = false) @Nullable String purpose) {
+        return contents.reveal(CallerContext.from(jwt), answerId, purpose);
     }
 
     @PostMapping("/answers/{answerId}/deliveries")
