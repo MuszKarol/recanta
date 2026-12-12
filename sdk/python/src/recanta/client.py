@@ -71,15 +71,24 @@ class RecantaClient:
         cited_chunk_ids: Iterable[str] = (),
         recipients: Iterable[Recipient] = (),
         deliveries: Iterable[Delivery] = (),
+        question: str | None = None,
+        answer: str | None = None,
     ) -> AnswerReceipt:
-        """Reports an answer by its SHA-256; prefer :meth:`session`, which tracks the ids for you."""
-        body = {
+        """Reports an answer by its SHA-256; prefer :meth:`session`, which tracks the ids for you.
+
+        ``question`` and ``answer`` are sent only for tenants that store answer content.
+        """
+        body: dict[str, Any] = {
             "requestIds": list(request_ids),
             "answerHash": answer_hash,
             "citedChunkIds": list(cited_chunk_ids),
             "recipients": [r.to_json() for r in recipients],
             "deliveries": [d.to_json() for d in deliveries],
         }
+        if question is not None:
+            body["question"] = question
+        if answer is not None:
+            body["answer"] = answer
         return AnswerReceipt.from_json(self._call("POST", "/api/knowledge/answers", body))
 
     def add_delivery(self, answer_id: str, delivery: Delivery) -> None:

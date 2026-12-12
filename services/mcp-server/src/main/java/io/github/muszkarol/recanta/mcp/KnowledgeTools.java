@@ -76,9 +76,13 @@ public class KnowledgeTools {
             @McpToolParam(description = "chunkIds the answer relies on") List<String> citedChunkIds,
             @McpToolParam(required = false, description = "Who received the answer") @Nullable List<Recipient> recipients,
             @McpToolParam(required = false, description = "Where the answer was delivered, e.g. a ticket URL")
-            @Nullable List<Delivery> deliveries) {
+            @Nullable List<Delivery> deliveries,
+            @McpToolParam(required = false, description = "The question; only when the tenant stores answer content")
+            @Nullable String question,
+            @McpToolParam(required = false, description = "The answer text; only when the tenant stores answer content")
+            @Nullable String answer) {
         return client.report(CallerToken.token(ctx.transportContext()),
-                new AnswerReport(requestIds, answerHash, citedChunkIds, recipients, deliveries));
+                new AnswerReport(requestIds, answerHash, citedChunkIds, recipients, deliveries, question, answer));
     }
 
     @McpTool(name = "ack_revocation", generateOutputSchema = true, description = "Confirm that recalled knowledge was removed from the agent's "

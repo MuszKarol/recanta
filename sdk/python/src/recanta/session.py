@@ -47,8 +47,14 @@ class AnswerSession:
         cited_chunk_ids: Iterable[str],
         recipients: Recipient | Iterable[Recipient],
         deliveries: Iterable[Delivery] = (),
+        question: str | None = None,
+        store_content: bool = False,
     ) -> AnswerReceipt:
-        """Reports the answer. Only its SHA-256 leaves the agent; citations must come from this session."""
+        """Reports the answer; citations must come from this session.
+
+        Only its SHA-256 leaves the agent unless ``store_content`` is set, for tenants that store the question
+        and answer so a recall can correct the answer later.
+        """
         cited = list(cited_chunk_ids)
         with self._lock:
             if not self._request_ids:
@@ -58,4 +64,8 @@ class AnswerSession:
         if unknown:
             raise ValueError(f"Cited chunks were not retrieved in this session: {unknown}")
         targets = [recipients] if isinstance(recipients, Recipient) else list(recipients)
+        if store_content:
+            return self._client.report_answer(
+                request_ids, sha256(answer), cited, targets, deliveries, question=question, answer=answer
+            )
         return self._client.report_answer(request_ids, sha256(answer), cited, targets, deliveries)
