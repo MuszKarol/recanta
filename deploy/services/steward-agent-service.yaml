@@ -4,13 +4,16 @@ nameOverride: steward-agent-service
 image:
   repository: ghcr.io/muszkarol/recanta/steward-agent-service
 networkPolicy:
-  ingressFromNamespaces: [recanta-edge]
+  ingressFromNamespaces: [recanta-edge, recanta-recall]
   egressToNamespaces: [recanta-security, recanta-data, recanta-access, recanta-recall]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/steward
   LINEAGE_URL: http://lineage-service.recanta-recall.svc
   RECALL_URL: http://recall-service.recanta-recall.svc
   MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
+  RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  STEWARD_REMEDIATION_ENABLED: "true"
+  OPENBAO_URL: http://openbao.recanta-security.svc:8200
 externalSecrets:
   enabled: true
   secrets:
@@ -26,3 +29,7 @@ externalSecrets:
     - name: oidc
       data:
         - { secretKey: STEWARD_CLIENT_SECRET, remoteKey: recanta/steward/oidc, property: client-secret }
+    # Transit keys recanta-remediation-<tenant> encrypt questions and corrected answers.
+    - name: openbao
+      data:
+        - { secretKey: OPENBAO_TOKEN, remoteKey: recanta/steward/openbao, property: token }

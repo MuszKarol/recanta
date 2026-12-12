@@ -5,7 +5,7 @@ image:
   repository: ghcr.io/muszkarol/recanta/recall-service
 networkPolicy:
   ingressFromNamespaces: [recanta-edge, recanta-access, recanta-curation]
-  egressToNamespaces: [recanta-security, recanta-data]
+  egressToNamespaces: [recanta-security, recanta-data, recanta-trace, recanta-curation]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/recall
   LINEAGE_URL: http://lineage-service.recanta-recall.svc
@@ -13,6 +13,8 @@ env:
   TEMPORAL_NAMESPACE: recanta
   NOTIFICATION_DELIVERY: service
   NOTIFICATION_URL: http://notification-service.recanta-recall.svc
+  LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
+  STEWARD_URL: http://steward-agent-service.recanta-curation.svc
 externalSecrets:
   enabled: true
   secrets:
