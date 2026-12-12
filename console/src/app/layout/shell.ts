@@ -15,6 +15,7 @@ export class Shell {
     { path: '/reviews', label: 'Review queue' },
     { path: '/spaces', label: 'Spaces' },
     { path: '/connectors', label: 'Connectors' },
+    { path: '/pipeline', label: 'Pipeline' },
     { path: '/grants', label: 'Agent grants' },
     { path: '/notification-templates', label: 'Notification templates' },
     { path: '/breach-reports', label: 'Breach reports' },

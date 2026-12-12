@@ -37,6 +37,11 @@ export const routes: Routes = [
           import('./features/spaces/document-detail').then((m) => m.DocumentDetail),
       },
       {
+        path: 'pipeline',
+        loadComponent: () =>
+          import('./features/pipeline/pipeline-runs').then((m) => m.PipelineRuns),
+      },
+      {
         path: 'connectors',
         loadComponent: () => import('./features/connectors/connectors').then((m) => m.Connectors),
       },

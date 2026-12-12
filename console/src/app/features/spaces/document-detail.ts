@@ -3,15 +3,17 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CatalogApi, DocumentDetails, DocumentVersion } from '../../core/api/catalog';
+import { PipelineApi, PipelineRun } from '../../core/api/pipeline';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
+import { PipelineTimeline } from '../pipeline/pipeline-timeline';
 
 const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 
 @Component({
   selector: 'rc-document-detail',
-  imports: [DatePipe, FormsModule, RouterLink, StatusBadge, ErrorAlert],
+  imports: [DatePipe, FormsModule, RouterLink, StatusBadge, ErrorAlert, PipelineTimeline],
   template: `
     <rc-error [message]="error()" />
     @if (details(); as d) {
@@ -41,6 +43,14 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                 <td>
                   {{ v.number }}
                   <div class="mono small text-secondary">{{ v.id }}</div>
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm p-0"
+                    [attr.aria-expanded]="openPipeline() === v.id"
+                    (click)="togglePipeline(v)"
+                  >
+                    Pipeline
+                  </button>
                 </td>
                 <td><rc-status [value]="v.status" /></td>
                 <td>{{ v.classification.toLowerCase() }}</td>
@@ -72,6 +82,17 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                   }
                 </td>
               </tr>
+              @if (openPipeline() === v.id) {
+                <tr>
+                  <td colspan="6" class="bg-body-tertiary">
+                    @if (pipeline(); as run) {
+                      <rc-pipeline-timeline [run]="run" />
+                    } @else {
+                      <span class="small text-secondary">{{ pipelineMissing() }}</span>
+                    }
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -84,12 +105,16 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 })
 export class DocumentDetail {
   private readonly api = inject(CatalogApi);
+  private readonly pipelines = inject(PipelineApi);
 
   readonly id = input.required<string>();
 
   protected readonly details = signal<DocumentDetails | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly reasons: Record<string, string> = {};
+  protected readonly openPipeline = signal<string | null>(null);
+  protected readonly pipeline = signal<PipelineRun | null>(null);
+  protected readonly pipelineMissing = signal('Loading');
 
   constructor() {
     effect(() => {
@@ -100,6 +125,21 @@ export class DocumentDetail {
 
   protected canWithdraw(version: DocumentVersion): boolean {
     return WITHDRAWABLE.has(version.status);
+  }
+
+  protected togglePipeline(version: DocumentVersion): void {
+    if (this.openPipeline() === version.id) {
+      this.openPipeline.set(null);
+      return;
+    }
+    this.openPipeline.set(version.id);
+    this.pipeline.set(null);
+    this.pipelineMissing.set('Loading');
+    this.pipelines.get(version.id).subscribe({
+      next: (run) => this.pipeline.set(run),
+      error: () =>
+        this.pipelineMissing.set('Not tracked: the version entered the pipeline earlier'),
+    });
   }
 
   protected withdraw(version: DocumentVersion): void {
