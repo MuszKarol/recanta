@@ -17,6 +17,7 @@ import io.github.muszkarol.recanta.ledger.content.AnswerContents;
 import io.github.muszkarol.recanta.ledger.receipt.ReceiptIssuer;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -81,7 +82,8 @@ class AnswerControllerTest {
         given(answers.report(any(), argThat(r -> r.content() != null && "Q".equals(r.content().question()))))
                 .willReturn(new AnswerReceipt("ans_1", "a.b.c", false, true));
         given(contents.reveal(any(), eq("ans_1"), eq("recall rec_1")))
-                .willReturn(new AnswerContents.Revealed("ans_1", "Q", "A", Instant.EPOCH, Instant.EPOCH));
+                .willReturn(new AnswerContents.Revealed("ans_1", "Q", "A", "anna", "support-bot",
+                        "customer-support", List.of("chk_1"), Instant.EPOCH, Instant.EPOCH));
 
         mvc.perform(report("{\"requestIds\":[\"req_1\"],\"answerHash\":\"" + "f".repeat(64)
                         + "\",\"question\":\"Q\",\"answer\":\"A\"}"))
@@ -90,6 +92,7 @@ class AnswerControllerTest {
         mvc.perform(get("/api/knowledge/answers/ans_1/content").param("purpose", "recall rec_1")
                         .with(jwt().jwt(j -> j.subject("dana").claim("tenant_id", "acme"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.question").value("Q"));
+                .andExpect(jsonPath("$.question").value("Q"))
+                .andExpect(jsonPath("$.purpose").value("customer-support"));
     }
 }

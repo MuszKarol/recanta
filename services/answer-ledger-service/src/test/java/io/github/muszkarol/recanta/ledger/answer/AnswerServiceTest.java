@@ -76,7 +76,7 @@ class AnswerServiceTest {
     private final ReceiptIssuer receipts = new ReceiptIssuer(signer, JsonMapper.builder().build());
     private final List<EventEnvelope<?>> events = new ArrayList<>();
     private final MemoryContents contentRows = new MemoryContents();
-    private final AnswerContents contents = new AnswerContents(contentRows,
+    private final AnswerContents contents = new AnswerContents(contentRows, answers,
             new LocalContentCipher(new byte[32], "test"), event -> { },
             new AnswerContents.Settings(Set.of("acme"), Duration.ofDays(30), 8000, 32000), clock);
     private final AnswerService service = new AnswerService(answers, retrievals, receipts, contents,

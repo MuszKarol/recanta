@@ -6,6 +6,8 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.crypto.ContentCipher;
 import io.github.muszkarol.recanta.ledger.LedgerException.Code;
 import io.github.muszkarol.recanta.ledger.LedgerException;
+import io.github.muszkarol.recanta.ledger.answer.Answer;
+import io.github.muszkarol.recanta.ledger.answer.AnswerStore;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -13,6 +15,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -42,18 +45,22 @@ public class AnswerContents {
         }
     }
 
-    public record Revealed(String answerId, @Nullable String question, String answer, Instant storedAt,
+    /** The content with what remediation needs to ask again as the same caller. */
+    public record Revealed(String answerId, @Nullable String question, String answer, String subjectId,
+            String agentId, @Nullable String purpose, List<String> citedChunkIds, Instant storedAt,
             Instant expiresAt) {}
 
     private final ContentStore store;
+    private final AnswerStore answers;
     private final ContentCipher cipher;
     private final AuditClient audit;
     private final Settings settings;
     private final Clock clock;
 
-    public AnswerContents(ContentStore store, ContentCipher cipher, AuditClient audit, Settings settings,
-            Clock clock) {
+    public AnswerContents(ContentStore store, AnswerStore answers, ContentCipher cipher, AuditClient audit,
+            Settings settings, Clock clock) {
         this.store = store;
+        this.answers = answers;
         this.cipher = cipher;
         this.audit = audit;
         this.settings = settings;
@@ -81,11 +88,12 @@ public class AnswerContents {
         }
     }
 
-    public SealedContent seal(String tenantId, String answerId, AnswerContent content, Instant now) {
+    public SealedContent seal(String tenantId, String answerId, AnswerContent content, @Nullable String purpose,
+            Instant now) {
         String question = content.question() == null || content.question().isBlank() ? null
                 : cipher.encrypt(tenantId, content.question());
-        return new SealedContent(answerId, tenantId, question, cipher.encrypt(tenantId, content.answer()), now,
-                now.plus(settings.retention()));
+        return new SealedContent(answerId, tenantId, question, cipher.encrypt(tenantId, content.answer()), purpose,
+                now, now.plus(settings.retention()));
     }
 
     public void store(SealedContent sealed) {
@@ -106,14 +114,16 @@ public class AnswerContents {
         }
         Instant now = clock.instant();
         SealedContent sealed = store.find(caller.tenantId(), answerId, now).orElse(null);
-        record(caller, answerId, purpose, sealed == null ? "NOT_FOUND" : "ALLOW", dpo);
-        if (sealed == null) {
+        Answer answer = sealed == null ? null : answers.find(caller.tenantId(), answerId).orElse(null);
+        record(caller, answerId, purpose, answer == null ? "NOT_FOUND" : "ALLOW", dpo);
+        if (sealed == null || answer == null) {
             throw new LedgerException(Code.NOT_FOUND, "No stored content for answer " + answerId);
         }
         String question = sealed.questionCiphertext() == null ? null
                 : cipher.decrypt(caller.tenantId(), sealed.questionCiphertext());
         return new Revealed(answerId, question, cipher.decrypt(caller.tenantId(), sealed.answerCiphertext()),
-                sealed.storedAt(), sealed.expiresAt());
+                answer.subjectId(), answer.agentId(), sealed.purpose(), answer.citedChunkIds(), sealed.storedAt(),
+                sealed.expiresAt());
     }
 
     public int purgeExpired() {

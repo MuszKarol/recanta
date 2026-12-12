@@ -103,10 +103,10 @@ class LedgerConfiguration {
     }
 
     @Bean
-    AnswerContents answerContents(ContentStore store, ContentCipher cipher, AuditClient audit, LedgerProperties p,
-            Clock clock) {
+    AnswerContents answerContents(ContentStore store, AnswerStore answers, ContentCipher cipher, AuditClient audit,
+            LedgerProperties p, Clock clock) {
         LedgerProperties.Content c = Objects.requireNonNull(p.content());
-        return new AnswerContents(store, cipher, audit, new AnswerContents.Settings(
+        return new AnswerContents(store, answers, cipher, audit, new AnswerContents.Settings(
                 Set.copyOf(Objects.requireNonNull(c.tenants())), Objects.requireNonNull(c.retention()),
                 Objects.requireNonNull(c.maxQuestionChars()), Objects.requireNonNull(c.maxAnswerChars())), clock);
     }
