@@ -83,6 +83,21 @@ paths:
             schema: { $ref: "#/components/schemas/Delivery" }
       responses:
         "204": { description: Delivery added }
+  /api/knowledge/answers/{answerId}/content:
+    get:
+      operationId: readAnswerContent
+      description: Stored question and answer text, for answer remediation (recall-service) and the DPO. Audited.
+      security: [{ oauth2: [answers:content] }, { oauth2: [answers:remediate] }]
+      parameters:
+        - { name: answerId, in: path, required: true, schema: { type: string } }
+        - { name: purpose, in: query, required: true, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Decrypted content
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerContent" }
+        "404": { description: No content stored, or past retention }
   /api/knowledge/revocations:
     get:
       operationId: listRevocations
@@ -153,6 +168,8 @@ components:
             recall:read: Read recalls
             recall:write: Open and decide recalls
             trace:read: Query the usage trace
+            answers:content: Read stored answer content (DPO)
+            answers:remediate: Read stored answer content for remediation (recall-service)
   parameters:
     ApiVersion:
       name: API-Version
@@ -252,8 +269,8 @@ components:
         citedChunkIds: { type: array, items: { type: string } }
         recipients: { type: array, items: { $ref: "#/components/schemas/Recipient" } }
         deliveries: { type: array, items: { $ref: "#/components/schemas/Delivery" } }
-        question: { type: string, description: Stored encrypted only when the tenant enables content storage }
-        answer: { type: string }
+        question: { type: string, maxLength: 8000, description: "Accepted only when the tenant enables content storage; stored encrypted" }
+        answer: { type: string, maxLength: 32000, description: "Required with question; must hash to answerHash" }
     AnswerReceipt:
       type: object
       required: [answerId, receipt]
@@ -261,6 +278,16 @@ components:
         answerId: { type: string }
         receipt: { type: string, description: "Compact JWS (EdDSA) over answerId, answerHash, citedChunkIds and issuedAt" }
         citationOutsideRetrieval: { type: boolean }
+        contentStored: { type: boolean, description: Question and answer are kept for remediation }
+    AnswerContent:
+      type: object
+      required: [answerId, answer, storedAt, expiresAt]
+      properties:
+        answerId: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        storedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
     Revocation:
       type: object
       properties:
