@@ -13,6 +13,8 @@ networkPolicy:
       ports: [443]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/ingestion
+  TEMPORAL_TARGET: temporal-frontend.recanta-data.svc:7233
+  TEMPORAL_NAMESPACE: recanta
 externalSecrets:
   enabled: true
   secrets:
