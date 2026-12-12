@@ -33,7 +33,7 @@ server:
 
 recanta:
   security:
-    audiences: [knowledge-api, mcp-server, console]
+    audiences: [knowledge-api, mcp-server, console, answer-ledger-service]
   ledger:
     request-wait: 3s
     retrieval-retention: 30d

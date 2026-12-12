@@ -395,6 +395,8 @@ services:
     environment:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/ledger
+      ANSWER_CONTENT_TENANTS: ${ANSWER_CONTENT_TENANTS:-acme}
+      ANSWER_CONTENT_KEY: ${ANSWER_CONTENT_KEY:?set ANSWER_CONTENT_KEY in .env}
 
   trace-query-service:
     <<: *service
