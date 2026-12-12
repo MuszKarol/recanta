@@ -170,6 +170,8 @@ export class ReviewQueue {
         return ['/documents', r.details['documentId']];
       case 'RECALL':
         return ['/recalls', r.subjectId];
+      case 'REMEDIATION':
+        return ['/remediations', r.subjectId];
       default:
         return ['/grants'];
     }

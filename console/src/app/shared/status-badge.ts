@@ -39,6 +39,14 @@ const TONES: Record<string, string> = {
   MEDIUM: 'info',
   HIGH: 'warning',
   CRITICAL: 'danger',
+  PROPOSED: 'warning',
+  NOTHING_TO_CORRECT: 'success',
+  SKIPPED: 'secondary',
+  CHANGED: 'warning',
+  UNCHANGED: 'success',
+  NO_REPLACEMENT: 'secondary',
+  NO_CONTENT: 'light',
+  DENIED: 'secondary',
 };
 
 @Component({

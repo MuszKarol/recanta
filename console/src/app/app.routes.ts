@@ -20,6 +20,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/recalls/recall-detail').then((m) => m.RecallDetail),
       },
       {
+        path: 'remediations/:id',
+        loadComponent: () =>
+          import('./features/remediations/remediation-detail').then((m) => m.RemediationDetail),
+      },
+      {
         path: 'reviews',
         loadComponent: () => import('./features/reviews/review-queue').then((m) => m.ReviewQueue),
       },
