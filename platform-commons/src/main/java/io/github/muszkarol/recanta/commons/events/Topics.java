@@ -25,6 +25,8 @@ public final class Topics {
     public static final String RECALL_APPROVED = "recanta.recall.recall_approved.v1";
     public static final String KNOWLEDGE_RECALLED = "recanta.recall.knowledge_recalled.v1";
     public static final String RECALL_CLOSED = "recanta.recall.recall_closed.v1";
+    public static final String REMEDIATION_PROPOSED = "recanta.recall.remediation_proposed.v1";
+    public static final String REMEDIATION_APPROVED = "recanta.recall.remediation_approved.v1";
     public static final String REVOCATION_ISSUED = "recanta.recall.revocation_issued.v1";
     public static final String REVOCATION_ACKED = "recanta.recall.revocation_acked.v1";
     public static final String REVOCATION_OVERDUE = "recanta.recall.revocation_overdue.v1";
