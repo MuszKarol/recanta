@@ -1,0 +1,50 @@
+{
+  "type": "record",
+  "name": "DocumentUploaded",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "spaceId",
+      "type": "string"
+    },
+    {
+      "name": "documentId",
+      "type": "string"
+    },
+    {
+      "name": "versionId",
+      "type": "string"
+    },
+    {
+      "name": "versionNumber",
+      "type": "int"
+    },
+    {
+      "name": "rawObjectUri",
+      "type": "string"
+    },
+    {
+      "name": "contentType",
+      "type": "string"
+    },
+    {
+      "name": "sha256",
+      "type": "string"
+    },
+    {
+      "name": "uploadedBy",
+      "type": "string"
+    },
+    {
+      "name": "uploadedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "type": "record",
+  "name": "VersionIndexed",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "spaceId",
+      "type": "string"
+    },
+    {
+      "name": "documentId",
+      "type": "string"
+    },
+    {
+      "name": "versionId",
+      "type": "string"
+    },
+    {
+      "name": "chunkIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "embeddingModel",
+      "type": "string"
+    },
+    {
+      "name": "indexedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}
