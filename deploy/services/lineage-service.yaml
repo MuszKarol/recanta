@@ -4,7 +4,7 @@ nameOverride: lineage-service
 image:
   repository: ghcr.io/muszkarol/recanta/lineage-service
 networkPolicy:
-  ingressFromNamespaces: []
+  ingressFromNamespaces: [recanta-curation]
   egressToNamespaces: [recanta-security, recanta-data]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/lineage

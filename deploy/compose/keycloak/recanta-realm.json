@@ -475,6 +475,12 @@
       "roles": [
         "auditor"
       ]
+    },
+    {
+      "client": "steward-agent",
+      "roles": [
+        "steward"
+      ]
     }
   ],
   "clients": [
@@ -796,6 +802,64 @@
         "knowledge:report"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "steward-agent",
+      "name": "steward-agent",
+      "publicClient": false,
+      "secret": "${STEWARD_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience lineage-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "lineage-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience recall-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "recall-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience model-gateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "model-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "impact:compute",
+        "impact:read",
+        "recall:write",
+        "recall:read",
+        "models:invoke"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -846,6 +910,14 @@
       "username": "service-account-retrieval-service",
       "enabled": true,
       "serviceAccountClientId": "retrieval-service"
+    },
+    {
+      "username": "service-account-steward-agent",
+      "enabled": true,
+      "serviceAccountClientId": "steward-agent",
+      "realmRoles": [
+        "steward"
+      ]
     },
     {
       "username": "anna",
