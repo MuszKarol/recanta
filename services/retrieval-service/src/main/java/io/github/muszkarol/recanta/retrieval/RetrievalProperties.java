@@ -20,6 +20,7 @@ public record RetrievalProperties(
         @Nullable Duration traceTimeout,
         @Nullable Duration accessCacheTtl,
         @Nullable String catalogUrl,
+        @Nullable String embeddingModel,
         int embeddingDimensions,
         @Nullable Map<String, ModelHosting> models) {
 
@@ -37,6 +38,7 @@ public record RetrievalProperties(
         traceTimeout = traceTimeout == null ? Duration.ofSeconds(2) : traceTimeout;
         accessCacheTtl = accessCacheTtl == null ? Duration.ofSeconds(30) : accessCacheTtl;
         catalogUrl = catalogUrl == null ? "http://localhost:3000/documents/{documentId}?version={versionId}" : catalogUrl;
+        embeddingModel = embeddingModel == null ? "bge-m3" : embeddingModel;
         embeddingDimensions = embeddingDimensions <= 0 ? 1024 : embeddingDimensions;
         models = models == null ? Map.of() : Map.copyOf(models);
     }

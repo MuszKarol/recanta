@@ -15,7 +15,7 @@ concurrency:
 env:
   SERVICES: >-
     api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
-    usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service
+    usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service model-gateway
 
 jobs:
   build:
@@ -29,6 +29,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and unit tests
         run: ./gradlew build
+      - name: Restricted data reaches only local models
+        run: >-
+          ./gradlew :model-gateway:test --rerun
+          --tests '*RestrictedDataStaysLocalTest' --tests '*RepositoryModelAccessTest'
+          --tests '*ModelGatewayApplicationTest'
       - name: Integration tests
         run: ./gradlew test -Pintegration
       - name: Upload test reports

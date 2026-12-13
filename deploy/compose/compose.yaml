@@ -39,7 +39,10 @@ x-vectors: &vectors
   VECTOR_DB_URL: jdbc:postgresql://postgres:5432/vectors
   VECTOR_DB_USER: ${POSTGRES_USER:-recanta}
   VECTOR_DB_PASSWORD: ${POSTGRES_PASSWORD}
-  OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+
+x-model-gateway: &model-gateway
+  MODEL_GATEWAY_URL: http://model-gateway:8080
+  OIDC_TOKEN_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/token
 
 services:
   postgres:
@@ -107,6 +110,8 @@ services:
       KC_HEALTH_ENABLED: "true"
       RECALL_CLIENT_SECRET: ${RECALL_CLIENT_SECRET:?set RECALL_CLIENT_SECRET in .env}
       SUPPORT_BOT_SECRET: ${SUPPORT_BOT_SECRET:?set SUPPORT_BOT_SECRET in .env}
+      INDEXING_CLIENT_SECRET: ${INDEXING_CLIENT_SECRET:?set INDEXING_CLIENT_SECRET in .env}
+      RETRIEVAL_CLIENT_SECRET: ${RETRIEVAL_CLIENT_SECRET:?set RETRIEVAL_CLIENT_SECRET in .env}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       CONSOLE_URL: http://localhost:4200
     ports: ["127.0.0.1:8081:8081"]
@@ -293,15 +298,27 @@ services:
     <<: *service
     image: ghcr.io/muszkarol/recanta/indexing-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
     environment:
-      <<: [*env, *s3, *vectors]
+      <<: [*env, *s3, *vectors, *model-gateway]
+      INDEXING_CLIENT_SECRET: ${INDEXING_CLIENT_SECRET}
 
   retrieval-service:
     <<: *service
     image: ghcr.io/muszkarol/recanta/retrieval-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
     environment:
-      <<: [*env, *vectors]
+      <<: [*env, *vectors, *model-gateway]
       DB_URL: jdbc:postgresql://postgres:5432/retrieval
+      RETRIEVAL_CLIENT_SECRET: ${RETRIEVAL_CLIENT_SECRET}
       CATALOG_URL: http://localhost:4200/documents/{documentId}?version={versionId}
+
+  model-gateway:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/model-gateway:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      # Only these hosts may serve models marked LOCAL; add the host of OLLAMA_URL when it runs elsewhere.
+      MODEL_LOCAL_HOSTS: ${MODEL_LOCAL_HOSTS:-ollama,host.docker.internal,localhost}
+    extra_hosts: ["host.docker.internal:host-gateway"]
 
   usage-trace-service:
     <<: *service

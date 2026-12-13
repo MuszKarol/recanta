@@ -48,7 +48,7 @@ metadata:
     istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: restricted
   annotations:
-    recanta.io/contents: mcp-server, retrieval
+    recanta.io/contents: mcp-server, retrieval, model-gateway
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -118,3 +118,42 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-ai
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    # GPU model servers need the device plugin, which restricted does not admit.
+    pod-security.kubernetes.io/enforce: baseline
+  annotations:
+    recanta.io/contents: Ollama, TEI and vLLM model servers
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-ai
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Model servers answer model-gateway only, so no service can bypass its classification check.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-model-gateway
+  namespace: recanta-ai
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: recanta-access
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: model-gateway
