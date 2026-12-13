@@ -41,6 +41,7 @@ class GatewayRoutingTest {
     static final StubService CATALOG = new StubService("catalog");
     static final StubService MCP = new StubService("mcp");
     static final StubService RECALL = new StubService("recall");
+    static final StubService AGENTS = new StubService("agents");
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -50,11 +51,12 @@ class GatewayRoutingTest {
         registry.add("CATALOG_URL", CATALOG::url);
         registry.add("MCP_SERVER_URL", MCP::url);
         registry.add("RECALL_URL", RECALL::url);
+        registry.add("AGENT_REGISTRY_URL", AGENTS::url);
     }
 
     @AfterAll
     static void stopStubs() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL).forEach(StubService::close);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS).forEach(StubService::close);
     }
 
     @LocalServerPort
@@ -70,7 +72,7 @@ class GatewayRoutingTest {
 
     @BeforeEach
     void setUp() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL).forEach(StubService::reset);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS).forEach(StubService::reset);
         given(jwtDecoder.decode(TOKEN)).willReturn(Jwt.withTokenValue(TOKEN).header("alg", "RS256")
                 .subject("anna").claim("azp", "support-bot").claim("tenant_id", "acme")
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build());
@@ -157,6 +159,15 @@ class GatewayRoutingTest {
         assertThat(response.headers().firstValue("Retry-After")).contains("3");
         assertThat(response.body()).contains("RATE_LIMITED");
         assertThat(RETRIEVAL.last()).isNull();
+    }
+
+    @Test
+    void routesAgentRegistration() throws Exception {
+        HttpResponse<String> response = authorized("PUT", "/api/agents/support-bot");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(AGENTS.last().path()).isEqualTo("/api/agents/support-bot");
+        assertThat(RECALL.last()).isNull();
     }
 
     @Test

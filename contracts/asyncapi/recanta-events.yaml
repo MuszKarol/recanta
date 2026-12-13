@@ -38,6 +38,9 @@ channels:
   grantChanged:
     address: recanta.access.grant_changed.v1
     messages: { GrantChanged: { payload: { $ref: "../src/main/avro/GrantChanged.avsc" } } }
+  agentChanged:
+    address: recanta.access.agent_changed.v1
+    messages: { AgentChanged: { payload: { $ref: "../src/main/avro/AgentChanged.avsc" } } }
   recallOpened:
     address: recanta.recall.recall_opened.v1
     messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }

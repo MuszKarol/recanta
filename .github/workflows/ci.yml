@@ -15,7 +15,7 @@ concurrency:
 env:
   SERVICES: >-
     api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
-    usage-trace-service lineage-service recall-service mcp-server
+    usage-trace-service lineage-service recall-service mcp-server agent-registry-service
 
 jobs:
   build:

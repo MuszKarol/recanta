@@ -98,3 +98,23 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-control
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: agent-registry, grant, access-decision
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-control
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

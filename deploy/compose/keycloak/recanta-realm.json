@@ -278,6 +278,24 @@
         "include.in.token.scope": "true",
         "display.on.consent.screen": "false"
       }
+    },
+    {
+      "name": "agents:read",
+      "description": "Read registered agents",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "agents:write",
+      "description": "Register and manage agents",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clientScopeMappings": {},
@@ -349,6 +367,20 @@
       "roles": [
         "dpo"
       ]
+    },
+    {
+      "clientScope": "agents:read",
+      "roles": [
+        "steward",
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
+      "clientScope": "agents:write",
+      "roles": [
+        "steward"
+      ]
     }
   ],
   "clients": [
@@ -397,7 +429,9 @@
         "trace:subject",
         "trace:verify",
         "impact:read",
-        "pii:lookup"
+        "pii:lookup",
+        "agents:read",
+        "agents:write"
       ],
       "optionalClientScopes": []
     },
