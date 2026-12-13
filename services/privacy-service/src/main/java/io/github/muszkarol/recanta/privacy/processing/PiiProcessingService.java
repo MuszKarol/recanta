@@ -4,13 +4,13 @@ import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
-import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
+import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.privacy.detection.InjectionDetector;
 import io.github.muszkarol.recanta.privacy.detection.PiiAnalyzer;
 import io.github.muszkarol.recanta.privacy.detection.PiiFinding;
-import io.github.muszkarol.recanta.privacy.pseudonym.PseudonymStore;
 import io.github.muszkarol.recanta.privacy.pseudonym.PseudonymStore.Pseudonym;
+import io.github.muszkarol.recanta.privacy.pseudonym.PseudonymStore;
 import io.github.muszkarol.recanta.privacy.pseudonym.ValueVault;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -51,11 +51,11 @@ public class PiiProcessingService {
     }
 
     @Transactional
-    public void process(DocumentExtracted e) {
+    public void process(DocumentCleaned e) {
         if (results.isProcessed(e.tenantId(), e.versionId())) {
             return;
         }
-        String text = new String(storage.get(URI.create(e.textObjectUri())), StandardCharsets.UTF_8);
+        String text = new String(storage.get(URI.create(e.cleanObjectUri())), StandardCharsets.UTF_8);
         String language = e.language() == null ? "pl" : e.language();
         var findings = analyzer.analyze(text, language);
         var suspicions = injections.scan(text);

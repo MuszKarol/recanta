@@ -46,7 +46,6 @@ recanta:
     secret-key: ${S3_SECRET_KEY:}
   ingestion:
     raw-bucket: recanta-raw
-    text-bucket: recanta-text
 
 management:
   endpoints:

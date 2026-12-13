@@ -8,6 +8,7 @@ import io.github.muszkarol.recanta.commons.events.EventCodec;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.commons.outbox.InboxDeduplicator;
+import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
@@ -57,6 +58,12 @@ class CatalogEventListener {
     @KafkaListener(topics = Topics.DOCUMENT_EXTRACTED, groupId = CONSUMER)
     void onExtracted(String message) {
         handle(message, DocumentExtracted.class, pipeline::onExtracted);
+    }
+
+    @Transactional
+    @KafkaListener(topics = Topics.DOCUMENT_CLEANED, groupId = CONSUMER)
+    void onCleaned(String message) {
+        handle(message, DocumentCleaned.class, pipeline::onCleaned);
     }
 
     @Transactional

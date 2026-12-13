@@ -31,7 +31,7 @@ class UploadServiceTest {
     private final InMemoryRelations relations = new InMemoryRelations(clock);
     private final List<EventEnvelope<?>> events = new ArrayList<>();
     private final UploadService service = new UploadService(store, storage, relations, new ContentInspector(),
-            (topic, e) -> events.add(e), e -> { }, new IngestionProperties(null, null, null, 0), clock);
+            (topic, e) -> events.add(e), e -> { }, new IngestionProperties(null, null), clock);
 
     private final CallerContext editor =
             new CallerContext("acme", "editor-1", null, "console", null, null, null, Set.of());

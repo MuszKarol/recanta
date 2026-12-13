@@ -16,6 +16,7 @@ import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
+import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
@@ -72,6 +73,14 @@ public class CurationPipelineService {
         artifacts.save(e.tenantId(), e.versionId(), ArtifactType.TEXT, e.textObjectUri());
         if (version.status() == VersionStatus.UPLOADED) {
             documents.saveVersion(version.moveTo(VersionStatus.EXTRACTED, clock.instant()));
+        }
+    }
+
+    public void onCleaned(DocumentCleaned e) {
+        DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
+        artifacts.save(e.tenantId(), e.versionId(), ArtifactType.CLEAN, e.cleanObjectUri());
+        if (version.status() == VersionStatus.EXTRACTED) {
+            documents.saveVersion(version.moveTo(VersionStatus.CLEANED, clock.instant()));
         }
     }
 

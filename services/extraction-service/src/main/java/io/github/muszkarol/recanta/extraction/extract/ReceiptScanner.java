@@ -1,4 +1,4 @@
-package io.github.muszkarol.recanta.ingestion.extraction;
+package io.github.muszkarol.recanta.extraction.extract;
 
 import java.util.Base64;
 import java.util.LinkedHashSet;

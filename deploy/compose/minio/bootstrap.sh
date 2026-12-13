@@ -3,7 +3,7 @@
 # admin locally, shared environments use COMPLIANCE.
 set -eu
 mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
-for bucket in recanta-raw recanta-text recanta-anonymized; do
+for bucket in recanta-raw recanta-text recanta-clean recanta-anonymized; do
   mc mb --ignore-existing "local/$bucket"
 done
 mc mb --ignore-existing --with-lock local/recanta-trace-anchors

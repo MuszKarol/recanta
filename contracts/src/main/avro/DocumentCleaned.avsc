@@ -1,0 +1,67 @@
+{
+  "type": "record",
+  "name": "DocumentCleaned",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "spaceId",
+      "type": "string"
+    },
+    {
+      "name": "documentId",
+      "type": "string"
+    },
+    {
+      "name": "versionId",
+      "type": "string"
+    },
+    {
+      "name": "cleanObjectUri",
+      "type": "string"
+    },
+    {
+      "name": "language",
+      "type": ["null", "string"],
+      "default": null
+    },
+    {
+      "name": "characters",
+      "type": "int"
+    },
+    {
+      "name": "qualityScore",
+      "doc": "0 to 100; low scores point at OCR noise, broken encoding or near-empty text",
+      "type": "int"
+    },
+    {
+      "name": "qualityIssues",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "duplicateOf",
+      "doc": "Version of another document in the tenant with the same or nearly the same text",
+      "type": ["null", "string"],
+      "default": null
+    },
+    {
+      "name": "exactDuplicate",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "cleanedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

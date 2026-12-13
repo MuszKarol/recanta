@@ -10,6 +10,10 @@
     {"name": "textObjectUri", "type": "string"},
     {"name": "language", "type": ["null", "string"], "default": null},
     {"name": "characters", "type": "int"},
-    {"name": "extractedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+    {"name": "extractedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "ocr", "type": "boolean", "default": false},
+    {"name": "pages", "type": ["null", "int"], "default": null},
+    {"name": "tables", "type": "int", "default": 0},
+    {"name": "metadata", "type": {"type": "map", "values": "string"}, "default": {}}
   ]
 }

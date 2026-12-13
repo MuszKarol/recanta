@@ -1,14 +1,13 @@
-package io.github.muszkarol.recanta.ingestion.messaging;
+package io.github.muszkarol.recanta.extraction.messaging;
 
 import io.github.muszkarol.recanta.commons.events.EventCodec;
-import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
-import io.github.muszkarol.recanta.ingestion.extraction.ExtractionService;
+import io.github.muszkarol.recanta.extraction.extract.ExtractionService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Extraction runs asynchronously from the upload request; the status check in the service makes it idempotent. */
+/** Redeliveries are absorbed by the stored outcome of each version. */
 @Component
 class UploadedListener {
 
@@ -20,9 +19,8 @@ class UploadedListener {
         this.extraction = extraction;
     }
 
-    @KafkaListener(topics = Topics.DOCUMENT_UPLOADED, groupId = "ingestion-extraction")
+    @KafkaListener(topics = Topics.DOCUMENT_UPLOADED, groupId = "extraction-service")
     void onUploaded(String message) {
-        EventEnvelope<DocumentUploaded> envelope = codec.decode(message, DocumentUploaded.class);
-        extraction.extract(envelope.payload());
+        extraction.extract(codec.decode(message, DocumentUploaded.class).payload());
     }
 }
