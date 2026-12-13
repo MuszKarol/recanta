@@ -1,0 +1,132 @@
+package io.github.muszkarol.recanta.retrieval.domain;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Agreement between people and an agent: which spaces, for what purposes, up to which classification,
+ * in what form and until when. Grants above Internal need two approvers, and nobody approves their own request.
+ */
+public record Grant(
+        String id,
+        String tenantId,
+        String agentId,
+        Set<String> spaceIds,
+        Set<String> purposes,
+        int maxLevel,
+        Anonymization anonymization,
+        Set<String> allowedModels,
+        int maxChunks,
+        Instant expiresAt,
+        GrantStatus status,
+        String requestedBy,
+        List<String> approvals,
+        @Nullable String statusReason,
+        Instant createdAt,
+        Instant updatedAt) {
+
+    public static final int CONFIDENTIAL = 2;
+    public static final int MAX_CHUNKS_LIMIT = 50;
+
+    public Grant {
+        spaceIds = Set.copyOf(spaceIds);
+        purposes = Set.copyOf(purposes);
+        allowedModels = Set.copyOf(allowedModels);
+        approvals = List.copyOf(approvals);
+    }
+
+    public static Grant request(String id, String tenantId, String agentId, Set<String> spaceIds,
+            Set<String> purposes, int maxLevel, Anonymization anonymization, Set<String> allowedModels,
+            int maxChunks, Instant expiresAt, String requestedBy, Instant now) {
+        if (spaceIds.isEmpty() || purposes.isEmpty()) {
+            throw invalid("A grant needs at least one space and one purpose");
+        }
+        if (maxLevel < 0 || maxLevel > 3) {
+            throw invalid("maxLevel must be between 0 and 3");
+        }
+        if (maxChunks < 1 || maxChunks > MAX_CHUNKS_LIMIT) {
+            throw invalid("maxChunks must be between 1 and " + MAX_CHUNKS_LIMIT);
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw invalid("expiresAt must be in the future");
+        }
+        return new Grant(id, tenantId, agentId, spaceIds, purposes, maxLevel, anonymization, allowedModels,
+                maxChunks, expiresAt, GrantStatus.PENDING, requestedBy, List.of(), null, now, now);
+    }
+
+    public int requiredApprovals() {
+        return maxLevel >= CONFIDENTIAL ? 2 : 1;
+    }
+
+    public Grant approve(String approverId, Instant now) {
+        if (status != GrantStatus.PENDING) {
+            throw conflict("Grant " + id + " is " + status);
+        }
+        if (approverId.equals(requestedBy)) {
+            throw new GrantException(GrantException.Code.FORBIDDEN, "The requester cannot approve their own grant");
+        }
+        if (approvals.contains(approverId)) {
+            throw conflict("Already approved by " + approverId);
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw conflict("Grant " + id + " has expired");
+        }
+        List<String> next = new ArrayList<>(approvals);
+        next.add(approverId);
+        GrantStatus nextStatus = next.size() >= requiredApprovals() ? GrantStatus.ACTIVE : GrantStatus.PENDING;
+        return with(nextStatus, next, null, now);
+    }
+
+    public Grant revoke(String reason, Instant now) {
+        if (status == GrantStatus.REVOKED) {
+            throw conflict("Grant " + id + " is already revoked");
+        }
+        return with(GrantStatus.REVOKED, approvals, reason, now);
+    }
+
+    public Grant suspend(String reason, Instant now) {
+        if (status != GrantStatus.ACTIVE) {
+            throw conflict("Only an active grant can be suspended");
+        }
+        return with(GrantStatus.SUSPENDED, approvals, reason, now);
+    }
+
+    public Grant reinstate(Instant now) {
+        if (status != GrantStatus.SUSPENDED) {
+            throw conflict("Only a suspended grant can be reinstated");
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw conflict("Grant " + id + " has expired");
+        }
+        return with(GrantStatus.ACTIVE, approvals, null, now);
+    }
+
+    public boolean isActive(Instant now) {
+        return status == GrantStatus.ACTIVE && now.isBefore(expiresAt);
+    }
+
+    /** Whether the agent currently holds the OpenFGA consumer relation through this grant. */
+    public boolean holdsConsumerRelation() {
+        return status == GrantStatus.ACTIVE || status == GrantStatus.SUSPENDED;
+    }
+
+    public boolean covers(String spaceId) {
+        return spaceIds.contains(spaceId);
+    }
+
+    private Grant with(GrantStatus nextStatus, List<String> nextApprovals, @Nullable String reason, Instant now) {
+        return new Grant(id, tenantId, agentId, spaceIds, purposes, maxLevel, anonymization, allowedModels,
+                maxChunks, expiresAt, nextStatus, requestedBy, nextApprovals, reason, createdAt, now);
+    }
+
+    private static GrantException invalid(String message) {
+        return new GrantException(GrantException.Code.INVALID, message);
+    }
+
+    private static GrantException conflict(String message) {
+        return new GrantException(GrantException.Code.CONFLICT, message);
+    }
+}

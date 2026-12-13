@@ -279,16 +279,18 @@ Agents and applications have two entry points with the same semantics: REST (kno
 
 | Method and path | Description | Scope |
 | --- | --- | --- |
-| POST /api/search | Search with filters (spaces, tags, dates) | knowledge:search |
-| GET /api/documents/{id} | Document in its anonymized version with metadata | knowledge:read |
-| GET /api/spaces | Spaces available to the caller | knowledge:search |
-| POST /api/answers | Answer report: citations, recipients, deliveries; returns a signed receipt | knowledge:report |
-| POST /api/answers/{id}/deliveries | Add a delivery to an existing answer | knowledge:report |
-| GET /api/revocations?since={cursor} | Revocation list for the agent | knowledge:search |
-| POST /api/revocations/{id}/ack | Acknowledge removal of recalled knowledge | knowledge:report |
+| POST /api/knowledge/search | Search with filters (spaces, tags, dates) | knowledge:search |
+| GET /api/knowledge/documents/{id} | Document in its anonymized version with metadata | knowledge:read |
+| GET /api/knowledge/spaces | Spaces available to the caller | knowledge:search |
+| POST /api/knowledge/answers | Answer report: citations, recipients, deliveries; returns a signed receipt | knowledge:report |
+| POST /api/knowledge/answers/{id}/deliveries | Add a delivery to an existing answer | knowledge:report |
+| GET /api/knowledge/revocations?since={cursor} | Revocation list for the agent | knowledge:search |
+| POST /api/knowledge/revocations/{id}/ack | Acknowledge removal of recalled knowledge | knowledge:report |
 | POST /api/recalls | Open a recall (console, steward, DPO) | recall:write |
 | GET /api/recalls/{id}/impact | Recall reach (dry run) | recall:read |
 | GET /api/trace/\*\* | Trace queries, routed to trace-query-service | trace:read |
+
+The agent-facing API lives under `/api/knowledge`, so the gateway can route it apart from the console API (`/api/spaces`, `/api/documents`, `/api/reviews`) served by catalog-service.
 
 Versioning uses the built-in API versioning in Spring Boot 4 (`API-Version` header), the contract is in OpenAPI 3.1, and Java and Python clients are generated from it.
 

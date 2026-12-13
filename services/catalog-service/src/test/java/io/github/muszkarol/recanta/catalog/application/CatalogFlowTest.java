@@ -48,7 +48,7 @@ class CatalogFlowTest {
             new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72));
     private final ReviewService reviews = new ReviewService(store, store, store, access, store, audit::add, clock);
     private final RecallContainmentService containment =
-            new RecallContainmentService(store, store, audit::add, clock);
+            new RecallContainmentService(store, store, store, audit::add, clock);
 
     private final CallerContext owner = caller("owner-1");
     private final CallerContext steward = caller("steward-1");
@@ -144,6 +144,7 @@ class CatalogFlowTest {
         assertThat(store.versions.get("ver_1").recallId()).isEqualTo("rcl_1");
         assertThat(store.documents.get("doc_1").activeVersionId()).isNull();
         assertThat(store.spaces.get(space.id()).frozen()).isTrue();
+        assertThat(store.publishedTopics).endsWith(Topics.SPACE_STATUS_CHANGED);
     }
 
     @Test

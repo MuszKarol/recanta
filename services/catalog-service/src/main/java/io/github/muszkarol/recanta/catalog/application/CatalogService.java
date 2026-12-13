@@ -18,6 +18,7 @@ import io.github.muszkarol.recanta.commons.context.Ids;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
+import io.github.muszkarol.recanta.contracts.events.SpaceStatusChanged;
 import io.github.muszkarol.recanta.contracts.events.VersionPublished;
 import java.time.Clock;
 import java.time.Instant;
@@ -96,6 +97,10 @@ public class CatalogService {
         requireRole(caller, "steward", spaceId);
         KnowledgeSpace updated = requireSpace(caller.tenantId(), spaceId).withFrozen(frozen);
         spaces.save(updated);
+        Instant now = clock.instant();
+        var payload = new SpaceStatusChanged(caller.tenantId(), spaceId, frozen, reason, caller.subjectId(), now);
+        events.publish(Topics.SPACE_STATUS_CHANGED,
+                EventEnvelope.of("space.status_changed", caller.tenantId(), null, payload, now));
         record(caller, frozen ? "space.frozen" : "space.unfrozen", "space", spaceId, "OK", Map.of("reason", reason));
         return updated;
     }

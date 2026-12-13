@@ -49,7 +49,7 @@ class CatalogConfiguration {
 
     @Bean
     RecallContainmentService recallContainmentService(DocumentRepository documents, SpaceRepository spaces,
-            AuditClient audit, Clock clock) {
-        return new RecallContainmentService(documents, spaces, audit, clock);
+            DomainEventPublisher events, AuditClient audit, Clock clock) {
+        return new RecallContainmentService(documents, spaces, events, audit, clock);
     }
 }
