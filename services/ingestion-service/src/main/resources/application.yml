@@ -46,6 +46,15 @@ recanta:
     secret-key: ${S3_SECRET_KEY:}
   ingestion:
     raw-bucket: recanta-raw
+  pipeline:
+    stage-timeout: ${PIPELINE_STAGE_TIMEOUT:30m}
+    review-timeout: ${PIPELINE_REVIEW_TIMEOUT:72h}
+    abandon-after: ${PIPELINE_ABANDON_AFTER:30d}
+    temporal:
+      enabled: ${PIPELINE_TEMPORAL_ENABLED:true}
+      target: ${TEMPORAL_TARGET:localhost:7233}
+      namespace: ${TEMPORAL_NAMESPACE:default}
+      task-queue: document-pipeline
 
 management:
   endpoints:

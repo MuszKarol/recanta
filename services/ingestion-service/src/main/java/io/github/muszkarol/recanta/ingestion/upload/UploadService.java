@@ -18,6 +18,7 @@ import io.github.muszkarol.recanta.ingestion.IngestionProperties;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 /** Stores the raw file, records the version and starts the pipeline with {@code document.uploaded}. */
 public class UploadService {
 
-    public record UploadRequest(String filename, byte[] content, String title, List<String> tags) {}
+    /** @param origin the connector source a file was mirrored from, null for direct uploads */
+    public record UploadRequest(String filename, byte[] content, String title, List<String> tags,
+            @Nullable String origin) {
+
+        public UploadRequest(String filename, byte[] content, String title, List<String> tags) {
+            this(filename, content, title, tags, null);
+        }
+    }
 
     private final UploadStore uploads;
     private final ObjectStorage storage;
@@ -68,7 +76,7 @@ public class UploadService {
         }
         String title = request.title().isBlank() ? latest.title() : request.title();
         return store(caller, latest.spaceId(), documentId, latest.number() + 1,
-                new UploadRequest(request.filename(), request.content(), title, request.tags()));
+                new UploadRequest(request.filename(), request.content(), title, request.tags(), request.origin()));
     }
 
     private Upload store(CallerContext caller, String spaceId, String documentId, int number, UploadRequest r) {
@@ -92,9 +100,12 @@ public class UploadService {
                 type, sha, caller.subjectId(), now, upload.title(), r.tags());
         events.publish(Topics.DOCUMENT_UPLOADED,
                 EventEnvelope.of("document.uploaded", caller.tenantId(), null, payload, now));
+        Map<String, String> attributes = new HashMap<>(Map.of("document", documentId, "sha256", sha, "type", type));
+        if (r.origin() != null) {
+            attributes.put("origin", r.origin());
+        }
         audit.record(new AuditEvent(now, caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
-                caller.subjectId(), "document.uploaded", "version", versionId, "OK", null,
-                Map.of("document", documentId, "sha256", sha, "type", type)));
+                caller.subjectId(), "document.uploaded", "version", versionId, "OK", null, attributes));
         return upload;
     }
 

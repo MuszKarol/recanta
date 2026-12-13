@@ -239,6 +239,23 @@ class GatewayRoutingTest {
     }
 
     @Test
+    void routesConnectorSourcesToIngestionAndLeavesSpacesToTheCatalog() throws Exception {
+        assertThat(authorized("GET", "/api/connectors/src_1/runs").body()).contains("ingestion");
+        assertThat(INGESTION.last().path()).isEqualTo("/api/connectors/src_1/runs");
+        assertThat(authorized("POST", "/api/spaces/spc_1/connectors").body()).contains("ingestion");
+        assertThat(authorized("GET", "/api/spaces/spc_1").body()).contains("catalog");
+        assertThat(send("GET", "/api/connectors", Map.of()).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void routesPipelineRunsToIngestion() throws Exception {
+        assertThat(authorized("GET", "/api/pipeline/runs?state=STALLED").body()).contains("ingestion");
+        assertThat(INGESTION.last().path()).isEqualTo("/api/pipeline/runs");
+        assertThat(authorized("GET", "/api/uploads/ver_1/pipeline").body()).contains("ingestion");
+        assertThat(INGESTION.last().path()).isEqualTo("/api/uploads/ver_1/pipeline");
+    }
+
+    @Test
     void notificationReadLinksNeedNoToken() throws Exception {
         HttpResponse<String> response = send("GET", "/api/notifications/ntf_1/read?token=abc", Map.of());
 

@@ -95,6 +95,14 @@ spring:
               uri: ${INGESTION_URL:http://localhost:8083}
               predicates:
                 - Path=/api/uploads/**
+            - id: connectors
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/connectors,/api/connectors/**,/api/spaces/*/connectors
+            - id: pipeline
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/pipeline/**
             - id: pseudonyms
               uri: ${PRIVACY_URL:http://localhost:8084}
               predicates:

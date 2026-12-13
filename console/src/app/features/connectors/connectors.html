@@ -1,0 +1,214 @@
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="page-title mb-0">Connectors</h1>
+  @if (connections().length > 0) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="adding.set(!adding())">
+      {{ adding() ? 'Cancel' : 'Add source' }}
+    </button>
+  }
+</div>
+<rc-error [message]="error()" />
+
+@if (adding()) {
+  <form class="card card-body mb-3" (ngSubmit)="create()">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="src-space">Space</label>
+        <select id="src-space" class="form-select" name="spaceId" [(ngModel)]="draft.spaceId">
+          @for (s of spaces(); track s.id) {
+            <option [value]="s.id">{{ s.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="src-connection">Connection</label>
+        <select
+          id="src-connection"
+          class="form-select"
+          name="connection"
+          [(ngModel)]="draft.connection"
+        >
+          @for (c of connections(); track c.name) {
+            <option [value]="c.name">{{ c.name }} ({{ c.kind.toLowerCase() }})</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="src-name">Name</label>
+        <input
+          id="src-name"
+          class="form-control"
+          name="name"
+          maxlength="120"
+          required
+          [(ngModel)]="draft.name"
+        />
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="src-scope">{{ scopeLabel(draft.connection) }}</label>
+        <input
+          id="src-scope"
+          class="form-control mono"
+          name="scope"
+          aria-describedby="src-scope-hint"
+          [class.is-invalid]="scopeInvalid()"
+          [(ngModel)]="draft.scope"
+        />
+        <div id="src-scope-hint" class="form-text">{{ scopeHint(draft.connection) }}</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="src-interval">Sync every</label>
+        <select
+          id="src-interval"
+          class="form-select"
+          name="intervalMinutes"
+          [(ngModel)]="draft.intervalMinutes"
+        >
+          @for (m of intervals; track m) {
+            <option [ngValue]="m">{{ intervalLabel(m) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary" [disabled]="busy() || !draftValid()">
+        Create and sync
+      </button>
+    </div>
+  </form>
+}
+
+<div class="card">
+  <table class="table mb-0 align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Source</th>
+        <th scope="col">Space</th>
+        <th scope="col">Last sync</th>
+        <th scope="col">Every</th>
+        <th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of sources(); track s.id) {
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ s.name }}</div>
+            <div class="small text-secondary">
+              <span class="mono">{{ s.connection }}:{{ s.scope || '/' }}</span>
+              · owner {{ s.ownerId }}
+            </div>
+          </td>
+          <td>{{ spaceNames().get(s.spaceId) ?? s.spaceId }}</td>
+          <td>
+            @if (!s.enabled) {
+              <span class="badge text-bg-secondary">paused</span>
+            }
+            @if (s.lastStatus) {
+              <rc-status [value]="s.lastStatus" />
+              <div class="small text-secondary">{{ s.lastRunAt | date: 'yyyy-MM-dd HH:mm' }}</div>
+            } @else if (s.enabled) {
+              <span class="small text-secondary">waiting</span>
+            }
+            @if (s.lastError) {
+              <div class="small" [class]="stoppedBySystem(s) ? 'text-danger' : 'text-secondary'">
+                {{ s.lastError }}
+              </div>
+            }
+          </td>
+          <td>
+            <label class="visually-hidden" [for]="'interval-' + s.id"
+              >Interval of {{ s.name }}</label
+            >
+            <select
+              class="form-select form-select-sm"
+              [id]="'interval-' + s.id"
+              [ngModel]="s.intervalMinutes"
+              (ngModelChange)="setInterval(s, $event)"
+              [disabled]="busy()"
+            >
+              @for (m of intervals; track m) {
+                <option [ngValue]="m">{{ intervalLabel(m) }}</option>
+              }
+              @if (!intervals.includes(s.intervalMinutes)) {
+                <option [ngValue]="s.intervalMinutes">
+                  {{ intervalLabel(s.intervalMinutes) }}
+                </option>
+              }
+            </select>
+          </td>
+          <td class="text-end text-nowrap">
+            @if (s.enabled) {
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm me-1"
+                [disabled]="busy()"
+                (click)="syncNow(s)"
+              >
+                Sync now
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm me-1"
+                [disabled]="busy()"
+                (click)="setEnabled(s, false)"
+              >
+                Pause
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-outline-success btn-sm me-1"
+                [disabled]="busy()"
+                [title]="stoppedBySystem(s) ? 'Resuming makes you the owner' : ''"
+                (click)="setEnabled(s, true)"
+              >
+                Resume
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-link btn-sm"
+              [attr.aria-expanded]="open() === s.id"
+              (click)="toggleRuns(s)"
+            >
+              Runs
+            </button>
+          </td>
+        </tr>
+        @if (open() === s.id) {
+          <tr>
+            <td colspan="5" class="bg-body-tertiary">
+              <ul class="list-unstyled mb-0 small">
+                @for (r of runs()[s.id] ?? []; track r.id) {
+                  <li class="mb-2">
+                    <rc-status [value]="r.status" />
+                    <span class="ms-2">{{ r.startedAt | date: 'yyyy-MM-dd HH:mm:ss' }}</span>
+                    <span class="ms-2">{{ runSummary(r) }}</span>
+                    @if (r.error) {
+                      <div class="text-danger">{{ r.error }}</div>
+                    }
+                    @for (f of r.failures; track $index) {
+                      <div class="mono text-secondary">{{ f }}</div>
+                    }
+                  </li>
+                } @empty {
+                  <li class="text-secondary">No runs yet</li>
+                }
+              </ul>
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr>
+          <td colspan="5" class="text-center text-secondary py-4">
+            @if (connections().length === 0) {
+              No connections are configured for this tenant
+            } @else {
+              No sources
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
