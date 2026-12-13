@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: ingestion-service
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 52MB
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ingestion}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons,classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+      max-poll-records: 10
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8083}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [ingestion-service, console]
+  openfga:
+    api-url: ${OPENFGA_URL:http://localhost:8090}
+    store-id: ${OPENFGA_STORE_ID:}
+    authorization-model-id: ${OPENFGA_MODEL_ID:}
+  storage:
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+  ingestion:
+    raw-bucket: recanta-raw
+    text-bucket: recanta-text
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

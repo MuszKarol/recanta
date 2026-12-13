@@ -12,11 +12,13 @@ tika = "4.3.0"
 bouncycastle = "1.87"
 docx4j = "17.3.8"
 jib = "3.5.5"
+awssdk = "2.60.3"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "spring-ai" }
 spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
 
 temporal-sdk = { module = "io.temporal:temporal-sdk", version.ref = "temporal" }
@@ -26,6 +28,7 @@ openfga-sdk = { module = "dev.openfga:openfga-sdk", version.ref = "openfga" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 avro = { module = "org.apache.avro:avro", version.ref = "avro" }
 tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika" }
+tika-langdetect = { module = "org.apache.tika:tika-langdetect-optimaize", version.ref = "tika" }
 tika-parsers = { module = "org.apache.tika:tika-parsers-standard-package", version.ref = "tika" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 docx4j = { module = "org.docx4j:docx4j-JAXB-ReferenceImpl", version.ref = "docx4j" }
