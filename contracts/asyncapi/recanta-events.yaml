@@ -86,3 +86,12 @@ channels:
   auditRecorded:
     address: recanta.audit.event.v1
     messages: { AuditRecorded: { payload: { $ref: "../src/main/avro/AuditRecorded.avsc" } } }
+  reviewRequested:
+    address: recanta.review.review_requested.v1
+    messages: { ReviewRequested: { payload: { $ref: "../src/main/avro/ReviewRequested.avsc" } } }
+  reviewDecisionMade:
+    address: recanta.review.decision_made.v1
+    messages: { ReviewDecisionMade: { payload: { $ref: "../src/main/avro/ReviewDecisionMade.avsc" } } }
+  reviewStateChanged:
+    address: recanta.review.state_changed.v1
+    messages: { ReviewStateChanged: { payload: { $ref: "../src/main/avro/ReviewStateChanged.avsc" } } }

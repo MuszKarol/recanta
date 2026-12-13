@@ -10,6 +10,9 @@ import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.RecallStateChanged;
+import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
+import io.github.muszkarol.recanta.contracts.model.ReviewKind;
+import io.github.muszkarol.recanta.contracts.model.ReviewStatus;
 import io.github.muszkarol.recanta.recall.application.port.in.OpenRecall;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
 import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
@@ -39,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Human side of a recall: open, review the reach, approve, approve notifications, cancel, close. Decisions are
  * checked and recorded here, then signalled to the workflow, which owns the lifecycle.
  */
-@Transactional
+@Transactional(noRollbackFor = RecallException.class)
 public class RecallService {
 
     public static final String WRITE_SCOPE = "recall:write";
@@ -54,11 +57,12 @@ public class RecallService {
     private final DomainEventPublisher events;
     private final AuditClient audit;
     private final NotificationDelivery delivery;
+    private final RecallReviews reviews;
     private final Clock clock;
 
     public RecallService(RecallRepository recalls, ImpactClient impact, RecallWorkflows workflows,
             Relations relations, DomainEventPublisher events, AuditClient audit, NotificationDelivery delivery,
-            Clock clock) {
+            RecallReviews reviews, Clock clock) {
         this.recalls = recalls;
         this.impact = impact;
         this.workflows = workflows;
@@ -66,6 +70,7 @@ public class RecallService {
         this.events = events;
         this.audit = audit;
         this.delivery = delivery;
+        this.reviews = reviews;
         this.clock = clock;
     }
 
@@ -147,8 +152,52 @@ public class RecallService {
         Recall updated = recall.withApproval(approval, now);
         recalls.save(updated);
         record(caller, "recall.approval", updated, Map.of("role", role.name()));
+        reviews.stateChanged(updated, ReviewStatus.OPEN, null, null, null, now);
         workflows.approve(recallId, approval);
         return updated;
+    }
+
+    /** An approver turns an assessed recall down; the workflow cancels it. */
+    public Recall reject(CallerContext caller, String recallId, String reason) {
+        Recall recall = load(caller, recallId);
+        if (recall.status() != RecallStatus.ASSESSED) {
+            throw new RecallException(Code.CONFLICT, "Recall " + recallId + " is " + recall.status()
+                    + "; only an assessed recall can be rejected");
+        }
+        if (recall.openedBy().equals(caller.subjectId())) {
+            throw new RecallException(Code.FORBIDDEN, "The person who opened a recall cannot reject it");
+        }
+        boolean approver = caller.hasScope(APPROVE_SCOPE) || caller.hasScope(DPO_SCOPE);
+        if (!approver || roles(caller, recall).stream().noneMatch(ApprovalPolicy.required(recall.severity())::contains)) {
+            throw new RecallException(Code.FORBIDDEN, "Only an approver of recall " + recallId + " can reject it");
+        }
+        record(caller, "recall.rejected", recall, Map.of("reason", reason));
+        reviews.stateChanged(recall, ReviewStatus.REJECTED, caller.subjectId(), null, null, clock.instant());
+        workflows.cancel(recallId, caller.subjectId(), "rejected: " + reason);
+        return recall;
+    }
+
+    /**
+     * Applies a decision made in review-service as if the reviewer had called this API with the scopes the review
+     * forwarded; one the rules refuse is reported back with the reason.
+     */
+    public void onDecision(ReviewDecisionMade d) {
+        if (d.kind() != ReviewKind.RECALL) {
+            return;
+        }
+        var reviewer = new CallerContext(d.tenantId(), d.reviewerId(), null, "review-service", null, null, null,
+                Set.copyOf(d.reviewerScopes()));
+        try {
+            if (d.approve()) {
+                approve(reviewer, d.subjectId());
+            } else {
+                reject(reviewer, d.subjectId(), d.comment() == null ? "rejected in review" : d.comment());
+            }
+        } catch (RecallException e) {
+            recalls.find(d.tenantId(), d.subjectId()).ifPresent(r -> reviews.stateChanged(r,
+                    r.status() == RecallStatus.ASSESSED ? ReviewStatus.OPEN : ReviewStatus.WITHDRAWN, null,
+                    d.reviewerId(), e.getMessage(), clock.instant()));
+        }
     }
 
     public Recall cancel(CallerContext caller, String recallId, String reason) {

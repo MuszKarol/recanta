@@ -43,21 +43,6 @@ public class InMemoryTraceStore implements TraceStore {
     }
 
     @Override
-    public List<ChainedRecord> byDocument(String tenantId, String documentId, int limit) {
-        return tenant(tenantId).stream().filter(r -> documentId.equals(r.record().documentId())).limit(limit).toList();
-    }
-
-    @Override
-    public List<ChainedRecord> bySubject(String tenantId, String subjectId, int limit) {
-        return tenant(tenantId).stream().filter(r -> subjectId.equals(r.record().subjectId())).limit(limit).toList();
-    }
-
-    @Override
-    public List<ChainedRecord> byRequest(String tenantId, String requestId) {
-        return tenant(tenantId).stream().filter(r -> requestId.equals(r.record().requestId())).toList();
-    }
-
-    @Override
     public int deleteOlderThan(Instant cutoff) {
         int before = rows.size();
         rows.removeIf(r -> r.record().occurredAt().isBefore(cutoff));

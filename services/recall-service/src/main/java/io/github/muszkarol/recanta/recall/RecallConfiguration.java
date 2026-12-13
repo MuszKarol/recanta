@@ -16,6 +16,7 @@ import io.github.muszkarol.recanta.recall.application.NotificationReads;
 import io.github.muszkarol.recanta.recall.application.NotificationTemplates;
 import io.github.muszkarol.recanta.recall.application.QueuedNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.ReadLinks;
+import io.github.muszkarol.recanta.recall.application.RecallReviews;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;
 import io.github.muszkarol.recanta.recall.application.RecallSteps;
@@ -139,17 +140,22 @@ class RecallConfiguration {
     }
 
     @Bean
+    RecallReviews recallReviews(DomainEventPublisher events) {
+        return new RecallReviews(events);
+    }
+
+    @Bean
     RecallSteps recallSteps(RecallRepository recalls, ImpactClient impact, DomainEventPublisher events,
             AuditClient audit, RecipientDirectory directory, Mailer mailer, NotificationDelivery delivery,
-            RecallSettings settings) {
-        return new RecallSteps(recalls, impact, events, audit, directory, mailer, delivery, settings);
+            RecallSettings settings, RecallReviews reviews) {
+        return new RecallSteps(recalls, impact, events, audit, directory, mailer, delivery, settings, reviews);
     }
 
     @Bean
     RecallService recallService(RecallRepository recalls, ImpactClient impact, RecallWorkflows workflows,
             Relations relations, DomainEventPublisher events, AuditClient audit, NotificationDelivery delivery,
-            Clock clock) {
-        return new RecallService(recalls, impact, workflows, relations, events, audit, delivery, clock);
+            RecallReviews reviews, Clock clock) {
+        return new RecallService(recalls, impact, workflows, relations, events, audit, delivery, reviews, clock);
     }
 
     @Bean

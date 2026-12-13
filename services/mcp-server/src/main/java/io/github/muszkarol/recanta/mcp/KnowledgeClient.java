@@ -22,12 +22,12 @@ public class KnowledgeClient {
     static final String CHANNEL = "MCP";
 
     private final RestClient retrieval;
-    private final RestClient trace;
+    private final RestClient ledger;
     private final RestClient recall;
 
-    public KnowledgeClient(RestClient retrieval, RestClient trace, RestClient recall) {
+    public KnowledgeClient(RestClient retrieval, RestClient ledger, RestClient recall) {
         this.retrieval = retrieval;
-        this.trace = trace;
+        this.ledger = ledger;
         this.recall = recall;
     }
 
@@ -52,7 +52,7 @@ public class KnowledgeClient {
     }
 
     public AnswerReceipt report(String token, AnswerReport report) {
-        return call(() -> trace.post().uri("/api/knowledge/answers")
+        return call(() -> ledger.post().uri("/api/knowledge/answers")
                 .headers(h -> relay(h, token, null, "report_answer")).body(report)
                 .retrieve().body(AnswerReceipt.class));
     }

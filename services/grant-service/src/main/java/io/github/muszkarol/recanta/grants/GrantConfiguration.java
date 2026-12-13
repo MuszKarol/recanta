@@ -4,6 +4,8 @@ import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.grants.application.GrantAutomation;
 import io.github.muszkarol.recanta.grants.application.GrantChanges;
+import io.github.muszkarol.recanta.grants.application.GrantReviewDecisions;
+import io.github.muszkarol.recanta.grants.application.GrantReviews;
 import io.github.muszkarol.recanta.grants.application.Grants;
 import io.github.muszkarol.recanta.grants.application.port.out.AccessGraph;
 import io.github.muszkarol.recanta.grants.application.port.out.AgentDirectory;
@@ -16,9 +18,19 @@ import org.springframework.context.annotation.Configuration;
 class GrantConfiguration {
 
     @Bean
+    GrantReviews grantReviews(DomainEventPublisher events, Clock clock) {
+        return new GrantReviews(events, clock);
+    }
+
+    @Bean
     GrantChanges grantChanges(GrantRepository grants, AccessGraph graph, DomainEventPublisher events,
-            AuditClient audit, Clock clock) {
-        return new GrantChanges(grants, graph, events, audit, clock);
+            AuditClient audit, GrantReviews reviews, Clock clock) {
+        return new GrantChanges(grants, graph, events, audit, reviews, clock);
+    }
+
+    @Bean
+    GrantReviewDecisions grantReviewDecisions(Grants grants, GrantRepository repository, GrantReviews reviews) {
+        return new GrantReviewDecisions(grants, repository, reviews);
     }
 
     @Bean

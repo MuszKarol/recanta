@@ -34,7 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://issuer.test/realms/recanta",
         "recanta.mcp.retrieval-url=http://retrieval.test",
-        "recanta.mcp.trace-url=http://trace.test",
+        "recanta.mcp.ledger-url=http://ledger.test",
         "recanta.mcp.recall-url=http://recall.test",
         "recanta.mcp.resource-url=http://mcp.test/mcp",
         "recanta.mcp.issuer=http://issuer.test/realms/recanta"})

@@ -273,7 +273,10 @@ services:
       GRANTS_URL: http://grant-service:8080
       ACCESS_DECISION_URL: http://access-decision-service:8080
       AUDIT_URL: http://audit-service:8080
+      REVIEWS_URL: http://review-service:8080
       TRACE_URL: http://usage-trace-service:8080
+      TRACE_QUERY_URL: http://trace-query-service:8080
+      LEDGER_URL: http://answer-ledger-service:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
       REVOCATION_FEED_URL: http://revocation-feed-service:8080
@@ -347,6 +350,23 @@ services:
       <<: [*env, *s3]
       DB_URL: jdbc:postgresql://postgres:5432/trace
 
+  answer-ledger-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/answer-ledger-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/ledger
+
+  trace-query-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/trace-query-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/tracequery
+      TRACE_DB_URL: jdbc:postgresql://postgres:5432/trace
+      TRACE_DB_USER: ${POSTGRES_USER:-recanta}
+      TRACE_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
   audit-service:
     <<: *service
     image: ghcr.io/muszkarol/recanta/audit-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
@@ -398,6 +418,13 @@ services:
     environment:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/grants
+
+  review-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/review-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/reviews
 
   access-decision-service:
     <<: *service
@@ -457,7 +484,7 @@ services:
     environment:
       <<: *env
       RETRIEVAL_URL: http://retrieval-service:8080
-      TRACE_URL: http://usage-trace-service:8080
+      LEDGER_URL: http://answer-ledger-service:8080
       RECALL_URL: http://recall-service:8080
       MCP_RESOURCE_URL: http://localhost:8080/mcp
 

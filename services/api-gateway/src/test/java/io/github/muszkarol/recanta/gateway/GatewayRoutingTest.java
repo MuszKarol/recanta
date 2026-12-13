@@ -37,6 +37,8 @@ class GatewayRoutingTest {
 
     static final StubService RETRIEVAL = new StubService("retrieval");
     static final StubService TRACE = new StubService("trace");
+    static final StubService LEDGER = new StubService("ledger");
+    static final StubService TRACE_QUERY = new StubService("trace-query");
     static final StubService INGESTION = new StubService("ingestion");
     static final StubService CATALOG = new StubService("catalog");
     static final StubService MCP = new StubService("mcp");
@@ -48,8 +50,10 @@ class GatewayRoutingTest {
     static final StubService GRANTS = new StubService("grants");
     static final StubService ACCESS = new StubService("access");
     static final StubService AUDIT = new StubService("audit");
+    static final StubService REVIEWS = new StubService("reviews");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
-            WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT);
+            WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS, ACCESS, AUDIT, REVIEWS,
+            LEDGER, TRACE_QUERY);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -57,7 +61,10 @@ class GatewayRoutingTest {
         registry.add("GRANTS_URL", GRANTS::url);
         registry.add("ACCESS_DECISION_URL", ACCESS::url);
         registry.add("AUDIT_URL", AUDIT::url);
+        registry.add("REVIEWS_URL", REVIEWS::url);
         registry.add("TRACE_URL", TRACE::url);
+        registry.add("LEDGER_URL", LEDGER::url);
+        registry.add("TRACE_QUERY_URL", TRACE_QUERY::url);
         registry.add("INGESTION_URL", INGESTION::url);
         registry.add("CATALOG_URL", CATALOG::url);
         registry.add("MCP_SERVER_URL", MCP::url);
@@ -125,8 +132,11 @@ class GatewayRoutingTest {
 
     @Test
     void routesEachApiToItsService() throws Exception {
-        assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("trace");
-        assertThat(authorized("GET", "/api/knowledge/receipts/keys").body()).contains("trace");
+        assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("ledger");
+        assertThat(authorized("GET", "/api/knowledge/receipts/keys").body()).contains("ledger");
+        assertThat(authorized("GET", "/api/trace/verify").body()).contains("\"trace\"");
+        assertThat(authorized("GET", "/api/trace/stats").body()).contains("trace-query");
+        assertThat(authorized("GET", "/api/trace/agents/support-bot/usage").body()).contains("trace-query");
         assertThat(authorized("GET", "/api/knowledge/spaces").body()).contains("retrieval");
         assertThat(authorized("POST", "/api/grants").body()).contains("grants");
         assertThat(authorized("POST", "/api/grants/grt_1/renew").body()).contains("grants");
@@ -136,7 +146,8 @@ class GatewayRoutingTest {
         assertThat(authorized("POST", "/api/documents/doc_1/versions").body()).contains("ingestion");
         assertThat(authorized("GET", "/api/spaces/spc_1/documents").body()).contains("catalog");
         assertThat(authorized("GET", "/api/documents/doc_1").body()).contains("catalog");
-        assertThat(authorized("POST", "/api/reviews/tsk_1/approve").body()).contains("catalog");
+        assertThat(authorized("GET", "/api/reviews").body()).contains("reviews");
+        assertThat(authorized("POST", "/api/reviews/rev_1/approve").body()).contains("reviews");
         assertThat(authorized("POST", "/mcp").body()).contains("mcp");
         assertThat(authorized("POST", "/api/recalls").body()).contains("recall");
         assertThat(authorized("GET", "/api/knowledge/revocations").body()).contains("recall");

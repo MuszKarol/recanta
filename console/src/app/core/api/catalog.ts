@@ -60,26 +60,6 @@ export interface DocumentDetails {
   versions: DocumentVersion[];
 }
 
-export interface ReviewDecision {
-  reviewerId: string;
-  approved: boolean;
-  comment: string | null;
-  decidedAt: string;
-}
-
-export interface ReviewTask {
-  id: string;
-  spaceId: string;
-  documentId: string;
-  versionId: string;
-  submittedBy: string;
-  requiredApprovals: number;
-  status: 'OPEN' | 'APPROVED' | 'REJECTED';
-  decisions: ReviewDecision[];
-  createdAt: string;
-  dueAt: string;
-}
-
 export interface Upload {
   documentId: string;
   versionId: string;
@@ -138,21 +118,6 @@ export class CatalogApi {
 
   uploadVersion(documentId: string, file: File): Observable<Upload> {
     return this.http.post<Upload>(`${this.api}/documents/${documentId}/versions`, form(file, ''));
-  }
-
-  reviews(): Observable<ReviewTask[]> {
-    return this.http.get<ReviewTask[]>(`${this.api}/reviews`);
-  }
-
-  approveReview(id: string, comment: string | null): Observable<ReviewTask> {
-    return this.http.post<ReviewTask>(`${this.api}/reviews/${id}/approve`, {
-      comment,
-      classification: null,
-    });
-  }
-
-  rejectReview(id: string, reason: string): Observable<ReviewTask> {
-    return this.http.post<ReviewTask>(`${this.api}/reviews/${id}/reject`, { reason });
   }
 }
 

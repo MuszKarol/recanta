@@ -4,16 +4,13 @@ import static io.github.muszkarol.recanta.trace.chain.TraceFixtures.NOW;
 import static io.github.muszkarol.recanta.trace.chain.TraceFixtures.retrieved;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.muszkarol.recanta.contracts.model.Delivery;
-import io.github.muszkarol.recanta.contracts.model.DeliveryChannel;
-import io.github.muszkarol.recanta.contracts.model.Recipient;
-import io.github.muszkarol.recanta.contracts.model.RecipientType;
+import io.github.muszkarol.recanta.contracts.events.AnswerReported;
+import io.github.muszkarol.recanta.contracts.model.Caller;
 import io.github.muszkarol.recanta.trace.chain.ChainVerifier;
+import io.github.muszkarol.recanta.trace.chain.CitationRecorder;
 import io.github.muszkarol.recanta.trace.chain.JdbcTraceStore;
 import io.github.muszkarol.recanta.trace.chain.TraceRecorder;
 import io.github.muszkarol.recanta.trace.chain.UsageIngestService;
-import io.github.muszkarol.recanta.trace.ledger.Answer;
-import io.github.muszkarol.recanta.trace.ledger.JdbcAnswerStore;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -58,25 +55,28 @@ class TracePersistenceIT {
             assertThat(r.checked()).isEqualTo(3);
         });
         assertThat(store.retrievedByRequests("acme", List.of("req_it_1"))).hasSize(2);
-        assertThat(store.heads()).singleElement().satisfies(h -> assertThat(h.lastSeq()).isEqualTo(3));
+        assertThat(store.heads()).filteredOn(h -> h.tenantId().equals("acme")).singleElement()
+                .satisfies(h -> assertThat(h.lastSeq()).isEqualTo(3));
 
         jdbc.sql("UPDATE knowledge_usage SET subject_id = 'mallory' WHERE seq = 2").update();
         assertThat(new ChainVerifier(store).verify("acme").firstBrokenSeq()).isEqualTo(2L);
     }
 
     @Test
-    void storesAnswersWithRecipientsAndDeliveries() {
-        var answers = new JdbcAnswerStore(jdbc);
-        Delivery ticket = new Delivery(DeliveryChannel.TICKET, "https://desk.example/t/42", "customer-42", NOW);
-        answers.insert(new Answer("ans_it_1", "acme", "anna", "support-bot", "e".repeat(64), List.of("req_1"),
-                List.of("chk_1"), false, List.of(new Recipient("customer-42", RecipientType.EXTERNAL)),
-                List.of(ticket), "jws", NOW));
-        answers.addDelivery("ans_it_1", new Delivery(DeliveryChannel.EMAIL, "mailto:c@example.com", "customer-42",
-                NOW));
+    void chainsCitationsAfterTheRetrievals() {
+        var store = new JdbcTraceStore(jdbc, Clock.fixed(NOW, ZoneOffset.UTC));
+        var recorder = new TraceRecorder(store, Clock.fixed(NOW, ZoneOffset.UTC));
+        Caller beta = new Caller("beta", "anna", "support-bot", "support-bot", null, null, null, List.of());
+        new UsageIngestService(recorder).ingest(retrieved(beta, "evt_it_c", "req_it_c", "chk_c"));
 
-        Answer loaded = answers.findByHash("acme", "support-bot", "e".repeat(64)).orElseThrow();
-        assertThat(loaded.deliveries()).extracting(Delivery::channel)
-                .containsExactly(DeliveryChannel.TICKET, DeliveryChannel.EMAIL);
-        assertThat(loaded.recipients()).singleElement().satisfies(r -> assertThat(r.subjectId()).isEqualTo("customer-42"));
+        new CitationRecorder(store, recorder).record(new AnswerReported("ans_it_1", NOW, beta, List.of("req_it_c"),
+                "e".repeat(64), List.of("chk_c"), List.of(), List.of(), false));
+
+        assertThat(jdbc.sql("SELECT count(*) FROM knowledge_usage WHERE type = 'CITED' AND event_id = 'ans_it_1'")
+                .query(Integer.class).single()).isEqualTo(1);
+        assertThat(new ChainVerifier(store).verify("beta")).satisfies(r -> {
+            assertThat(r.intact()).isTrue();
+            assertThat(r.checked()).isEqualTo(2);
+        });
     }
 }

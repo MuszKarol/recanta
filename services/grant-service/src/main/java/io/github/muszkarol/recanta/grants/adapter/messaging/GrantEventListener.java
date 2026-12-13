@@ -5,9 +5,11 @@ import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.commons.outbox.InboxDeduplicator;
 import io.github.muszkarol.recanta.contracts.events.AgentChanged;
+import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
 import io.github.muszkarol.recanta.contracts.events.RevocationAcked;
 import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
 import io.github.muszkarol.recanta.grants.application.GrantAutomation;
+import io.github.muszkarol.recanta.grants.application.GrantReviewDecisions;
 import java.util.function.Consumer;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -21,11 +23,20 @@ class GrantEventListener {
     private final EventCodec codec;
     private final InboxDeduplicator inbox;
     private final GrantAutomation automation;
+    private final GrantReviewDecisions reviewDecisions;
 
-    GrantEventListener(EventCodec codec, InboxDeduplicator inbox, GrantAutomation automation) {
+    GrantEventListener(EventCodec codec, InboxDeduplicator inbox, GrantAutomation automation,
+            GrantReviewDecisions reviewDecisions) {
         this.codec = codec;
         this.inbox = inbox;
         this.automation = automation;
+        this.reviewDecisions = reviewDecisions;
+    }
+
+    @Transactional
+    @KafkaListener(topics = Topics.REVIEW_DECISION_MADE, groupId = CONSUMER)
+    void onReviewDecision(String message) {
+        handle(message, ReviewDecisionMade.class, reviewDecisions::onDecision);
     }
 
     @Transactional

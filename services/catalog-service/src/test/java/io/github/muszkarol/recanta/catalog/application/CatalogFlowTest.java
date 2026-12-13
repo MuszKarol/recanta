@@ -19,8 +19,13 @@ import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
+import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
+import io.github.muszkarol.recanta.contracts.events.ReviewRequested;
+import io.github.muszkarol.recanta.contracts.events.ReviewStateChanged;
 import io.github.muszkarol.recanta.contracts.events.VersionPublished;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
+import io.github.muszkarol.recanta.contracts.model.ReviewKind;
+import io.github.muszkarol.recanta.contracts.model.ReviewStatus;
 import io.github.muszkarol.recanta.contracts.model.Severity;
 import java.time.Clock;
 import java.time.Duration;
@@ -42,11 +47,13 @@ class CatalogFlowTest {
     private final InMemoryRelations relations = new InMemoryRelations(clock);
     private final List<AuditEvent> audit = new ArrayList<>();
     private final RelationsSpaceAccess access = new RelationsSpaceAccess(relations);
+    private final CatalogReviews reviewQueue = new CatalogReviews(store, clock);
 
     private final CatalogService catalog = new CatalogService(store, store, access, store, audit::add, clock);
     private final CurationPipelineService pipeline =
-            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72));
-    private final ReviewService reviews = new ReviewService(store, store, store, access, store, audit::add, clock);
+            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue);
+    private final ReviewService reviews =
+            new ReviewService(store, store, store, access, store, audit::add, clock, reviewQueue);
     private final RecallContainmentService containment =
             new RecallContainmentService(store, store, store, audit::add, clock);
 
@@ -117,6 +124,54 @@ class CatalogFlowTest {
         assertThat(approved.anonymizedObjectUri()).isEqualTo("s3://anon/ver_1");
         assertThat(approved.spaceId()).isEqualTo(space.id());
         assertThat(audit).extracting(AuditEvent::action).contains("review.approved");
+    }
+
+    private <T> List<T> published(Class<T> type) {
+        return store.publishedEvents.stream().map(e -> e.payload()).filter(type::isInstance).map(type::cast).toList();
+    }
+
+    private ReviewDecisionMade decision(String taskId, String reviewer, boolean approve, Integer classification) {
+        return new ReviewDecisionMade("acme", "rev_1", ReviewKind.DOCUMENT_VERSION, taskId, reviewer, approve,
+                approve ? null : "outdated", classification, List.of(), T0);
+    }
+
+    @Test
+    void asksTheReviewQueueAndAppliesItsDecision() {
+        ingest("doc_1", "ver_1", 1, 1);
+        String taskId = store.tasks.keySet().iterator().next();
+
+        ReviewRequested requested = published(ReviewRequested.class).getFirst();
+        assertThat(requested.subjectId()).isEqualTo(taskId);
+        assertThat(requested.title()).isEqualTo("Pricing v1");
+        assertThat(requested.spaceIds()).containsExactly(space.id());
+        assertThat(requested.submittedBy()).isEqualTo("editor-1");
+        assertThat(requested.eligibleReviewers()).containsExactly(CatalogReviews.STEWARD);
+        assertThat(requested.details()).containsEntry("suspiciousInstructions", "1");
+
+        reviews.onDecision(decision(taskId, "steward-1", true, Classification.CONFIDENTIAL.level()));
+
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.APPROVED);
+        assertThat(store.versions.get("ver_1").classification()).isEqualTo(Classification.CONFIDENTIAL);
+        ReviewStateChanged state = published(ReviewStateChanged.class).getLast();
+        assertThat(state.status()).isEqualTo(ReviewStatus.APPROVED);
+        assertThat(state.approvedBy()).containsExactly("steward-1");
+        assertThat(store.publishedTopics).endsWith(Topics.DOCUMENT_APPROVED);
+    }
+
+    @Test
+    void reportsADecisionItsRulesRefuse() {
+        ingest("doc_1", "ver_1", 1, 1);
+        String taskId = store.tasks.keySet().iterator().next();
+        catalog.assignRole(owner, space.id(), "viewer-1", "viewer");
+
+        reviews.onDecision(decision(taskId, "viewer-1", false, null));
+
+        ReviewStateChanged state = published(ReviewStateChanged.class).getLast();
+        assertThat(state.status()).isEqualTo(ReviewStatus.OPEN);
+        assertThat(state.refusedReviewerId()).isEqualTo("viewer-1");
+        assertThat(state.refusedReason()).startsWith("Steward role required");
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.IN_REVIEW);
+        assertThat(store.tasks.get(taskId).decisions()).isEmpty();
     }
 
     @Test

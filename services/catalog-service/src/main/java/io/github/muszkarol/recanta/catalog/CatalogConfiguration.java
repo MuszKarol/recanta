@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.catalog;
 
 import io.github.muszkarol.recanta.catalog.adapter.out.authz.RelationsSpaceAccess;
+import io.github.muszkarol.recanta.catalog.application.CatalogReviews;
 import io.github.muszkarol.recanta.catalog.application.CatalogService;
 import io.github.muszkarol.recanta.catalog.application.CurationPipelineService;
 import io.github.muszkarol.recanta.catalog.application.RecallContainmentService;
@@ -34,17 +35,23 @@ class CatalogConfiguration {
     }
 
     @Bean
+    CatalogReviews catalogReviews(DomainEventPublisher events, Clock clock) {
+        return new CatalogReviews(events, clock);
+    }
+
+    @Bean
     CurationPipelineService curationPipelineService(SpaceRepository spaces, DocumentRepository documents,
             ReviewTaskRepository reviews, ArtifactRepository artifacts, DomainEventPublisher events, Clock clock,
-            @Value("${recanta.catalog.review-sla:72h}") Duration reviewSla) {
-        return new CurationPipelineService(spaces, documents, reviews, artifacts, events, clock, reviewSla);
+            @Value("${recanta.catalog.review-sla:72h}") Duration reviewSla, CatalogReviews reviewQueue) {
+        return new CurationPipelineService(spaces, documents, reviews, artifacts, events, clock, reviewSla,
+                reviewQueue);
     }
 
     @Bean
     ReviewService reviewService(ReviewTaskRepository reviews, DocumentRepository documents,
             ArtifactRepository artifacts, SpaceAccess access, DomainEventPublisher events, AuditClient audit,
-            Clock clock) {
-        return new ReviewService(reviews, documents, artifacts, access, events, audit, clock);
+            Clock clock, CatalogReviews reviewQueue) {
+        return new ReviewService(reviews, documents, artifacts, access, events, audit, clock, reviewQueue);
     }
 
     @Bean

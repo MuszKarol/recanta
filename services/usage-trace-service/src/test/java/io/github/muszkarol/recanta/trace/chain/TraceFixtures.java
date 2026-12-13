@@ -18,11 +18,15 @@ public final class TraceFixtures {
     private TraceFixtures() {}
 
     public static KnowledgeUsageEvent retrieved(String eventId, String requestId, String... chunkIds) {
+        return retrieved(ANNA, eventId, requestId, chunkIds);
+    }
+
+    public static KnowledgeUsageEvent retrieved(Caller caller, String eventId, String requestId, String... chunkIds) {
         List<UsedChunk> chunks = new ArrayList<>();
         for (int i = 0; i < chunkIds.length; i++) {
             chunks.add(new UsedChunk("spc_1", "doc_1", "ver_1", chunkIds[i], 1, i + 1, 0.5f));
         }
         return new KnowledgeUsageEvent(eventId, NOW, UsageType.RETRIEVED, requestId, "trace-1", Channel.MCP,
-                "search_knowledge", "grt_1", "a".repeat(64), ANNA, chunks, null);
+                "search_knowledge", "grt_1", "a".repeat(64), caller, chunks, null);
     }
 }

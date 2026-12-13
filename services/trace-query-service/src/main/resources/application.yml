@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: trace-query-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tracequery}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8102}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [knowledge-api, console]
+  openfga:
+    api-url: ${OPENFGA_URL:http://localhost:8090}
+    store-id: ${OPENFGA_STORE_ID:}
+    authorization-model-id: ${OPENFGA_MODEL_ID:}
+  trace-query:
+    source:
+      url: ${TRACE_DB_URL:jdbc:postgresql://localhost:5432/trace}
+      username: ${TRACE_DB_USER:recanta}
+      password: ${TRACE_DB_PASSWORD:recanta}
+      pool-size: 5
+    max-rows: 1000
+    max-stats-range: 92d
+    top-entries: 20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

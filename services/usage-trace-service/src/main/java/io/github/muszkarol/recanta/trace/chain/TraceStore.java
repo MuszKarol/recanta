@@ -17,11 +17,6 @@ public interface TraceStore {
 
     List<UsageRecord> retrievedByRequests(String tenantId, Collection<String> requestIds);
 
-    List<ChainedRecord> byDocument(String tenantId, String documentId, int limit);
-
-    List<ChainedRecord> bySubject(String tenantId, String subjectId, int limit);
-
-    List<ChainedRecord> byRequest(String tenantId, String requestId);
 
     int deleteOlderThan(Instant cutoff);
 }

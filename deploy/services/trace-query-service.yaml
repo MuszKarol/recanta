@@ -1,0 +1,21 @@
+# Environment-independent values for trace-query-service; deploy/environments/<env>/ adds endpoints and sizes.
+# TRACE_DB_USER should be a role with SELECT on knowledge_usage only.
+namespace: recanta-trace
+nameOverride: trace-query-service
+image:
+  repository: ghcr.io/muszkarol/recanta/trace-query-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/tracequery
+  TRACE_DB_URL: jdbc:postgresql://recanta-pg-ro.recanta-data.svc:5432/trace
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/trace-query/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/trace-query/db, property: password }
+        - { secretKey: TRACE_DB_USER, remoteKey: recanta/trace-query/trace-reader, property: username }
+        - { secretKey: TRACE_DB_PASSWORD, remoteKey: recanta/trace-query/trace-reader, property: password }

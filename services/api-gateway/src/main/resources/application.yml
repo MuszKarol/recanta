@@ -24,9 +24,17 @@ spring:
               predicates:
                 - Path=/mcp,/mcp/**
             - id: answer-ledger
+              uri: ${LEDGER_URL:http://localhost:8101}
+              predicates:
+                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**
+            - id: trace-verify
               uri: ${TRACE_URL:http://localhost:8087}
               predicates:
-                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**,/api/trace/**
+                - Path=/api/trace/verify
+            - id: trace-query
+              uri: ${TRACE_QUERY_URL:http://localhost:8102}
+              predicates:
+                - Path=/api/trace/**
             - id: recall
               uri: ${RECALL_URL:http://localhost:8091}
               predicates:
@@ -62,6 +70,10 @@ spring:
               uri: ${AUDIT_URL:http://localhost:8099}
               predicates:
                 - Path=/api/audit/**
+            - id: reviews
+              uri: ${REVIEWS_URL:http://localhost:8100}
+              predicates:
+                - Path=/api/reviews,/api/reviews/**
             - id: access
               uri: ${ACCESS_DECISION_URL:http://localhost:8098}
               predicates:
@@ -86,7 +98,7 @@ spring:
             - id: catalog
               uri: ${CATALOG_URL:http://localhost:8082}
               predicates:
-                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**,/api/reviews,/api/reviews/**
+                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**
 
 server:
   port: ${PORT:8080}

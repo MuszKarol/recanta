@@ -2,6 +2,9 @@ package io.github.muszkarol.recanta.catalog.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.muszkarol.recanta.catalog.application.CatalogReviews;
+import io.github.muszkarol.recanta.catalog.application.CurationPipelineService;
+import io.github.muszkarol.recanta.catalog.domain.ArtifactType;
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
@@ -10,7 +13,12 @@ import io.github.muszkarol.recanta.catalog.domain.ReviewPolicy;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
+import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
+import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
@@ -77,5 +85,25 @@ class JdbcRepositoriesIT {
             assertThat(t.decisions()).hasSize(1);
         });
         assertThat(reviews.findOpen("acme", Set.of("spc_it"))).isEmpty();
+    }
+
+    @Test
+    void storesAnUploadedVersionWithItsRawArtifact() {
+        var spaces = new JdbcSpaceRepository(jdbc);
+        var documents = new JdbcDocumentRepository(jdbc);
+        var artifacts = new JdbcArtifactRepository(jdbc);
+        DomainEventPublisher events = (topic, event) -> { };
+        var pipeline = new CurationPipelineService(spaces, documents,
+                new JdbcReviewTaskRepository(jdbc, JsonMapper.builder().build()), artifacts, events,
+                Clock.fixed(T0, ZoneOffset.UTC), Duration.ofHours(72), new CatalogReviews(events, Clock.systemUTC()));
+        spaces.save(new KnowledgeSpace("spc_up", "acme", "Uploads", "owner-1", Classification.INTERNAL,
+                "pseudonymize", "recursive-800", "bge-m3", 365, ReviewPolicy.strict(), false, T0));
+
+        pipeline.onUploaded(new DocumentUploaded("acme", "spc_up", "doc_up", "ver_up", 1, "s3://raw/ver_up",
+                "text/plain", "c".repeat(64), "editor-1", T0, "Refund policy", List.of()));
+
+        assertThat(documents.findVersion("acme", "ver_up")).get().extracting(DocumentVersion::status)
+                .isEqualTo(VersionStatus.UPLOADED);
+        assertThat(artifacts.find("acme", "ver_up", ArtifactType.RAW)).contains("s3://raw/ver_up");
     }
 }
