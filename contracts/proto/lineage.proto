@@ -33,4 +33,10 @@ message ImpactSummary {
   int64 artifacts = 6;
   int64 data_subjects = 7;
   map<string, int64> exposure_counts = 8;
+  int64 external = 9;
+  int64 cited_answers = 10;
+  int64 requests = 11;
+  repeated string data_categories = 12;
+  int32 depth_reached = 13;
+  bool truncated = 14;
 }

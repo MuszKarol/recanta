@@ -26,6 +26,9 @@ channels:
   versionIndexed:
     address: recanta.curation.version_indexed.v1
     messages: { VersionIndexed: { payload: { $ref: "../src/main/avro/VersionIndexed.avsc" } } }
+  answerReingested:
+    address: recanta.curation.answer_reingested.v1
+    messages: { AnswerReingested: { payload: { $ref: "../src/main/avro/AnswerReingested.avsc" } } }
   knowledgeUsage:
     address: recanta.trace.knowledge_usage.v1
     messages: { KnowledgeUsageEvent: { payload: { $ref: "../src/main/avro/KnowledgeUsageEvent.avsc" } } }
