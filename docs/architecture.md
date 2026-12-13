@@ -1,10 +1,10 @@
 # Recanta - System Architecture
 
-Version 1.0 · 2026-11-23
+Version 1.1 · 2026-12-10
 
 ## Goals and principles
 
-Recanta controls what knowledge AI agents receive and lets you **recall** it when it turns out wrong, outdated or leaked. Within minutes it shows who built which answers on it, blocks further use, notifies recipients and agents, and drafts a personal data breach notification for the supervisory authority (UODO in Poland).
+Recanta (formerly the working names Knowledge Vault and Corrigo) controls what knowledge AI agents receive and lets you **recall** it when it turns out wrong, outdated or leaked. Within minutes it shows who built which answers on it, blocks further use, notifies recipients and agents, and drafts a personal data breach notification for the supervisory authority (UODO in Poland).
 
 The market filters knowledge "forward": it removes stale documents from the index and enforces permissions. Nobody handles the "backward" direction, i.e. answers already given based on bad knowledge. Today this is done by hand, with screenshots and chat exports, while the GDPR gives 72 hours to notify a breach.
 
@@ -43,7 +43,10 @@ Caveat: not finding a competitor does not prove there is none. The need must be 
 
 ## Name and repository
 
-Product: **Recanta**, from the Latin *recantare*, to recant: the system takes back knowledge that AI has already used. Repository: **`recanta`** (monorepo).
+Product: **Recanta**, from *recant*, to publicly take back something you said. That is exactly what the system does with knowledge AI has already used.
+
+- Repository: currently `MuszKarol/recanta`, target `recanta-ai/recanta` in the GitHub organization `recanta-ai` (monorepo).
+- GitHub search on 2026-12-10 finds one other repository with this name: `VikingCoder77/recanta`, a local-first memory and knowledge tool for AI with 1 star. The space overlaps, so check the trademark in EUIPO and domain availability before going public.
 
 GitHub repository description: *Knowledge governance layer for AI agents - provenance, usage ledger, recall and provable erasure of knowledge used by LLMs.*
 
@@ -56,13 +59,13 @@ recanta/
 │   ├── recall-service/
 │   └── ...                  # one Gradle module per service
 ├── contracts/               # OpenAPI, AsyncAPI, Avro, Protobuf
-├── console/                 # React + TypeScript
+├── console/                 # Angular + Bootstrap + SCSS
 ├── sdk/                     # Java and Python agent SDK
 ├── deploy/                  # Helm charts, Argo CD apps
 └── docs/adr/                # architecture decision records
 ```
 
-Base package: `io.github.muszkarol.recanta`.
+Base package: `ai.recanta` if you register the recanta.ai domain, otherwise `io.github.muszkarol.recanta`.
 
 ## High-level architecture
 
@@ -725,7 +728,7 @@ The core is Java 25 LTS and Spring Boot 4.1 with virtual threads enabled. Other 
 | Privacy | Microsoft Presidio + custom Polish recognizers | Ready-made NER + regex with checksum validation (PESEL, NIP, REGON, IBAN) |
 | Parsing | Apache Tika, Tesseract, optionally Docling | Tika covers hundreds of formats in the JVM; Docling for PDFs with tables |
 | Local models | Ollama (dev), vLLM (prod), Hugging Face TEI | Embeddings and reranker without sending data out |
-| Frontend | React 19, TypeScript, Vite, TanStack Query/Router, shadcn/ui | Console: catalog, review queue, grants, audit |
+| Frontend | Angular, TypeScript, Bootstrap, SCSS | Console: catalog, review queue, grants, recalls, audit; simple corporate look with a small color palette |
 | Kubernetes | Helm, Argo CD, Istio ambient, cert-manager, KEDA, Kyverno | GitOps, mTLS between services, worker autoscaling on Kafka lag, cluster policies |
 | Observability | OpenTelemetry, Prometheus, Grafana, Loki, Tempo | Traces across the whole pipeline and every agent request |
 | Testing | JUnit 5, Testcontainers, ArchUnit, Pact, k6 | Tests with real Postgres/Kafka/Qdrant, architecture rules, contracts, load |
@@ -826,7 +829,7 @@ The cluster is managed with GitOps: Argo CD syncs the `deploy/` repo with Helm c
 
 | Namespace | Contents | Notes |
 | --- | --- | --- |
-| recanta-edge | api-gateway, console (nginx with React build) | Gateway API, cert-manager |
+| recanta-edge | api-gateway, console (nginx with Angular build) | Gateway API, cert-manager |
 | recanta-curation | ingestion, extraction, cleaning, privacy (+ Presidio), indexing, catalog, review, steward-agent | Workers scaled by KEDA on Kafka lag |
 | recanta-access | mcp-server, knowledge-api, retrieval, model-gateway | Highest SLO, min. 2 replicas, traffic only from recanta-edge |
 | recanta-control | access-decision, grant, agent-registry | gRPC, HPA on latency |
