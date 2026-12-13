@@ -28,6 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://issuer.test/realms/recanta",
         "recanta.gateway.issuer=http://issuer.test/realms/recanta",
         "recanta.gateway.resource-url=http://edge.test/mcp",
+        "recanta.gateway.allowed-origins=http://console.test",
         "management.tracing.sampling.probability=1.0"})
 class GatewayRoutingTest {
 
@@ -78,7 +79,7 @@ class GatewayRoutingTest {
 
     private HttpResponse<String> send(String method, String path, Map<String, String> headers) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .method(method, method.equals("GET") ? HttpRequest.BodyPublishers.noBody()
+                .method(method, method.equals("GET") || method.equals("OPTIONS") ? HttpRequest.BodyPublishers.noBody()
                         : HttpRequest.BodyPublishers.ofString("{}"));
         headers.forEach(request::header);
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -165,6 +166,20 @@ class GatewayRoutingTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(RECALL.last().path()).isEqualTo("/api/notifications/ntf_1/read");
         assertThat(send("GET", "/api/recalls", Map.of()).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void answersConsolePreflightWithoutToken() throws Exception {
+        HttpResponse<String> response = send("OPTIONS", "/api/recalls", Map.of(
+                "Origin", "http://console.test", "Access-Control-Request-Method", "POST",
+                "Access-Control-Request-Headers", "authorization,content-type"));
+        HttpResponse<String> foreign = send("OPTIONS", "/api/recalls", Map.of(
+                "Origin", "http://evil.test", "Access-Control-Request-Method", "POST"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).contains("http://console.test");
+        assertThat(foreign.statusCode()).isEqualTo(403);
+        assertThat(RECALL.last()).isNull();
     }
 
     @Test

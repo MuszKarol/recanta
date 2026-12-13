@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.gateway;
 
 import io.github.muszkarol.recanta.commons.security.ResourceMetadataCustomizer;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -9,6 +10,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration(proxyBeanMethods = false)
 class GatewayConfiguration {
@@ -44,5 +48,19 @@ class GatewayConfiguration {
                 .authorizationServer(edge.issuer())
                 .scopes(scopes -> scopes.addAll(edge.scopes()))
                 .resourceName("Recanta knowledge");
+    }
+
+    /** Picked up by the shared security chain; preflight requests are answered before authentication. */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(EdgeProperties edge) {
+        var cors = new CorsConfiguration();
+        cors.setAllowedOrigins(edge.allowedOrigins());
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "traceparent", "tracestate"));
+        cors.setExposedHeaders(List.of("Location", "Retry-After", ClientRateLimitFilter.REMAINING_HEADER));
+        cors.setMaxAge(Duration.ofHours(1));
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
     }
 }

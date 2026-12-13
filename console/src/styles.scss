@@ -1,0 +1,41 @@
+@use 'theme';
+@use 'bootstrap/scss/bootstrap' with (
+  $primary: theme.$primary,
+  $secondary: theme.$secondary,
+  $success: theme.$success,
+  $info: theme.$info,
+  $warning: theme.$warning,
+  $danger: theme.$danger,
+  $light: theme.$light,
+  $dark: theme.$dark,
+  $body-color: theme.$body-color,
+  $body-bg: theme.$body-bg,
+  $border-radius: theme.$border-radius,
+  $font-family-sans-serif: theme.$font-family-sans-serif
+);
+
+.page-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.card {
+  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);
+}
+
+.metric {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mono {
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.table td,
+.table th {
+  vertical-align: middle;
+}

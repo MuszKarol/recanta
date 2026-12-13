@@ -73,6 +73,7 @@ recanta:
   gateway:
     resource-url: ${MCP_RESOURCE_URL:http://localhost:8080/mcp}
     issuer: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+    allowed-origins: ${CONSOLE_ORIGINS:http://localhost:4200}
     rate-limit:
       replenish-per-second: ${RATE_LIMIT_PER_SECOND:20}
       burst: ${RATE_LIMIT_BURST:40}

@@ -1,0 +1,43 @@
+import { Component, computed, input } from '@angular/core';
+
+const TONES: Record<string, string> = {
+  OPENED: 'secondary',
+  ASSESSED: 'info',
+  APPROVED: 'primary',
+  CONTAINED: 'primary',
+  NOTIFYING: 'warning',
+  MONITORING: 'warning',
+  CLOSED: 'success',
+  CANCELLED: 'secondary',
+  ACTIVE: 'success',
+  PENDING: 'warning',
+  SUSPENDED: 'danger',
+  REVOKED: 'secondary',
+  OPEN: 'warning',
+  REJECTED: 'danger',
+  PUBLISHED: 'success',
+  RECALLED: 'danger',
+  WITHDRAWN: 'secondary',
+  ISSUED: 'warning',
+  OVERDUE: 'danger',
+  ACKED: 'success',
+  DRAFT: 'secondary',
+  SENT: 'primary',
+  READ: 'success',
+  EXPORTED: 'info',
+  FAILED: 'danger',
+  LOW: 'secondary',
+  MEDIUM: 'info',
+  HIGH: 'warning',
+  CRITICAL: 'danger',
+};
+
+@Component({
+  selector: 'rc-status',
+  template: `<span class="badge" [class]="'text-bg-' + tone()">{{ label() }}</span>`,
+})
+export class StatusBadge {
+  readonly value = input.required<string>();
+  protected readonly tone = computed(() => TONES[this.value()] ?? 'light');
+  protected readonly label = computed(() => this.value().replaceAll('_', ' ').toLowerCase());
+}

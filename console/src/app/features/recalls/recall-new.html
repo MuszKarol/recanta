@@ -1,0 +1,86 @@
+<h1 class="page-title">New recall</h1>
+<p class="text-secondary">
+  Opening a recall only computes its reach. Nothing is blocked or sent until it is approved.
+</p>
+<rc-error [message]="error()" />
+<form class="card card-body" style="max-width: 48rem" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label" for="type">Type</label>
+      <select id="type" class="form-select" formControlName="type">
+        @for (t of types; track t) {
+          <option [value]="t">{{ t.toLowerCase() }}</option>
+        }
+      </select>
+      <div class="form-text">{{ hints[form.controls.type.value] }}</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="severity">Severity</label>
+      <select id="severity" class="form-select" formControlName="severity">
+        @for (s of severities; track s) {
+          <option [value]="s">{{ s.toLowerCase() }}</option>
+        }
+      </select>
+      <div class="form-text">High needs a space owner, critical needs the DPO.</div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="reason">Reason</label>
+      <textarea
+        id="reason"
+        class="form-control"
+        rows="3"
+        formControlName="reason"
+        [class.is-invalid]="form.controls.reason.touched && form.controls.reason.invalid"
+      ></textarea>
+      <div class="invalid-feedback">A reason is required.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="versions">Version ids</label>
+      <textarea
+        id="versions"
+        class="form-control mono"
+        rows="3"
+        formControlName="versionIds"
+      ></textarea>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="documents">Document ids</label>
+      <textarea
+        id="documents"
+        class="form-control mono"
+        rows="3"
+        formControlName="documentIds"
+      ></textarea>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="spaces">Space ids</label>
+      <textarea
+        id="spaces"
+        class="form-control mono"
+        rows="3"
+        formControlName="spaceIds"
+      ></textarea>
+    </div>
+    @if (form.touched && scopeIsEmpty()) {
+      <div class="col-12 text-danger small">Give at least one version, document or space.</div>
+    }
+    <div class="col-md-6">
+      <label class="form-label" for="replacement">Replacement version id</label>
+      <input id="replacement" class="form-control mono" formControlName="replacementVersionId" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="awareness">Identified at</label>
+      <input
+        id="awareness"
+        type="datetime-local"
+        class="form-control"
+        formControlName="awarenessAt"
+      />
+      <div class="form-text">Defaults to now. For leaks the 72 hours run from this moment.</div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-4">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">Open recall</button>
+    <a class="btn btn-outline-secondary" routerLink="/recalls">Cancel</a>
+  </div>
+</form>

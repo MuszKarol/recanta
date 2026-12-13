@@ -1,0 +1,29 @@
+@use '../../theme' as theme;
+
+.layout {
+  display: flex;
+  min-height: calc(100vh - 56px);
+}
+
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+
+  .nav-link {
+    color: theme.$body-color;
+    border-left: 3px solid transparent;
+    padding-left: 1.25rem;
+
+    &.active {
+      color: theme.$primary;
+      border-left-color: theme.$primary;
+      background: theme.$light;
+      font-weight: 600;
+    }
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
