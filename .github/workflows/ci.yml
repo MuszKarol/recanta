@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+    branches: [main, dev]
 
 permissions:
   contents: read
@@ -123,6 +124,25 @@ jobs:
             rendered deploy/platform deploy/argocd
       - name: Compose file is valid
         run: docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env.example --profile lite --profile app --profile ai --profile tools config -q
+
+  promote:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    needs: [build, console, python-sdk, policy, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Open a release PR from dev to main
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --base main --head dev --state open --json number --jq length)
+          if [ "$open" -eq 0 ]; then
+            gh pr create -R "$GITHUB_REPOSITORY" --base main --head dev \
+              --title "Release dev to main" \
+              --body "Tests passed on dev at ${GITHUB_SHA::7}."
+          fi
 
   images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
