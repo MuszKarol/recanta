@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.retrieval.adapter.out.persistence;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import io.github.muszkarol.recanta.commons.tenancy.TenantAwareDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -23,7 +24,7 @@ public class VectorDatabase implements AutoCloseable {
         config.setReadOnly(true);
         config.setInitializationFailTimeout(-1);
         this.dataSource = new HikariDataSource(config);
-        this.jdbc = JdbcClient.create(dataSource);
+        this.jdbc = JdbcClient.create(new TenantAwareDataSource(dataSource));
     }
 
     public JdbcClient jdbc() {

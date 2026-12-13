@@ -6,3 +6,4 @@ io.github.muszkarol.recanta.commons.authz.OpenFgaAutoConfiguration
 io.github.muszkarol.recanta.commons.storage.StorageAutoConfiguration
 io.github.muszkarol.recanta.commons.kafka.KafkaErrorHandlingAutoConfiguration
 io.github.muszkarol.recanta.commons.models.ModelGatewayAutoConfiguration
+io.github.muszkarol.recanta.commons.tenancy.TenancyAutoConfiguration
