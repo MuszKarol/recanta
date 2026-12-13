@@ -1,2 +1,28 @@
-# recanta
+# Recanta
+
 Knowledge governance layer for AI agents - provenance, usage ledger, recall and provable erasure of knowledge used by LLMs.
+
+Recanta controls what knowledge AI agents receive, records who used it in which answers, and recalls it when it turns out wrong, outdated or leaked: it computes the reach down to answer recipients, blocks further use, notifies agents and people, and drafts the GDPR Art. 33 notification.
+
+Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs/adr).
+
+## Requirements
+
+- JDK 25
+- Docker (local stack and integration tests)
+
+## Build
+
+```bash
+./gradlew build                  # compile and unit tests
+./gradlew build -Pintegration    # also Testcontainers tests
+```
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `platform-commons/` | JWT resource server, caller context, audit client, event envelope, hash chain |
+| `services/` | One Gradle module per service |
+| `build-logic/` | Gradle convention plugins |
+| `docs/` | Architecture and ADRs |
