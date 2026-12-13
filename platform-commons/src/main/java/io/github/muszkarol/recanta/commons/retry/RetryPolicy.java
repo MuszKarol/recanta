@@ -1,4 +1,4 @@
-package io.github.muszkarol.recanta.revocations.domain;
+package io.github.muszkarol.recanta.commons.retry;
 
 import java.time.Duration;
 

@@ -307,7 +307,24 @@
       }
     }
   ],
-  "clientScopeMappings": {},
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "recall-service",
+        "roles": [
+          "view-users",
+          "query-users"
+        ]
+      },
+      {
+        "client": "notification-service",
+        "roles": [
+          "view-users",
+          "query-users"
+        ]
+      }
+    ]
+  },
   "scopeMappings": [
     {
       "clientScope": "knowledge:read",
@@ -465,13 +482,75 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience notification-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "notification-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm-management roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "realm-management",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
         "basic",
         "tenant",
         "impact:compute",
-        "impact:read"
+        "impact:read",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": [
+        "recall:read"
+      ]
+    },
+    {
+      "clientId": "notification-service",
+      "name": "notification-service",
+      "publicClient": false,
+      "secret": "${NOTIFICATION_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "realm-management roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "realm-management",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "kc-admin-api"
       ],
       "optionalClientScopes": []
     },
@@ -584,6 +663,17 @@
       "username": "service-account-recall-service",
       "enabled": true,
       "serviceAccountClientId": "recall-service",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "username": "service-account-notification-service",
+      "enabled": true,
+      "serviceAccountClientId": "notification-service",
       "clientRoles": {
         "realm-management": [
           "view-users",

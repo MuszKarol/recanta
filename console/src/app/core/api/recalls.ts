@@ -145,9 +145,9 @@ export interface RecallNotification {
   recipientType: string;
   level: ExposureLevel;
   answerIds: string[];
-  channel: 'EMAIL' | 'EXPORT';
+  channel: 'EMAIL' | 'SLACK' | 'TEAMS' | 'EXPORT';
   address: string | null;
-  status: 'DRAFT' | 'SENT' | 'READ' | 'EXPORTED' | 'FAILED';
+  status: 'DRAFT' | 'QUEUED' | 'SENT' | 'READ' | 'EXPORTED' | 'FAILED';
   sentAt: string | null;
   readAt: string | null;
   remindedAt: string | null;

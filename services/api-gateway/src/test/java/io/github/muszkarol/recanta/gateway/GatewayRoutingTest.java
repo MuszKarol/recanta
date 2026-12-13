@@ -43,6 +43,9 @@ class GatewayRoutingTest {
     static final StubService RECALL = new StubService("recall");
     static final StubService AGENTS = new StubService("agents");
     static final StubService WEBHOOKS = new StubService("webhooks");
+    static final StubService NOTIFICATIONS = new StubService("notifications");
+    static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
+            WEBHOOKS, NOTIFICATIONS);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -54,11 +57,12 @@ class GatewayRoutingTest {
         registry.add("RECALL_URL", RECALL::url);
         registry.add("AGENT_REGISTRY_URL", AGENTS::url);
         registry.add("REVOCATION_FEED_URL", WEBHOOKS::url);
+        registry.add("NOTIFICATION_URL", NOTIFICATIONS::url);
     }
 
     @AfterAll
     static void stopStubs() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS, WEBHOOKS).forEach(StubService::close);
+        STUBS.forEach(StubService::close);
     }
 
     @LocalServerPort
@@ -74,7 +78,7 @@ class GatewayRoutingTest {
 
     @BeforeEach
     void setUp() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS, WEBHOOKS).forEach(StubService::reset);
+        STUBS.forEach(StubService::reset);
         given(jwtDecoder.decode(TOKEN)).willReturn(Jwt.withTokenValue(TOKEN).header("alg", "RS256")
                 .subject("anna").claim("azp", "support-bot").claim("tenant_id", "acme")
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build());
@@ -178,6 +182,16 @@ class GatewayRoutingTest {
         assertThat(authorized("GET", "/api/agents/support-bot/webhook/deliveries").body()).contains("webhooks");
         assertThat(WEBHOOKS.last().path()).isEqualTo("/api/agents/support-bot/webhook/deliveries");
         assertThat(AGENTS.last()).isNull();
+    }
+
+    @Test
+    void routesTemplatesAndDeliveriesToTheNotificationService() throws Exception {
+        assertThat(authorized("POST", "/api/notification-templates/tpl_1/approve").body()).contains("notifications");
+        assertThat(NOTIFICATIONS.last().path()).isEqualTo("/api/notification-templates/tpl_1/approve");
+        assertThat(authorized("GET", "/api/notifications?recallId=rcl_1").statusCode()).isEqualTo(200);
+        assertThat(NOTIFICATIONS.last().path()).isEqualTo("/api/notifications");
+        assertThat(send("GET", "/api/notification-templates", Map.of()).statusCode()).isEqualTo(401);
+        assertThat(RECALL.last()).isNull();
     }
 
     @Test

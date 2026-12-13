@@ -2,13 +2,13 @@ package io.github.muszkarol.recanta.revocations;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
+import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import io.github.muszkarol.recanta.revocations.adapter.http.HttpWebhookTransport;
 import io.github.muszkarol.recanta.revocations.adapter.persistence.JdbcFeedStore;
 import io.github.muszkarol.recanta.revocations.application.DeliveryQueries;
 import io.github.muszkarol.recanta.revocations.application.FeedProjector;
 import io.github.muszkarol.recanta.revocations.application.WebhookDispatcher;
 import io.github.muszkarol.recanta.revocations.application.WebhookSecrets;
-import io.github.muszkarol.recanta.revocations.domain.RetryPolicy;
 import io.github.muszkarol.recanta.revocations.domain.SecretCipher;
 import java.time.Clock;
 import java.util.Base64;

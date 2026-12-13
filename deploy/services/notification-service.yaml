@@ -1,0 +1,26 @@
+# Environment-independent values for notification-service; deploy/environments/<env>/ adds endpoints and sizes.
+# Egress to SMTP and to Slack and Teams over public HTTPS is set per environment, because Helm replaces lists.
+namespace: recanta-recall
+nameOverride: notification-service
+image:
+  repository: ghcr.io/muszkarol/recanta/notification-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/notifications
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/notifications/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/notifications/db, property: password }
+    - name: app
+      data:
+        - { secretKey: NOTIFICATION_CLIENT_SECRET, remoteKey: recanta/notifications/oidc, property: client-secret }
+        - { secretKey: READ_LINK_SECRET, remoteKey: recanta/notifications/read-links, property: secret }
+        - { secretKey: SMTP_USER, remoteKey: recanta/notifications/smtp, property: username }
+        - { secretKey: SMTP_PASSWORD, remoteKey: recanta/notifications/smtp, property: password }
+        # Empty disables Slack.
+        - { secretKey: SLACK_BOT_TOKEN, remoteKey: recanta/notifications/slack, property: bot-token }

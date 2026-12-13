@@ -7,10 +7,14 @@ import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.recall.adapter.out.lineage.LineageImpactClient;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.KeycloakRecipientDirectory;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.NoRecipientDirectory;
+import io.github.muszkarol.recanta.recall.adapter.out.notify.NotificationServiceClient;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.SmtpMailer;
 import io.github.muszkarol.recanta.recall.adapter.out.persistence.JdbcRecallRepository;
+import io.github.muszkarol.recanta.recall.application.DirectNotificationDelivery;
+import io.github.muszkarol.recanta.recall.application.NotificationOutcomes;
 import io.github.muszkarol.recanta.recall.application.NotificationReads;
 import io.github.muszkarol.recanta.recall.application.NotificationTemplates;
+import io.github.muszkarol.recanta.recall.application.QueuedNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.ReadLinks;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;
@@ -18,6 +22,7 @@ import io.github.muszkarol.recanta.recall.application.RecallSteps;
 import io.github.muszkarol.recanta.recall.application.RevocationFeed;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
 import io.github.muszkarol.recanta.recall.application.port.out.Mailer;
+import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallWorkflows;
 import io.github.muszkarol.recanta.recall.application.port.out.RecipientDirectory;
@@ -112,17 +117,39 @@ class RecallConfiguration {
     }
 
     @Bean
+    NotificationDelivery notificationDelivery(RecallProperties props, NotificationTemplates templates,
+            ReadLinks links, Mailer mailer, DomainEventPublisher events, RestClient.Builder builder,
+            OAuth2AuthorizedClientManager manager, Clock clock) {
+        RecallProperties.Notifications notifications = props.notifications();
+        if (notifications.delivery() == RecallProperties.Delivery.DIRECT) {
+            return new DirectNotificationDelivery(templates, links, mailer);
+        }
+        if (notifications.url() == null || notifications.url().isBlank()) {
+            throw new IllegalStateException("recanta.recall.notifications.url (NOTIFICATION_URL) is required");
+        }
+        RestClient http = builder.clone().baseUrl(notifications.url()).requestInterceptor(serviceTokens(manager))
+                .build();
+        return new QueuedNotificationDelivery(events,
+                new NotificationServiceClient(http, notifications::registrationFor), clock);
+    }
+
+    @Bean
+    NotificationOutcomes notificationOutcomes(RecallRepository recalls, AuditClient audit) {
+        return new NotificationOutcomes(recalls, audit);
+    }
+
+    @Bean
     RecallSteps recallSteps(RecallRepository recalls, ImpactClient impact, DomainEventPublisher events,
-            AuditClient audit, RecipientDirectory directory, Mailer mailer, NotificationTemplates templates,
-            ReadLinks links, RecallSettings settings) {
-        return new RecallSteps(recalls, impact, events, audit, directory, mailer, templates, links, settings);
+            AuditClient audit, RecipientDirectory directory, Mailer mailer, NotificationDelivery delivery,
+            RecallSettings settings) {
+        return new RecallSteps(recalls, impact, events, audit, directory, mailer, delivery, settings);
     }
 
     @Bean
     RecallService recallService(RecallRepository recalls, ImpactClient impact, RecallWorkflows workflows,
-            Relations relations, DomainEventPublisher events, AuditClient audit, NotificationTemplates templates,
-            ReadLinks links, Clock clock) {
-        return new RecallService(recalls, impact, workflows, relations, events, audit, templates, links, clock);
+            Relations relations, DomainEventPublisher events, AuditClient audit, NotificationDelivery delivery,
+            Clock clock) {
+        return new RecallService(recalls, impact, workflows, relations, events, audit, delivery, clock);
     }
 
     @Bean

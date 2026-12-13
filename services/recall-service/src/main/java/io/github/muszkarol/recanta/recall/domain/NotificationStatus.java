@@ -1,3 +1,4 @@
 package io.github.muszkarol.recanta.recall.domain;
 
-public enum NotificationStatus { DRAFT, SENT, READ, EXPORTED, FAILED }
+/** QUEUED: handed to notification-service, which reports SENT or FAILED. */
+public enum NotificationStatus { DRAFT, QUEUED, SENT, READ, EXPORTED, FAILED }

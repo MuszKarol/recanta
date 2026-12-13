@@ -12,6 +12,7 @@ import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.RecallStateChanged;
 import io.github.muszkarol.recanta.recall.application.port.in.OpenRecall;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
+import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallWorkflows;
 import io.github.muszkarol.recanta.recall.domain.Approval;
@@ -21,8 +22,8 @@ import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
 import io.github.muszkarol.recanta.recall.domain.Notification;
 import io.github.muszkarol.recanta.recall.domain.NotificationStatus;
 import io.github.muszkarol.recanta.recall.domain.Recall;
-import io.github.muszkarol.recanta.recall.domain.RecallException;
 import io.github.muszkarol.recanta.recall.domain.RecallException.Code;
+import io.github.muszkarol.recanta.recall.domain.RecallException;
 import io.github.muszkarol.recanta.recall.domain.RecallStatus;
 import io.github.muszkarol.recanta.recall.domain.Revocation;
 import java.time.Clock;
@@ -52,21 +53,19 @@ public class RecallService {
     private final Relations relations;
     private final DomainEventPublisher events;
     private final AuditClient audit;
-    private final NotificationTemplates templates;
-    private final ReadLinks links;
+    private final NotificationDelivery delivery;
     private final Clock clock;
 
     public RecallService(RecallRepository recalls, ImpactClient impact, RecallWorkflows workflows,
-            Relations relations, DomainEventPublisher events, AuditClient audit, NotificationTemplates templates,
-            ReadLinks links, Clock clock) {
+            Relations relations, DomainEventPublisher events, AuditClient audit, NotificationDelivery delivery,
+            Clock clock) {
         this.recalls = recalls;
         this.impact = impact;
         this.workflows = workflows;
         this.relations = relations;
         this.events = events;
         this.audit = audit;
-        this.templates = templates;
-        this.links = links;
+        this.delivery = delivery;
         this.clock = clock;
     }
 
@@ -209,7 +208,7 @@ public class RecallService {
         return recalls.notifications(recallId);
     }
 
-    /** The first drafted email rendered as it would be sent, for the steward's review. */
+    /** The first drafted notification rendered as it would be sent, for the steward's review. */
     @Transactional(readOnly = true)
     public NotificationTemplates.Message sample(CallerContext caller, String recallId) {
         requireRead(caller);
@@ -217,7 +216,7 @@ public class RecallService {
         Notification draft = recalls.notifications(recallId).stream()
                 .filter(n -> n.status() == NotificationStatus.DRAFT).findFirst()
                 .orElseThrow(() -> new RecallException(Code.NOT_FOUND, "No drafted notifications"));
-        return templates.render(recall, draft, links.link(draft.notificationId()));
+        return delivery.preview(recall, draft);
     }
 
     private Set<ApprovalRole> roles(CallerContext caller, Recall recall) {

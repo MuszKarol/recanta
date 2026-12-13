@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "NotificationFailed",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "notificationId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "recipientId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "NotificationKind",
+        "symbols": [
+          "INITIAL",
+          "REMINDER"
+        ]
+      }
+    },
+    {
+      "name": "attempts",
+      "type": "int"
+    },
+    {
+      "name": "lastError",
+      "type": "string"
+    },
+    {
+      "name": "failedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

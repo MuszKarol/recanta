@@ -8,16 +8,24 @@ import io.github.muszkarol.recanta.commons.authz.RelationTuple;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
+import io.github.muszkarol.recanta.contracts.events.NotificationRead;
+import io.github.muszkarol.recanta.contracts.events.NotificationRequested;
+import io.github.muszkarol.recanta.contracts.events.NotificationSent;
+import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.contracts.model.Severity;
+import io.github.muszkarol.recanta.recall.application.DirectNotificationDelivery;
+import io.github.muszkarol.recanta.recall.application.NotificationOutcomes;
 import io.github.muszkarol.recanta.recall.application.NotificationReads;
 import io.github.muszkarol.recanta.recall.application.NotificationTemplates;
+import io.github.muszkarol.recanta.recall.application.QueuedNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.ReadLinks;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;
 import io.github.muszkarol.recanta.recall.application.RecallSteps;
 import io.github.muszkarol.recanta.recall.application.RevocationFeed;
 import io.github.muszkarol.recanta.recall.application.port.in.OpenRecall;
+import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
 import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
 import io.github.muszkarol.recanta.recall.domain.Notification;
 import io.github.muszkarol.recanta.recall.domain.NotificationChannel;
@@ -39,6 +47,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,32 +77,110 @@ class RecallWorkflowTest {
     @BeforeEach
     void setUp() {
         env = TestWorkflowEnvironment.newInstance();
-        var settings = new RecallSettings(null, null, DPO_EMAIL, "https://recanta.test");
         links = new ReadLinks("k".repeat(32), "https://recanta.test");
-        var templates = new NotificationTemplates(
-                type -> "Subject: " + type + " recall {{recallId}}\n{{reason}}\nConfirm: {{readLink}}\n");
-        var steps = new RecallSteps(fake, fake, fake, fake, fake, fake, templates, links, settings);
-        Worker worker = env.newWorker(QUEUE);
-        worker.registerWorkflowImplementationTypes(RecallWorkflowImpl.class);
-        worker.registerActivitiesImplementations(
-                new RecallActivitiesImpl(steps, TransactionOperations.withoutTransaction()));
-        env.start();
-
-        Clock clock = new WorkflowEnvironmentClock(env);
-        var workflows = new TemporalRecallWorkflows(env.getWorkflowClient(), QUEUE, settings.reminderAfter());
-        service = new RecallService(fake, fake, workflows, relations, fake, fake, templates, links, clock);
-        feed = new RevocationFeed(fake, workflows, fake, fake, clock, 100);
-        reads = new NotificationReads(fake, links, fake, clock);
-
         relations.write(List.of(RelationTuple.of(RelationTuple.user("stefan"), "steward", RelationTuple.space("spc_1")),
                 RelationTuple.of(RelationTuple.user("oskar"), "owner", RelationTuple.space("spc_1"))));
         fake.target("spc_1", "doc_1", "ver_1", "chk_1", "chk_2");
         fake.exposure("AGENT", "support-bot", ExposureLevel.DELIVERED, "ans_1");
     }
 
+    /** Starts the worker with the given delivery; tests that do not call it get email from this service. */
+    private void start(Function<Clock, NotificationDelivery> deliveryAt) {
+        var settings = new RecallSettings(null, null, DPO_EMAIL, "https://recanta.test");
+        Clock clock = new WorkflowEnvironmentClock(env);
+        NotificationDelivery delivery = deliveryAt.apply(clock);
+        var steps = new RecallSteps(fake, fake, fake, fake, fake, fake, delivery, settings);
+        Worker worker = env.newWorker(QUEUE);
+        worker.registerWorkflowImplementationTypes(RecallWorkflowImpl.class);
+        worker.registerActivitiesImplementations(
+                new RecallActivitiesImpl(steps, TransactionOperations.withoutTransaction()));
+        env.start();
+
+        var workflows = new TemporalRecallWorkflows(env.getWorkflowClient(), QUEUE, settings.reminderAfter());
+        service = new RecallService(fake, fake, workflows, relations, fake, fake, delivery, clock);
+        feed = new RevocationFeed(fake, workflows, fake, fake, clock, 100);
+        reads = new NotificationReads(fake, links, fake, clock);
+    }
+
+    private NotificationDelivery direct() {
+        var templates = new NotificationTemplates(
+                type -> "Subject: " + type + " recall {{recallId}}\n{{reason}}\nConfirm: {{readLink}}\n");
+        return new DirectNotificationDelivery(templates, links, fake);
+    }
+
     @AfterEach
     void tearDown() {
         env.close();
+    }
+
+    @Test
+    void notificationServiceDeliversAndReportsBack() {
+        start(clock -> new QueuedNotificationDelivery(fake,
+                (tenant, type, values) -> new NotificationTemplates.Message(type + " " + values.get("recallId"),
+                        values.get("reason")), clock));
+        fake.exposure("USER", "anna", ExposureLevel.DELIVERED, "ans_1");
+        fake.emails.put("anna", "anna@acme.test");
+        var outcomes = new NotificationOutcomes(fake, fake);
+
+        Recall recall = open(RecallType.ERROR, Severity.LOW);
+        awaitStatus(recall, RecallStatus.ASSESSED);
+        service.approve(stefan, recall.recallId());
+        awaitStatus(recall, RecallStatus.NOTIFYING);
+        assertThat(service.sample(stefan, recall.recallId()).subject()).isEqualTo("ERROR " + recall.recallId());
+
+        service.approveNotifications(stefan, recall.recallId());
+        awaitStatus(recall, RecallStatus.MONITORING);
+        Notification queued = single(fake.notifications(recall.recallId()));
+        assertThat(queued.status()).isEqualTo(NotificationStatus.QUEUED);
+        assertThat(fake.mails).isEmpty();
+        NotificationRequested requested = (NotificationRequested) fake.events.stream()
+                .filter(e -> e.topic().equals(Topics.NOTIFICATION_REQUESTED)).findFirst().orElseThrow().event()
+                .payload();
+        assertThat(requested.kind()).isEqualTo(NotificationKind.INITIAL);
+        assertThat(requested.values()).containsEntry("reason", "Wrong refund period").doesNotContainKey("readLink");
+
+        Instant at = Instant.parse("2026-12-01T12:00:00Z");
+        outcomes.on(new NotificationSent("acme", queued.notificationId(), recall.recallId(), "anna",
+                NotificationKind.INITIAL, io.github.muszkarol.recanta.contracts.model.NotificationChannel.SLACK, at));
+        assertThat(fake.notifications.get(queued.notificationId())).satisfies(n -> {
+            assertThat(n.status()).isEqualTo(NotificationStatus.SENT);
+            assertThat(n.channel()).isEqualTo(NotificationChannel.SLACK);
+            assertThat(n.sentAt()).isEqualTo(at);
+        });
+        outcomes.on(new NotificationRead("acme", queued.notificationId(), recall.recallId(), "anna", at));
+        outcomes.on(new NotificationRead("globex", queued.notificationId(), recall.recallId(), "anna", at));
+        feed.ack(bot, single(fake.revocations(recall.recallId())).revocationId(), 1);
+
+        assertThat(result(recall).status()).isEqualTo(RecallStatus.CLOSED);
+        assertThat(fake.notifications.get(queued.notificationId()).status()).isEqualTo(NotificationStatus.READ);
+        assertThat(fake.events).filteredOn(e -> e.topic().equals(Topics.NOTIFICATION_REQUESTED)).hasSize(1);
+    }
+
+    @Test
+    void unreadNotificationsGetOneReminderThroughTheService() {
+        start(clock -> new QueuedNotificationDelivery(fake,
+                (tenant, type, values) -> new NotificationTemplates.Message("s", "b"), clock));
+        fake.exposure("USER", "anna", ExposureLevel.DELIVERED, "ans_1");
+        fake.emails.put("anna", "anna@acme.test");
+        var outcomes = new NotificationOutcomes(fake, fake);
+
+        Recall recall = open(RecallType.ERROR, Severity.LOW);
+        awaitStatus(recall, RecallStatus.ASSESSED);
+        service.approve(stefan, recall.recallId());
+        awaitStatus(recall, RecallStatus.NOTIFYING);
+        service.approveNotifications(stefan, recall.recallId());
+        awaitStatus(recall, RecallStatus.MONITORING);
+        Notification queued = single(fake.notifications(recall.recallId()));
+        outcomes.on(new NotificationSent("acme", queued.notificationId(), recall.recallId(), "anna",
+                NotificationKind.INITIAL, io.github.muszkarol.recanta.contracts.model.NotificationChannel.EMAIL,
+                Instant.parse("2026-12-01T12:00:00Z")));
+        feed.ack(bot, single(fake.revocations(recall.recallId())).revocationId(), 1);
+
+        assertThat(result(recall).status()).isEqualTo(RecallStatus.CLOSED);
+        assertThat(fake.events).filteredOn(e -> e.topic().equals(Topics.NOTIFICATION_REQUESTED))
+                .extracting(e -> ((NotificationRequested) e.event().payload()).kind())
+                .containsExactly(NotificationKind.INITIAL, NotificationKind.REMINDER);
+        assertThat(fake.notifications.get(queued.notificationId()).remindedAt()).isNotNull();
     }
 
     @Test
@@ -273,6 +360,9 @@ class RecallWorkflowTest {
     }
 
     private Recall open(RecallType type, Severity severity) {
+        if (service == null) {
+            start(clock -> direct());
+        }
         return service.open(olga, new OpenRecall(type, severity, "Wrong refund period",
                 new RecallScope(List.of("ver_1"), List.of(), List.of(), List.of(), null, null), null, null));
     }

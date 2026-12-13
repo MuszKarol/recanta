@@ -10,8 +10,10 @@ import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
 import io.github.muszkarol.recanta.contracts.events.RecallStateChanged;
 import io.github.muszkarol.recanta.contracts.events.RevocationIssued;
 import io.github.muszkarol.recanta.contracts.events.RevocationOverdue;
+import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
 import io.github.muszkarol.recanta.recall.application.port.out.Mailer;
+import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.application.port.out.RecipientDirectory;
 import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
@@ -56,21 +58,18 @@ public class RecallSteps {
     private final AuditClient audit;
     private final RecipientDirectory directory;
     private final Mailer mailer;
-    private final NotificationTemplates templates;
-    private final ReadLinks links;
+    private final NotificationDelivery delivery;
     private final RecallSettings settings;
 
     public RecallSteps(RecallRepository recalls, ImpactClient impact, DomainEventPublisher events, AuditClient audit,
-            RecipientDirectory directory, Mailer mailer, NotificationTemplates templates, ReadLinks links,
-            RecallSettings settings) {
+            RecipientDirectory directory, Mailer mailer, NotificationDelivery delivery, RecallSettings settings) {
         this.recalls = recalls;
         this.impact = impact;
         this.events = events;
         this.audit = audit;
         this.directory = directory;
         this.mailer = mailer;
-        this.templates = templates;
-        this.links = links;
+        this.delivery = delivery;
         this.settings = settings;
     }
 
@@ -203,9 +202,8 @@ public class RecallSteps {
                 continue;
             }
             try {
-                NotificationTemplates.Message m = templates.render(recall, n, links.link(n.notificationId()));
-                mailer.send(n.address(), m.subject(), m.body());
-                recalls.save(n.with(NotificationStatus.SENT, now, null, null));
+                NotificationStatus status = delivery.send(recall, n, NotificationKind.INITIAL);
+                recalls.save(n.with(status, status == NotificationStatus.SENT ? now : null, null, null));
                 sent++;
             } catch (RuntimeException e) {
                 LOG.warn("Notification {} of recall {} failed: {}", n.notificationId(), recallId, e.getMessage());
@@ -268,10 +266,9 @@ public class RecallSteps {
         Recall recall = load(recallId);
         int reminded = 0;
         for (Notification n : recalls.notifications(recallId)) {
-            if (n.status() == NotificationStatus.SENT && n.remindedAt() == null && n.address() != null) {
-                NotificationTemplates.Message m = templates.render(recall, n, links.link(n.notificationId()));
+            if (n.status() == NotificationStatus.SENT && n.remindedAt() == null) {
                 try {
-                    mailer.send(n.address(), "Reminder: " + m.subject(), m.body());
+                    delivery.send(recall, n, NotificationKind.REMINDER);
                     recalls.save(n.with(NotificationStatus.SENT, n.sentAt(), null, now));
                     reminded++;
                 } catch (RuntimeException e) {

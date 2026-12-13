@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.revocations.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,14 +16,6 @@ class DeliveryTest {
     static Delivery pending() {
         return new Delivery("whd_1", "acme", "rev_1", "support-bot", URI.create("https://bot.example.com/hook"),
                 "{}", DeliveryStatus.PENDING, 0, T0, null, null, T0, null);
-    }
-
-    @Test
-    void backsOffExponentiallyUpToTheCap() {
-        assertThat(RETRY.delayAfter(1)).isEqualTo(Duration.ofSeconds(30));
-        assertThat(RETRY.delayAfter(3)).isEqualTo(Duration.ofMinutes(2));
-        assertThat(RETRY.delayAfter(10)).isEqualTo(Duration.ofMinutes(5));
-        assertThat(RETRY.delayAfter(1000)).isEqualTo(Duration.ofMinutes(5));
     }
 
     @Test

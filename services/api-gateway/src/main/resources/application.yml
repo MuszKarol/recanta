@@ -39,11 +39,17 @@ spring:
               uri: ${AGENT_REGISTRY_URL:http://localhost:8092}
               predicates:
                 - Path=/api/agents,/api/agents/**
+            # Read links go to whichever service sent the message: recall-service (direct email) or
+            # notification-service (NOTIFICATION_DELIVERY=service).
             - id: notification-reads
-              uri: ${RECALL_URL:http://localhost:8091}
+              uri: ${NOTIFICATION_READS_URL:${RECALL_URL:http://localhost:8091}}
               predicates:
                 - Path=/api/notifications/*/read
                 - Method=GET
+            - id: notifications
+              uri: ${NOTIFICATION_URL:http://localhost:8095}
+              predicates:
+                - Path=/api/notifications,/api/notification-templates,/api/notification-templates/**
             - id: knowledge
               uri: ${RETRIEVAL_URL:http://localhost:8086}
               predicates:

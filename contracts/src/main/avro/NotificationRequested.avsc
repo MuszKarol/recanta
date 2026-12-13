@@ -1,0 +1,75 @@
+{
+  "type": "record",
+  "name": "NotificationRequested",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "notificationId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "recipientId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "NotificationKind",
+        "symbols": [
+          "INITIAL",
+          "REMINDER"
+        ]
+      }
+    },
+    {
+      "name": "recallType",
+      "type": {
+        "type": "enum",
+        "name": "RecallType",
+        "symbols": [
+          "ERROR",
+          "OUTDATED",
+          "LEAK",
+          "UNAUTHORIZED",
+          "POISONED"
+        ]
+      }
+    },
+    {
+      "name": "severity",
+      "type": {
+        "type": "enum",
+        "name": "Severity",
+        "symbols": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ]
+      }
+    },
+    {
+      "name": "values",
+      "type": {
+        "type": "map",
+        "values": "string"
+      }
+    },
+    {
+      "name": "requestedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}
