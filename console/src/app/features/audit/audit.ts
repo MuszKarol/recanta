@@ -9,7 +9,7 @@ import { ErrorAlert } from '../../shared/error-alert';
   selector: 'rc-audit',
   imports: [DatePipe, FormsModule, ErrorAlert],
   template: `
-    <h1 class="page-title">Audit</h1>
+    <h1 class="page-title">Usage trace</h1>
     <rc-error [message]="error()" />
     <div class="row g-3 mb-3">
       <div class="col-lg-8">

@@ -272,6 +272,7 @@ services:
       RETRIEVAL_URL: http://retrieval-service:8080
       GRANTS_URL: http://grant-service:8080
       ACCESS_DECISION_URL: http://access-decision-service:8080
+      AUDIT_URL: http://audit-service:8080
       TRACE_URL: http://usage-trace-service:8080
       RECALL_URL: http://recall-service:8080
       AGENT_REGISTRY_URL: http://agent-registry-service:8080
@@ -345,6 +346,13 @@ services:
     environment:
       <<: [*env, *s3]
       DB_URL: jdbc:postgresql://postgres:5432/trace
+
+  audit-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/audit-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/audit
 
   lineage-service:
     <<: *service

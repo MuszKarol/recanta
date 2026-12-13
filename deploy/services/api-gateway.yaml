@@ -13,6 +13,7 @@ env:
   RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
   GRANTS_URL: http://grant-service.recanta-control.svc
   ACCESS_DECISION_URL: http://access-decision-service.recanta-control.svc
+  AUDIT_URL: http://audit-service.recanta-trace.svc
   MCP_SERVER_URL: http://mcp-server.recanta-access.svc
   TRACE_URL: http://usage-trace-service.recanta-trace.svc
   RECALL_URL: http://recall-service.recanta-recall.svc

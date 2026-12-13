@@ -3,7 +3,7 @@ package io.github.muszkarol.recanta.commons.audit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Default client; services with Kafka replace it with one that publishes to the audit topic. */
+/** Fallback for services without an outbox: audit events go to the {@code recanta.audit} log. */
 public class LoggingAuditClient implements AuditClient {
 
     private static final Logger AUDIT = LoggerFactory.getLogger("recanta.audit");

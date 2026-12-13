@@ -17,6 +17,7 @@ env:
     api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
     usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service
     model-gateway notification-service compliance-report-service grant-service access-decision-service
+    audit-service
 
 jobs:
   build:

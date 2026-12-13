@@ -244,6 +244,15 @@
       }
     },
     {
+      "name": "audit:read",
+      "description": "Read and verify the audit log",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "impact:compute",
       "description": "Compute recall reach",
       "protocol": "openid-connect",
@@ -423,6 +432,13 @@
       ]
     },
     {
+      "clientScope": "audit:read",
+      "roles": [
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
       "clientScope": "pii:lookup",
       "roles": [
         "dpo"
@@ -506,6 +522,7 @@
         "trace:read",
         "trace:subject",
         "trace:verify",
+        "audit:read",
         "impact:read",
         "pii:lookup",
         "agents:read",

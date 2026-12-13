@@ -41,6 +41,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/grants/grants').then((m) => m.Grants),
       },
       { path: 'audit', loadComponent: () => import('./features/audit/audit').then((m) => m.Audit) },
+      {
+        path: 'actions',
+        loadComponent: () => import('./features/audit/action-log').then((m) => m.ActionLog),
+      },
     ],
   },
   { path: '**', redirectTo: 'recalls' },
