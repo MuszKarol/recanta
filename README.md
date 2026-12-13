@@ -38,3 +38,7 @@ Details in [deploy/compose/README.md](deploy/compose/README.md).
 - `policy/` - OPA Rego policy
 - `deploy/` - Docker Compose, Helm charts, Argo CD
 
+
+## Branches
+
+Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` opens a release PR to `main`.
