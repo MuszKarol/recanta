@@ -36,6 +36,89 @@
         "type": "long",
         "logicalType": "timestamp-millis"
       }
+    },
+    {
+      "name": "grant",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "GrantSnapshot",
+          "fields": [
+            {
+              "name": "purposes",
+              "type": {
+                "type": "array",
+                "items": "string"
+              }
+            },
+            {
+              "name": "maxLevel",
+              "type": "int"
+            },
+            {
+              "name": "anonymization",
+              "type": "string"
+            },
+            {
+              "name": "allowedModels",
+              "type": {
+                "type": "array",
+                "items": "string"
+              }
+            },
+            {
+              "name": "maxChunks",
+              "type": "int"
+            },
+            {
+              "name": "expiresAt",
+              "type": {
+                "type": "long",
+                "logicalType": "timestamp-millis"
+              }
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "requestedBy",
+              "type": "string"
+            },
+            {
+              "name": "approvals",
+              "type": {
+                "type": "array",
+                "items": "string"
+              }
+            },
+            {
+              "name": "statusReason",
+              "type": [
+                "null",
+                "string"
+              ],
+              "default": null
+            },
+            {
+              "name": "createdAt",
+              "type": {
+                "type": "long",
+                "logicalType": "timestamp-millis"
+              }
+            },
+            {
+              "name": "updatedAt",
+              "type": {
+                "type": "long",
+                "logicalType": "timestamp-millis"
+              }
+            }
+          ]
+        }
+      ],
+      "default": null
     }
   ]
 }

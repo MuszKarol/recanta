@@ -67,7 +67,7 @@ public class GrantService {
         Grant approved = grant.approve(caller.subjectId(), now);
         grants.save(approved);
         if (approved.holdsConsumerRelation()) {
-            graph.addConsumer(approved.agentId(), approved.spaceIds(), approved.expiresAt());
+            syncConsumer(approved);
             changed(approved, "APPROVED", "approved by " + String.join(", ", approved.approvals()), now);
         }
         audit(caller, "grant.approved", approved, Map.of("status", approved.status().name()));
@@ -82,7 +82,7 @@ public class GrantService {
         Grant revoked = grant.revoke(reason, now);
         grants.save(revoked);
         if (hadRelation) {
-            graph.removeConsumer(revoked.agentId(), revoked.spaceIds());
+            syncConsumer(revoked);
         }
         changed(revoked, "REVOKED", reason, now);
         audit(caller, "grant.revoked", revoked, Map.of("reason", reason));
@@ -138,6 +138,13 @@ public class GrantService {
                 changed(active, "REINSTATED", "revocation " + e.revocationId() + " acknowledged", now);
                 systemAudit(e.tenantId(), "grant.reinstated", active, Map.of("revocationId", e.revocationId()));
             }
+        }
+    }
+
+    private void syncConsumer(Grant changed) {
+        List<Grant> agentGrants = grants.findByAgent(changed.tenantId(), changed.agentId());
+        for (String spaceId : changed.spaceIds()) {
+            graph.setConsumer(changed.agentId(), spaceId, Grant.consumerExpiry(agentGrants, spaceId).orElse(null));
         }
     }
 

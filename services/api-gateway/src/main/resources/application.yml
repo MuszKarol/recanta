@@ -54,10 +54,14 @@ spring:
               uri: ${COMPLIANCE_URL:http://localhost:8096}
               predicates:
                 - Path=/api/breach-reports,/api/breach-reports/**
+            - id: grants
+              uri: ${GRANTS_URL:${RETRIEVAL_URL:http://localhost:8086}}
+              predicates:
+                - Path=/api/grants,/api/grants/**
             - id: knowledge
               uri: ${RETRIEVAL_URL:http://localhost:8086}
               predicates:
-                - Path=/api/knowledge/**,/api/grants,/api/grants/**
+                - Path=/api/knowledge/**
             - id: uploads
               uri: ${INGESTION_URL:http://localhost:8083}
               predicates:

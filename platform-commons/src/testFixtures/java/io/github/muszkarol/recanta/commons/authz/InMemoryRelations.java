@@ -9,7 +9,10 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.stream.Collectors;
 
-/** Test double implementing the space role hierarchy and grant expiry of the OpenFGA model. */
+/**
+ * Test double implementing the space role hierarchy and grant expiry of the OpenFGA model. Like OpenFGA, it
+ * refuses to overwrite a tuple with a different condition.
+ */
 public class InMemoryRelations implements Relations {
 
     private static final Map<String, List<String>> IMPLIED_BY = Map.of(
@@ -50,6 +53,13 @@ public class InMemoryRelations implements Relations {
 
     @Override
     public void write(Collection<RelationTuple> newTuples) {
+        for (RelationTuple t : newTuples) {
+            boolean conflict = tuples.stream().anyMatch(e -> e.user().equals(t.user())
+                    && e.relation().equals(t.relation()) && e.object().equals(t.object()) && !e.equals(t));
+            if (conflict) {
+                throw new IllegalStateException("Tuple exists with a different condition: " + t);
+            }
+        }
         tuples.addAll(newTuples);
     }
 

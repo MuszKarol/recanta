@@ -2,7 +2,10 @@ package io.github.muszkarol.recanta.retrieval.domain;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -115,6 +118,15 @@ public record Grant(
 
     public boolean covers(String spaceId) {
         return spaceIds.contains(spaceId);
+    }
+
+    /**
+     * OpenFGA keeps one {@code consumer} tuple per agent and space, so its expiry is the latest of the agent's
+     * grants that hold the relation there; empty when none does.
+     */
+    public static Optional<Instant> consumerExpiry(Collection<Grant> agentGrants, String spaceId) {
+        return agentGrants.stream().filter(g -> g.holdsConsumerRelation() && g.covers(spaceId))
+                .map(Grant::expiresAt).max(Comparator.naturalOrder());
     }
 
     private Grant with(GrantStatus nextStatus, List<String> nextApprovals, @Nullable String reason, Instant now) {

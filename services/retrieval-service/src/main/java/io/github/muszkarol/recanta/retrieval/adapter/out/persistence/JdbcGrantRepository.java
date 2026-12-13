@@ -35,6 +35,7 @@ class JdbcGrantRepository implements GrantRepository {
                     :expiresAt, :status, :requestedBy, :approvals, :reason, :createdAt, :updatedAt)
                 ON CONFLICT (grant_id) DO UPDATE SET status = EXCLUDED.status, approvals = EXCLUDED.approvals,
                     status_reason = EXCLUDED.status_reason, updated_at = EXCLUDED.updated_at
+                WHERE agent_grant.updated_at <= EXCLUDED.updated_at
                 """)
                 .param("id", g.id()).param("tenant", g.tenantId()).param("agent", g.agentId())
                 .param("spaces", array(g.spaceIds())).param("purposes", array(g.purposes()))

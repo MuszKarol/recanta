@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -58,5 +59,18 @@ class GrantTest {
                 Anonymization.MASKED, Set.of(), 8, NEXT_YEAR, "s", NOW)).isInstanceOf(GrantException.class);
         assertThatThrownBy(() -> Grant.request("grt_1", "acme", "bot", Set.of("spc_1"), Set.of("p"), 1,
                 Anonymization.MASKED, Set.of(), 8, NOW, "s", NOW)).isInstanceOf(GrantException.class);
+    }
+
+    @Test
+    void consumerRelationLastsAsLongAsTheLongestGrantHoldingIt() {
+        Grant shortGrant = pending(1).approve("steward-2", NOW);
+        Grant longGrant = Grant.request("grt_2", "acme", "support-bot", Set.of("spc_1", "spc_2"),
+                Set.of("customer-support"), 1, Anonymization.MASKED, Set.of(), 8, NEXT_YEAR.plusSeconds(60),
+                "steward-1", NOW).approve("steward-2", NOW);
+
+        assertThat(Grant.consumerExpiry(List.of(shortGrant, longGrant), "spc_1")).contains(NEXT_YEAR.plusSeconds(60));
+        assertThat(Grant.consumerExpiry(List.of(shortGrant, longGrant.revoke("ended", NOW)), "spc_1"))
+                .contains(NEXT_YEAR);
+        assertThat(Grant.consumerExpiry(List.of(shortGrant), "spc_2")).isEmpty();
     }
 }

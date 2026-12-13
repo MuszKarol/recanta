@@ -91,6 +91,12 @@ class RetrievalPersistenceIT {
         assertThat(loaded.approvals()).containsExactly("s2");
         assertThat(loaded.status()).isEqualTo(GrantStatus.PENDING);
 
+        Grant suspended = grant.approve("s2", NOW).approve("s3", NOW).suspend("ack", NOW.plusSeconds(60));
+        grants.save(suspended);
+        grants.save(grant.approve("s2", NOW).approve("s3", NOW));
+        assertThat(grants.findGrant("acme", "grt_1").orElseThrow().status())
+                .as("an older state arriving late does not win").isEqualTo(GrantStatus.SUSPENDED);
+
         var containment = new JdbcContainmentStore(jdbc);
         containment.setFrozen("acme", "spc_1", true, "leak", NOW);
         containment.setFrozen("acme", "spc_1", true, "again", NOW);

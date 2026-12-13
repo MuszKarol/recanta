@@ -45,12 +45,14 @@ class GatewayRoutingTest {
     static final StubService WEBHOOKS = new StubService("webhooks");
     static final StubService NOTIFICATIONS = new StubService("notifications");
     static final StubService COMPLIANCE = new StubService("compliance");
+    static final StubService GRANTS = new StubService("grants");
     static final List<StubService> STUBS = List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS,
-            WEBHOOKS, NOTIFICATIONS, COMPLIANCE);
+            WEBHOOKS, NOTIFICATIONS, COMPLIANCE, GRANTS);
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
         registry.add("RETRIEVAL_URL", RETRIEVAL::url);
+        registry.add("GRANTS_URL", GRANTS::url);
         registry.add("TRACE_URL", TRACE::url);
         registry.add("INGESTION_URL", INGESTION::url);
         registry.add("CATALOG_URL", CATALOG::url);
@@ -122,7 +124,8 @@ class GatewayRoutingTest {
         assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("trace");
         assertThat(authorized("GET", "/api/knowledge/receipts/keys").body()).contains("trace");
         assertThat(authorized("GET", "/api/knowledge/spaces").body()).contains("retrieval");
-        assertThat(authorized("POST", "/api/grants").body()).contains("retrieval");
+        assertThat(authorized("POST", "/api/grants").body()).contains("grants");
+        assertThat(authorized("POST", "/api/grants/grt_1/renew").body()).contains("grants");
         assertThat(authorized("POST", "/api/spaces/spc_1/documents").body()).contains("ingestion");
         assertThat(authorized("POST", "/api/documents/doc_1/versions").body()).contains("ingestion");
         assertThat(authorized("GET", "/api/spaces/spc_1/documents").body()).contains("catalog");
