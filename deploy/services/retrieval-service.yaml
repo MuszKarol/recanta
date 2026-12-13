@@ -5,12 +5,14 @@ image:
   repository: ghcr.io/muszkarol/recanta/retrieval-service
 networkPolicy:
   ingressFromNamespaces: [recanta-edge]
-  egressToNamespaces: [recanta-security, recanta-data]
+  egressToNamespaces: [recanta-security, recanta-data, recanta-control]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/retrieval
   VECTOR_DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/vectors
   MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
   GRANTS_SOURCE: service
+  ACCESS_DECISION: service
+  ACCESS_DECISION_URL: http://access-decision-service.recanta-control.svc
 externalSecrets:
   enabled: true
   secrets:

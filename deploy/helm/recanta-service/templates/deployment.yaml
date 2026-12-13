@@ -50,6 +50,32 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if .Values.opa.enabled }}
+      initContainers:
+        # A native sidecar: started and ready before the service, stopped after it.
+        - name: opa
+          image: "{{ .Values.opa.image.repository }}:{{ default .Chart.AppVersion .Values.opa.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          restartPolicy: Always
+          ports:
+            - name: opa-diag
+              containerPort: 8282
+          startupProbe:
+            httpGet:
+              path: /health?bundles
+              port: opa-diag
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health?bundles
+              port: opa-diag
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.opa.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: "{{ .Values.image.repository }}:{{ default .Chart.AppVersion .Values.image.tag }}"

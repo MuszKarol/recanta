@@ -6,6 +6,7 @@ option java_multiple_files = true;
 option java_package = "io.github.muszkarol.recanta.contracts.grpc.access";
 
 // Hot-path access decisions: OpenFGA relationships intersected with OPA context rules.
+// Served as JSON over REST until gRPC is introduced (ADR 0007): POST /internal/access/decide and /explain.
 service AccessDecision {
   rpc Decide(DecideRequest) returns (DecideResponse);
   rpc Explain(ExplainRequest) returns (ExplainResponse);
@@ -32,21 +33,46 @@ message DecideRequest {
   repeated string requested_space_ids = 3;
 }
 
+// What one space allows, from the grant that allows the most there.
+message SpaceDecision {
+  string space_id = 1;
+  int32 max_level = 2;
+  string grant_id = 3;
+  string anonymization_level = 4;
+  int32 max_chunks = 5;
+}
+
 message DecideResponse {
   bool allowed = 1;
   repeated string allowed_space_ids = 2;
-  int32 max_level = 3; // -1 deny, 0 Public .. 3 Restricted
-  string grant_id = 4;
-  string anonymization_level = 5;
+  int32 max_level = 3; // highest over the allowed spaces; -1 deny, 0 Public .. 3 Restricted
+  string grant_id = 4 [deprecated = true]; // grants differ per space, see spaces
+  string anonymization_level = 5 [deprecated = true]; // see spaces
   string denial_reason = 6;
+  repeated SpaceDecision spaces = 7;
 }
 
 message ExplainRequest {
   Caller caller = 1;
   string document_id = 2;
+  string space_id = 3; // when no document is named
+  Model model = 4;
+}
+
+message GrantDecision {
+  string grant_id = 1;
+  string status = 2;
+  int32 max_level = 3;
+  string reason = 4;
 }
 
 message ExplainResponse {
   repeated string relationship_path = 1;
   string opa_result = 2;
+  bool allowed = 3;
+  string denial_reason = 4;
+  string space_id = 5;
+  int32 max_level = 6;
+  int32 document_classification = 7; // -1 when no document was named or it is unknown
+  repeated GrantDecision grants = 8;
 }

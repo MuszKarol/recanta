@@ -58,6 +58,19 @@ securityContext:
 terminationGracePeriodSeconds: 45
 preStopSleepSeconds: 5
 
+# OPA with the Rego bundle as a sidecar, listening on 127.0.0.1:8181 only (OPA_URL=http://localhost:8181).
+opa:
+  enabled: false
+  image:
+    repository: ghcr.io/muszkarol/recanta/policy
+    tag: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
 podAnnotations: {}
 nodeSelector: {}
 tolerations: []

@@ -16,7 +16,7 @@ env:
   SERVICES: >-
     api-gateway catalog-service ingestion-service privacy-service indexing-service retrieval-service
     usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service
-    model-gateway notification-service compliance-report-service grant-service
+    model-gateway notification-service compliance-report-service grant-service access-decision-service
 
 jobs:
   build:
@@ -78,6 +78,15 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: pytest
 
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rego is formatted and its tests pass
+        run: |
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static fmt --fail /policy
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static test /policy -v
+
   deploy:
     runs-on: ubuntu-latest
     steps:
@@ -116,7 +125,7 @@ jobs:
 
   images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, console, deploy]
+    needs: [build, console, deploy, policy]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -150,12 +159,19 @@ jobs:
           context: console
           push: true
           tags: ${{ env.REGISTRY }}/console:${{ env.TAG }}
+      - name: Push policy image
+        uses: docker/build-push-action@v6
+        with:
+          context: policy
+          file: deploy/policy/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/policy:${{ env.TAG }}
       - name: Scan, sign and promote to main
         env:
           TRIVY_USERNAME: ${{ github.actor }}
           TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for image in $SERVICES console; do
+          for image in $SERVICES console policy; do
             ref="$REGISTRY/$image:$TAG"
             docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.77.0 image --quiet --exit-code 1 \
               --severity CRITICAL,HIGH --ignore-unfixed "$ref"

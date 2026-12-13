@@ -10,6 +10,7 @@ import io.github.muszkarol.recanta.retrieval.adapter.out.messaging.KafkaUsagePub
 import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.JdbcChunkSearch;
 import io.github.muszkarol.recanta.retrieval.adapter.out.persistence.VectorDatabase;
 import io.github.muszkarol.recanta.retrieval.application.AccessResolver;
+import io.github.muszkarol.recanta.retrieval.application.AccessScopes;
 import io.github.muszkarol.recanta.retrieval.application.AllowedSpacesCache;
 import io.github.muszkarol.recanta.retrieval.application.ContainmentService;
 import io.github.muszkarol.recanta.retrieval.application.GrantProjection;
@@ -71,13 +72,14 @@ class RetrievalConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "recanta.retrieval.access", havingValue = "embedded", matchIfMissing = true)
     AccessResolver accessResolver(AccessGraph graph, GrantRepository grants, ContainmentStore containment,
             AllowedSpacesCache cache, Clock clock) {
         return new AccessResolver(graph, grants, containment, cache, clock);
     }
 
     @Bean
-    RetrievalService retrievalService(AccessResolver access, ChunkSearch search, QueryEmbedder embedder,
+    RetrievalService retrievalService(AccessScopes access, ChunkSearch search, QueryEmbedder embedder,
             ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings,
             ObjectProvider<Tracer> tracer, Clock clock) {
         return new RetrievalService(access, search, embedder, containment, usage, settings,
