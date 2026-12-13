@@ -1,0 +1,160 @@
+package io.github.muszkarol.recanta.gateway;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://issuer.test/realms/recanta",
+        "recanta.gateway.issuer=http://issuer.test/realms/recanta",
+        "recanta.gateway.resource-url=http://edge.test/mcp",
+        "management.tracing.sampling.probability=1.0"})
+class GatewayRoutingTest {
+
+    private static final String TOKEN = "agent-token";
+    private static final String TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+    static final StubService RETRIEVAL = new StubService("retrieval");
+    static final StubService TRACE = new StubService("trace");
+    static final StubService INGESTION = new StubService("ingestion");
+    static final StubService CATALOG = new StubService("catalog");
+    static final StubService MCP = new StubService("mcp");
+
+    @DynamicPropertySource
+    static void downstream(DynamicPropertyRegistry registry) {
+        registry.add("RETRIEVAL_URL", RETRIEVAL::url);
+        registry.add("TRACE_URL", TRACE::url);
+        registry.add("INGESTION_URL", INGESTION::url);
+        registry.add("CATALOG_URL", CATALOG::url);
+        registry.add("MCP_SERVER_URL", MCP::url);
+    }
+
+    @AfterAll
+    static void stopStubs() {
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP).forEach(StubService::close);
+    }
+
+    @LocalServerPort
+    int port;
+
+    @MockitoBean
+    JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    RateLimiter limiter;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+
+    @BeforeEach
+    void setUp() {
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP).forEach(StubService::reset);
+        given(jwtDecoder.decode(TOKEN)).willReturn(Jwt.withTokenValue(TOKEN).header("alg", "RS256")
+                .subject("anna").claim("azp", "support-bot").claim("tenant_id", "acme")
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build());
+        given(limiter.tryAcquire(any(), any())).willReturn(RateLimiter.Decision.allow(39));
+    }
+
+    private HttpResponse<String> send(String method, String path, Map<String, String> headers) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method(method, method.equals("GET") ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString("{}"));
+        headers.forEach(request::header);
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> authorized(String method, String path) throws Exception {
+        return send(method, path, Map.of("Authorization", "Bearer " + TOKEN, "Content-Type", "application/json"));
+    }
+
+    @Test
+    void relaysAgentSearchWithTokenAndTraceContext() throws Exception {
+        HttpResponse<String> response = send("POST", "/api/knowledge/search", Map.of(
+                "Authorization", "Bearer " + TOKEN, "Content-Type", "application/json",
+                "traceparent", "00-" + TRACE_ID + "-00f067aa0ba902b7-01",
+                "Recanta-Channel", "MCP", "Recanta-Tool", "search_knowledge"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue(ClientRateLimitFilter.REMAINING_HEADER)).contains("39");
+        StubService.Received received = RETRIEVAL.last();
+        assertThat(received.path()).isEqualTo("/api/knowledge/search");
+        assertThat(received.headers().getFirst("Authorization")).isEqualTo("Bearer " + TOKEN);
+        assertThat(received.headers().getFirst("traceparent")).contains(TRACE_ID);
+        assertThat(received.headers().containsKey("Recanta-Channel")).isFalse();
+        assertThat(received.headers().containsKey("Recanta-Tool")).isFalse();
+        then(limiter).should().tryAcquire(eq("support-bot"), eq(new RateLimitProperties.Limit(20, 40)));
+    }
+
+    @Test
+    void routesEachApiToItsService() throws Exception {
+        assertThat(authorized("POST", "/api/knowledge/answers").body()).contains("trace");
+        assertThat(authorized("GET", "/api/knowledge/receipts/keys").body()).contains("trace");
+        assertThat(authorized("GET", "/api/knowledge/spaces").body()).contains("retrieval");
+        assertThat(authorized("POST", "/api/grants").body()).contains("retrieval");
+        assertThat(authorized("POST", "/api/spaces/spc_1/documents").body()).contains("ingestion");
+        assertThat(authorized("POST", "/api/documents/doc_1/versions").body()).contains("ingestion");
+        assertThat(authorized("GET", "/api/spaces/spc_1/documents").body()).contains("catalog");
+        assertThat(authorized("GET", "/api/documents/doc_1").body()).contains("catalog");
+        assertThat(authorized("POST", "/api/reviews/tsk_1/approve").body()).contains("catalog");
+        assertThat(authorized("POST", "/mcp").body()).contains("mcp");
+    }
+
+    @Test
+    void rejectsRequestsWithoutTokenAndPointsToResourceMetadata() throws Exception {
+        HttpResponse<String> response = send("POST", "/api/knowledge/search", Map.of());
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("WWW-Authenticate")).hasValueSatisfying(value ->
+                assertThat(value).contains("resource_metadata=").contains("/.well-known/oauth-protected-resource"));
+        assertThat(RETRIEVAL.last()).isNull();
+    }
+
+    @Test
+    void publishesResourceMetadataForMcpClients() throws Exception {
+        HttpResponse<String> root = send("GET", "/.well-known/oauth-protected-resource", Map.of());
+        HttpResponse<String> mcp = send("GET", "/.well-known/oauth-protected-resource/mcp", Map.of());
+
+        assertThat(root.statusCode()).isEqualTo(200);
+        assertThat(root.body()).contains("\"resource\":\"http://edge.test/mcp\"")
+                .contains("\"authorization_servers\":[\"http://issuer.test/realms/recanta\"]");
+        assertThat(mcp.statusCode()).isEqualTo(200);
+        assertThat(mcp.body()).contains("\"resource\":\"http://edge.test/mcp\"");
+        assertThat(MCP.last()).isNull();
+    }
+
+    @Test
+    void throttlesClientsOverTheirLimit() throws Exception {
+        given(limiter.tryAcquire(any(), any())).willReturn(new RateLimiter.Decision(false, 0, 3));
+
+        HttpResponse<String> response = authorized("POST", "/api/knowledge/search");
+
+        assertThat(response.statusCode()).isEqualTo(429);
+        assertThat(response.headers().firstValue("Retry-After")).contains("3");
+        assertThat(response.body()).contains("RATE_LIMITED");
+        assertThat(RETRIEVAL.last()).isNull();
+    }
+
+    @Test
+    void healthProbesStayPublic() throws Exception {
+        assertThat(send("GET", "/actuator/health/liveness", Map.of()).statusCode()).isEqualTo(200);
+    }
+}

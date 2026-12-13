@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 200ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          trusted-proxies: ${TRUSTED_PROXIES:10\.\d+\.\d+\.\d+}
+          routes:
+            - id: mcp
+              uri: ${MCP_SERVER_URL:http://localhost:8088}
+              predicates:
+                - Path=/mcp,/mcp/**
+            - id: answer-ledger
+              uri: ${TRACE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**,/api/trace/**
+            - id: revocations
+              uri: ${RECALL_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/knowledge/revocations,/api/knowledge/revocations/**,/api/recalls,/api/recalls/**
+            - id: knowledge
+              uri: ${RETRIEVAL_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/knowledge/**,/api/grants,/api/grants/**
+            - id: uploads
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/spaces/*/documents,/api/documents/*/versions,/api/uploads/**
+                - Method=POST
+            - id: upload-status
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/uploads/**
+            - id: pseudonyms
+              uri: ${PRIVACY_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/pseudonyms/**
+            - id: catalog
+              uri: ${CATALOG_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**,/api/reviews,/api/reviews/**
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [knowledge-api, mcp-server, console]
+    public-paths: [/.well-known/oauth-protected-resource, /.well-known/oauth-protected-resource/mcp, /actuator/health/**]
+  gateway:
+    resource-url: ${MCP_RESOURCE_URL:http://localhost:8080/mcp}
+    issuer: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+    rate-limit:
+      replenish-per-second: ${RATE_LIMIT_PER_SECOND:20}
+      burst: ${RATE_LIMIT_BURST:40}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
