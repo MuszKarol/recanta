@@ -179,7 +179,9 @@ components:
             type: object
             properties:
               requestId: { type: string }
-              reason: { type: string, enum: [TRACE_UNAVAILABLE, DECISION_UNAVAILABLE, EMBEDDING_UNAVAILABLE] }
+              reason:
+                type: string
+                enum: [TRACE_UNAVAILABLE, DECISION_UNAVAILABLE, EMBEDDING_UNAVAILABLE, UPSTREAM_UNAVAILABLE]
   schemas:
     SearchRequest:
       type: object

@@ -119,7 +119,7 @@ Synchronous: REST externally, gRPC internally. Asynchronous: Kafka with topics n
 | review-service | Curation | 2 | Review queue for documents, grants, recalls and remediations; four-eyes principle | Spring Boot + Temporal | PostgreSQL |
 | steward-agent-service | Curation | 3 | Local agent: metadata, second PII pass, semantic version diff, corrected answers | Spring AI 2.0 + vLLM/Ollama | PostgreSQL |
 | mcp-server | AI access | MVP | MCP tools and resources, including report\_answer and the revocation list | Spring AI MCP server | - |
-| knowledge-api | AI access | 2 | Public REST API and SDK | Spring Boot, OpenAPI 3.1 | - |
+| knowledge-api | AI access | 2 | Public REST API and SDK; relays each operation to its owner (ADR 0027) | Spring Boot, OpenAPI 3.1 | - |
 | retrieval-service | AI access | MVP | Hybrid search, filters, redaction, usage events; in the MVP also access checks | Spring AI 2.0, Resilience4j | Qdrant, OpenSearch |
 | model-gateway | AI access | 2 | Embeddings, rerankers, LLMs; routing by classification | Spring AI 2.0; vLLM, TEI | Redis |
 | access-decision-service | Access control | 2 | Hot-path decisions, explanations, kill switch | Spring Boot (gRPC) + OpenFGA + OPA | Redis |

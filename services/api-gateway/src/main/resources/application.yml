@@ -26,7 +26,7 @@ spring:
             - id: answer-ledger
               uri: ${LEDGER_URL:http://localhost:8101}
               predicates:
-                - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**
+                - Path=/api/knowledge/receipts/**
             - id: trace-verify
               uri: ${TRACE_URL:http://localhost:8087}
               predicates:
@@ -38,7 +38,7 @@ spring:
             - id: recall
               uri: ${RECALL_URL:http://localhost:8091}
               predicates:
-                - Path=/api/knowledge/revocations,/api/knowledge/revocations/**,/api/recalls,/api/recalls/**
+                - Path=/api/recalls,/api/recalls/**
             - id: agent-webhooks
               uri: ${REVOCATION_FEED_URL:http://localhost:8093}
               predicates:
@@ -79,7 +79,7 @@ spring:
               predicates:
                 - Path=/api/access/**
             - id: knowledge
-              uri: ${RETRIEVAL_URL:http://localhost:8086}
+              uri: ${KNOWLEDGE_API_URL:http://localhost:8103}
               predicates:
                 - Path=/api/knowledge/**
             - id: uploads

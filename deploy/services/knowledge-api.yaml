@@ -1,0 +1,15 @@
+# Environment-independent values for knowledge-api; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-access
+nameOverride: knowledge-api
+image:
+  repository: ghcr.io/muszkarol/recanta/knowledge-api
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-access, recanta-trace, recanta-recall, recanta-security]
+env:
+  RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
+  RECALL_URL: http://recall-service.recanta-recall.svc
+replicas: 2
+podDisruptionBudget:
+  enabled: true
