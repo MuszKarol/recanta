@@ -40,6 +40,19 @@ export const routes: Routes = [
         path: 'grants',
         loadComponent: () => import('./features/grants/grants').then((m) => m.Grants),
       },
+      {
+        path: 'notification-templates',
+        loadComponent: () =>
+          import('./features/notifications/templates').then((m) => m.NotificationTemplates),
+      },
+      {
+        path: 'breach-reports',
+        loadComponent: () => import('./features/breach/breach-list').then((m) => m.BreachList),
+      },
+      {
+        path: 'breach-reports/:id',
+        loadComponent: () => import('./features/breach/breach-detail').then((m) => m.BreachDetail),
+      },
       { path: 'audit', loadComponent: () => import('./features/audit/audit').then((m) => m.Audit) },
       {
         path: 'actions',

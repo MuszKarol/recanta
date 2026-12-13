@@ -7,11 +7,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { Anonymization, Grant, GrantApi } from '../../core/api/grants';
+import { Anonymization, GRANT_STATUSES, Grant, GrantApi, GrantStatus } from '../../core/api/grants';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { parseIds } from '../recalls/recall-rules';
+import { canRenew, expiresSoon, renewalExpiry } from './grant-rules';
 
 @Component({
   selector: 'rc-grants',
@@ -22,7 +23,12 @@ export class Grants {
   private readonly api = inject(GrantApi);
 
   protected readonly grants = signal<Grant[]>([]);
+  protected readonly statuses = GRANT_STATUSES;
+  /** Pending requests first: this page is also where grants are reviewed. */
+  protected readonly status = signal<GrantStatus | ''>('PENDING');
   protected readonly agent = signal('');
+  protected readonly canRenew = canRenew;
+  protected readonly renewDays: Record<string, number> = {};
   protected readonly requesting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -40,13 +46,22 @@ export class Grants {
     days: [90, [Validators.min(1), Validators.max(365)]],
   });
 
-  protected search(): void {
-    const id = this.agentQuery.trim();
-    if (!id) {
-      return;
-    }
-    this.agent.set(id);
+  constructor() {
     this.load();
+  }
+
+  protected search(): void {
+    this.agent.set(this.agentQuery.trim());
+    this.load();
+  }
+
+  protected show(status: GrantStatus | ''): void {
+    this.status.set(status);
+    this.load();
+  }
+
+  protected expiresSoon(g: Grant): boolean {
+    return expiresSoon(g, new Date());
   }
 
   protected request(): void {
@@ -68,6 +83,7 @@ export class Grants {
           this.requesting.set(false);
           this.agentQuery = g.agentId;
           this.agent.set(g.agentId);
+          this.status.set('PENDING');
           this.load();
         },
         error: (e) => this.error.set(problemMessage(e)),
@@ -76,6 +92,15 @@ export class Grants {
 
   protected approve(g: Grant): void {
     this.act(this.api.approve(g.id));
+  }
+
+  protected reject(g: Grant): void {
+    this.act(this.api.reject(g.id, this.reasons[g.id].trim()));
+  }
+
+  protected renew(g: Grant): void {
+    const days = this.renewDays[g.id] ?? 90;
+    this.act(this.api.renew(g.id, renewalExpiry(g, days, new Date())));
   }
 
   protected reinstate(g: Grant): void {
@@ -105,7 +130,8 @@ export class Grants {
   }
 
   private load(): void {
-    this.api.forAgent(this.agent()).subscribe({
+    const status = this.status();
+    this.api.list({ agentId: this.agent() || undefined, status: status || undefined }).subscribe({
       next: (grants) => {
         this.grants.set(grants);
         this.error.set(null);

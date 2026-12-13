@@ -1,0 +1,359 @@
+<a routerLink="/breach-reports" class="small">&larr; Breach reports</a>
+<rc-error [message]="error()" />
+
+@if (report(); as r) {
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
+    <div>
+      <h1 class="page-title mb-1">Breach report v{{ r.version }}</h1>
+      <div class="small text-secondary">
+        Recall <a class="mono" [routerLink]="['/recalls', r.recallId]">{{ r.recallId }}</a> &middot;
+        aware since {{ r.awarenessAt ? (r.awarenessAt | date: 'yyyy-MM-dd HH:mm') : '-' }}
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <rc-status [value]="r.status" />
+      @if (draft()) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          [disabled]="busy()"
+          (click)="refresh()"
+        >
+          Refresh facts
+        </button>
+      }
+    </div>
+  </div>
+
+  @switch (deadline()) {
+    @case ('overdue') {
+      <div class="alert alert-danger" role="alert">
+        The 72-hour deadline passed {{ -(hoursLeft() ?? 0) }} h ago ({{
+          r.deadline | date: 'yyyy-MM-dd HH:mm'
+        }}). A notification now must state the reasons for the delay.
+      </div>
+    }
+    @case ('urgent') {
+      <div class="alert alert-warning" role="alert">
+        {{ hoursLeft() }} h left to notify the supervisory authority (deadline
+        {{ r.deadline | date: 'yyyy-MM-dd HH:mm' }}).
+      </div>
+    }
+    @case ('open') {
+      <div class="alert alert-info" role="status">
+        {{ hoursLeft() }} h left of 72 (deadline {{ r.deadline | date: 'yyyy-MM-dd HH:mm' }}).
+      </div>
+    }
+  }
+  @if (r.status === 'PENDING') {
+    <div class="alert alert-secondary" role="status">
+      Facts are being gathered from the recall (attempt {{ r.attempts }}
+      @if (r.nextAttemptAt) {
+        , next at {{ r.nextAttemptAt | date: 'HH:mm' }}
+      }
+      ).
+    </div>
+  }
+  @if (r.status === 'NOT_APPLICABLE') {
+    <div class="alert alert-secondary" role="status">
+      {{ r.note ?? 'This recall touched no personal data.' }}
+    </div>
+  }
+  @if (r.decision; as d) {
+    <div class="alert" [class]="d.late ? 'alert-warning' : 'alert-success'" role="status">
+      Decided: <strong>{{ d.decision.replaceAll('_', ' ').toLowerCase() }}</strong> on
+      {{ d.decidedAt | date: 'yyyy-MM-dd HH:mm' }}
+      @if (d.late) {
+        (after the deadline)
+      }
+      <div class="small">{{ d.justification }}</div>
+    </div>
+  }
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      @if (facts(); as f) {
+        <div class="card mb-3">
+          <div class="card-header fw-semibold">Facts</div>
+          <div class="card-body">
+            <div class="small text-secondary mb-2">
+              {{ f.recallType.toLowerCase() }} &middot; {{ f.severity.toLowerCase() }} &middot;
+              {{ f.reason }}
+            </div>
+            <div class="row row-cols-3 g-2 text-center mb-3">
+              <div>
+                <div class="fs-4 fw-semibold">{{ f.dataSubjects | number }}</div>
+                <div class="small text-secondary">data subjects</div>
+              </div>
+              <div>
+                <div class="fs-4 fw-semibold">{{ f.records | number }}</div>
+                <div class="small text-secondary">records</div>
+              </div>
+              <div>
+                <div class="fs-4 fw-semibold">{{ f.external | number }}</div>
+                <div class="small text-secondary">external recipients</div>
+              </div>
+              <div>
+                <div class="fs-5">{{ f.agents | number }}</div>
+                <div class="small text-secondary">agents</div>
+              </div>
+              <div>
+                <div class="fs-5">{{ f.users | number }}</div>
+                <div class="small text-secondary">users</div>
+              </div>
+              <div>
+                <div class="fs-5">{{ f.citedAnswers | number }} / {{ f.answers | number }}</div>
+                <div class="small text-secondary">cited / answers</div>
+              </div>
+            </div>
+            @if (f.truncated) {
+              <div class="small text-warning mb-2">
+                Reach was truncated; numbers are a lower bound.
+              </div>
+            }
+            <div class="small mb-2">
+              Categories:
+              @for (c of f.dataCategories; track c) {
+                <span class="badge text-bg-light border me-1">{{ c }}</span>
+              } @empty {
+                none
+              }
+            </div>
+            @if (f.measures.length) {
+              <div class="small fw-semibold">Measures taken</div>
+              <ul class="small mb-2">
+                @for (m of f.measures; track $index) {
+                  <li>{{ m.at | date: 'yyyy-MM-dd HH:mm' }}: {{ m.description }}</li>
+                }
+              </ul>
+            }
+            <div class="small text-secondary mono text-truncate" [title]="f.impactHash">
+              impact {{ f.impactId }} &middot; {{ f.impactHash }}
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="card mb-3">
+        <div class="card-header fw-semibold">Versions</div>
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Version</th>
+              <th scope="col">Risk</th>
+              <th scope="col">Created</th>
+              <th scope="col">Hash</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of view()?.versions ?? []; track v.version) {
+              <tr>
+                <td>v{{ v.version }}</td>
+                <td>{{ v.risk ? v.risk.toLowerCase() : '-' }}</td>
+                <td class="small">{{ v.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td class="small mono text-truncate" style="max-width: 10rem" [title]="v.hash">
+                  {{ v.hash }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      @if (draft()) {
+        <form class="card card-body mb-3" (ngSubmit)="assess()">
+          <h2 class="h6">Risk assessment</h2>
+          <fieldset class="mb-2">
+            <legend class="form-label fs-6">Risk to people</legend>
+            @for (k of risks; track k) {
+              <div class="form-check form-check-inline">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="risk"
+                  [id]="'risk-' + k"
+                  [value]="k"
+                  [(ngModel)]="risk"
+                />
+                <label class="form-check-label" [for]="'risk-' + k">{{ k.toLowerCase() }}</label>
+              </div>
+            }
+          </fieldset>
+          <label class="form-label" for="b-consequences">Likely consequences</label>
+          <textarea
+            id="b-consequences"
+            name="consequences"
+            rows="3"
+            class="form-control mb-2"
+            [(ngModel)]="consequences"
+          ></textarea>
+          <label class="form-label" for="b-measures">Measures proposed</label>
+          <textarea
+            id="b-measures"
+            name="measuresProposed"
+            rows="3"
+            class="form-control mb-2"
+            [(ngModel)]="measuresProposed"
+          ></textarea>
+          <label class="form-label" for="b-dpo">DPO contact</label>
+          <input id="b-dpo" name="dpoContact" class="form-control mb-2" [(ngModel)]="dpoContact" />
+          @if (late() || delayReason) {
+            <label class="form-label" for="b-delay">Reasons for the delay</label>
+            <textarea
+              id="b-delay"
+              name="delayReason"
+              rows="2"
+              class="form-control mb-2"
+              [(ngModel)]="delayReason"
+            ></textarea>
+          }
+          <div>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="
+                busy() || !consequences.trim() || !measuresProposed.trim() || !dpoContact.trim()
+              "
+            >
+              Save assessment
+            </button>
+            @if (assessment(); as a) {
+              <span class="small text-secondary ms-2">
+                saved {{ a.assessedAt | date: 'yyyy-MM-dd HH:mm' }}
+              </span>
+            }
+          </div>
+        </form>
+
+        <form class="card card-body mb-3" (ngSubmit)="decide()">
+          <h2 class="h6">Decision</h2>
+          @if (!assessment()) {
+            <p class="small text-secondary mb-0">Save the risk assessment first.</p>
+          } @else {
+            <div class="mb-2">
+              @for (d of decisions(); track d) {
+                <div class="form-check form-check-inline">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="decision"
+                    [id]="'decision-' + d"
+                    [value]="d"
+                    [(ngModel)]="decision"
+                  />
+                  <label class="form-check-label" [for]="'decision-' + d">
+                    {{ d === 'NOTIFY' ? 'notify the authority' : 'no notification' }}
+                  </label>
+                </div>
+              }
+            </div>
+            @if (decisions().length === 1) {
+              <p class="small text-secondary">
+                A breach assessed as {{ assessment()?.risk?.toLowerCase() }} must be notified.
+              </p>
+            }
+            <label class="form-label" for="b-justification">Justification</label>
+            <textarea
+              id="b-justification"
+              name="justification"
+              rows="2"
+              class="form-control mb-2"
+              [(ngModel)]="justification"
+            ></textarea>
+            <div>
+              <button
+                type="submit"
+                class="btn btn-danger"
+                [disabled]="busy() || !justification.trim()"
+              >
+                Record decision
+              </button>
+            </div>
+          }
+        </form>
+      } @else if (assessment(); as a) {
+        <div class="card card-body mb-3">
+          <h2 class="h6">Risk assessment</h2>
+          <dl class="small mb-0">
+            <dt>Risk</dt>
+            <dd>{{ a.risk.toLowerCase() }}</dd>
+            <dt>Likely consequences</dt>
+            <dd>{{ a.consequences }}</dd>
+            <dt>Measures proposed</dt>
+            <dd>{{ a.measuresProposed }}</dd>
+            <dt>DPO contact</dt>
+            <dd>{{ a.dpoContact }}</dd>
+            @if (a.delayReason) {
+              <dt>Reasons for the delay</dt>
+              <dd>{{ a.delayReason }}</dd>
+            }
+          </dl>
+        </div>
+      }
+
+      @if (assessment()?.risk === 'HIGH') {
+        <div class="card card-body mb-3">
+          <h2 class="h6">People to inform (Art. 34)</h2>
+          @if (subjects(); as s) {
+            <p class="small mb-1">{{ s.tokens.length }} pseudonymous data subjects</p>
+            <div class="small mono text-break">{{ s.tokens.join(', ') }}</div>
+          } @else {
+            <div>
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="listSubjects()">
+                List data subjects
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      @if (view()?.current) {
+        <div class="card mb-3">
+          <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+            Exports
+            <div class="btn-group btn-group-sm" role="group" aria-label="New export">
+              @for (fmt of formats; track fmt) {
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  [disabled]="busy()"
+                  (click)="export(fmt)"
+                >
+                  {{ fmt }}
+                </button>
+              }
+            </div>
+          </div>
+          <ul class="list-group list-group-flush">
+            @for (e of view()?.exports ?? []; track e.exportId) {
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span class="small">
+                  {{ e.format }} v{{ e.version }} &middot; {{ e.sizeBytes | number }} B &middot;
+                  {{ e.createdAt | date: 'yyyy-MM-dd HH:mm' }}
+                  <div
+                    class="mono text-secondary text-truncate"
+                    style="max-width: 18rem"
+                    [title]="e.sha256"
+                  >
+                    {{ e.sha256 }}
+                  </div>
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="download(e)"
+                >
+                  Download
+                </button>
+              </li>
+            } @empty {
+              <li class="list-group-item small text-secondary">Nothing exported yet</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+}

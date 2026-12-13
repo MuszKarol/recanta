@@ -74,104 +74,172 @@
   </form>
 }
 
-<form class="input-group mb-3" style="max-width: 28rem" (ngSubmit)="search()">
-  <label class="visually-hidden" for="agent">Agent id</label>
-  <input
-    id="agent"
-    name="agent"
-    class="form-control mono"
-    placeholder="Agent id"
-    [(ngModel)]="agentQuery"
-  />
-  <button type="submit" class="btn btn-outline-primary">Show grants</button>
-</form>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div>
+    <label class="visually-hidden" for="grant-status">Status</label>
+    <select
+      id="grant-status"
+      class="form-select"
+      [ngModel]="status()"
+      (ngModelChange)="show($event)"
+    >
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ s.toLowerCase() }}</option>
+      }
+      <option value="">all</option>
+    </select>
+  </div>
+  <form class="input-group" style="max-width: 24rem" (ngSubmit)="search()">
+    <label class="visually-hidden" for="agent">Agent id</label>
+    <input
+      id="agent"
+      name="agent"
+      class="form-control mono"
+      placeholder="Any agent"
+      [(ngModel)]="agentQuery"
+    />
+    <button type="submit" class="btn btn-outline-primary">Filter</button>
+  </form>
+</div>
 
-@if (agent()) {
-  <div class="card">
-    <table class="table mb-0">
-      <thead>
+<div class="card">
+  <table class="table mb-0">
+    <thead>
+      <tr>
+        <th scope="col">Agent</th>
+        <th scope="col">Spaces</th>
+        <th scope="col">Purposes</th>
+        <th scope="col">Level</th>
+        <th scope="col">Expires</th>
+        <th scope="col">Status</th>
+        <th scope="col" style="width: 30%">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (g of grants(); track g.id) {
         <tr>
-          <th scope="col">Spaces</th>
-          <th scope="col">Purposes</th>
-          <th scope="col">Level</th>
-          <th scope="col">Expires</th>
-          <th scope="col">Status</th>
-          <th scope="col" style="width: 32%">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (g of grants(); track g.id) {
-          <tr>
-            <td class="mono small">{{ g.spaceIds.join(', ') }}</td>
-            <td class="small">{{ g.purposes.join(', ') }}</td>
-            <td>{{ g.maxLevel }} &middot; {{ g.anonymization.toLowerCase() }}</td>
-            <td>{{ g.expiresAt | date: 'yyyy-MM-dd' }}</td>
-            <td>
-              <rc-status [value]="g.status" />
-              @if (g.statusReason) {
-                <div class="small text-secondary">{{ g.statusReason }}</div>
+          <td class="mono small">
+            {{ g.agentId }}
+            <div class="text-secondary" [title]="g.requestedBy">
+              requested {{ g.createdAt | date: 'yyyy-MM-dd' }}
+              @if (g.renewalOf) {
+                &middot; renews <span class="mono">{{ g.renewalOf }}</span>
               }
-            </td>
-            <td>
-              <div class="d-flex flex-wrap gap-1">
-                @if (g.status === 'PENDING') {
+            </div>
+          </td>
+          <td class="mono small">{{ g.spaceIds.join(', ') }}</td>
+          <td class="small">{{ g.purposes.join(', ') }}</td>
+          <td>{{ g.maxLevel }} &middot; {{ g.anonymization.toLowerCase() }}</td>
+          <td class="text-nowrap" [class.text-danger]="expiresSoon(g)">
+            {{ g.expiresAt | date: 'yyyy-MM-dd' }}
+            @if (expiresSoon(g)) {
+              <div class="small">expires soon</div>
+            }
+          </td>
+          <td>
+            <rc-status [value]="g.status" />
+            @if (g.statusReason) {
+              <div class="small text-secondary">{{ g.statusReason }}</div>
+            }
+          </td>
+          <td>
+            <div class="d-flex flex-column gap-1">
+              @if (g.status === 'PENDING') {
+                <div class="input-group input-group-sm">
                   <button
                     type="button"
-                    class="btn btn-sm btn-primary"
+                    class="btn btn-primary"
                     [disabled]="busy()"
                     (click)="approve(g)"
                   >
                     Approve
                   </button>
-                }
-                @if (g.status === 'SUSPENDED') {
+                  <label class="visually-hidden" [for]="'r-' + g.id">Reason</label>
+                  <input
+                    [id]="'r-' + g.id"
+                    class="form-control"
+                    placeholder="Reason"
+                    [(ngModel)]="reasons[g.id]"
+                  />
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-primary"
-                    [disabled]="busy()"
-                    (click)="reinstate(g)"
+                    class="btn btn-outline-danger"
+                    [disabled]="busy() || !reasons[g.id]"
+                    (click)="reject(g)"
                   >
-                    Reinstate
+                    Reject
                   </button>
-                }
-                @if (g.status !== 'REVOKED') {
-                  <div class="input-group input-group-sm">
-                    <label class="visually-hidden" [for]="'r-' + g.id">Reason</label>
-                    <input
-                      [id]="'r-' + g.id"
-                      class="form-control"
-                      placeholder="Reason"
-                      [(ngModel)]="reasons[g.id]"
-                    />
-                    @if (g.status === 'ACTIVE') {
-                      <button
-                        type="button"
-                        class="btn btn-outline-warning"
-                        [disabled]="busy() || !reasons[g.id]"
-                        (click)="suspend(g)"
-                      >
-                        Suspend
-                      </button>
-                    }
+                </div>
+              }
+              @if (g.status === 'ACTIVE' || g.status === 'SUSPENDED') {
+                <div class="input-group input-group-sm">
+                  @if (g.status === 'SUSPENDED') {
                     <button
                       type="button"
-                      class="btn btn-outline-danger"
-                      [disabled]="busy() || !reasons[g.id]"
-                      (click)="revoke(g)"
+                      class="btn btn-outline-primary"
+                      [disabled]="busy()"
+                      (click)="reinstate(g)"
                     >
-                      Revoke
+                      Reinstate
                     </button>
-                  </div>
-                }
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="text-center text-secondary py-4">No grants for {{ agent() }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-}
+                  }
+                  <label class="visually-hidden" [for]="'r-' + g.id">Reason</label>
+                  <input
+                    [id]="'r-' + g.id"
+                    class="form-control"
+                    placeholder="Reason"
+                    [(ngModel)]="reasons[g.id]"
+                  />
+                  @if (g.status === 'ACTIVE') {
+                    <button
+                      type="button"
+                      class="btn btn-outline-warning"
+                      [disabled]="busy() || !reasons[g.id]"
+                      (click)="suspend(g)"
+                    >
+                      Suspend
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    [disabled]="busy() || !reasons[g.id]"
+                    (click)="revoke(g)"
+                  >
+                    Revoke
+                  </button>
+                </div>
+              }
+              @if (canRenew(g)) {
+                <div class="input-group input-group-sm" style="max-width: 16rem">
+                  <label class="input-group-text" [for]="'d-' + g.id">Days</label>
+                  <input
+                    [id]="'d-' + g.id"
+                    type="number"
+                    min="1"
+                    max="365"
+                    class="form-control"
+                    [ngModel]="renewDays[g.id] ?? 90"
+                    (ngModelChange)="renewDays[g.id] = $event"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    [disabled]="busy()"
+                    (click)="renew(g)"
+                  >
+                    Renew
+                  </button>
+                </div>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="text-center text-secondary py-4">No grants</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
