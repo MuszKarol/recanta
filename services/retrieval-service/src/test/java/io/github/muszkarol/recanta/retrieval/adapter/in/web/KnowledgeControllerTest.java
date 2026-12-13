@@ -2,6 +2,8 @@ package io.github.muszkarol.recanta.retrieval.adapter.in.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,6 +50,19 @@ class KnowledgeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.requestId").value("req_1"))
                 .andExpect(jsonPath("$.results[0].citation.chunkId").value("chk_1_000"));
+    }
+
+    @Test
+    void prefersTheTokenModelClaimOverTheHeader() throws Exception {
+        given(retrieval.search(any(), any())).willReturn(new SearchResult("req_1", List.of()));
+
+        mvc.perform(post("/api/knowledge/search")
+                        .with(jwt().jwt(j -> j.subject("anna").claim("tenant_id", "acme").claim("model", "bielik-11b")))
+                        .header("Recanta-Model", "gpt-5").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"zwrot\"}"))
+                .andExpect(status().isOk());
+
+        then(retrieval).should().search(any(), argThat(q -> "bielik-11b".equals(q.modelId())));
     }
 
     @Test
