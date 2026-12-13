@@ -1,0 +1,551 @@
+{
+  "realm": "recanta",
+  "enabled": true,
+  "displayName": "Recanta",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "bruteForceProtected": true,
+  "defaultDefaultClientScopes": [
+    "basic",
+    "tenant"
+  ],
+  "defaultOptionalClientScopes": [],
+  "roles": {
+    "realm": [
+      {
+        "name": "steward",
+        "description": "Curates spaces and opens recalls"
+      },
+      {
+        "name": "dpo",
+        "description": "Data protection officer"
+      },
+      {
+        "name": "auditor",
+        "description": "Read-only access to traces and recalls"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "basic",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.session.note": "AUTH_TIME",
+            "claim.name": "auth_time",
+            "jsonType.label": "long"
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenant",
+      "description": "Single demo tenant; real deployments map it per organization",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "claim.name": "tenant_id",
+            "claim.value": "${RECANTA_TENANT:acme}",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "knowledge:search",
+      "description": "Search knowledge as an agent",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "knowledge:report",
+      "description": "Report answers and acknowledge revocations",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "knowledge:read",
+      "description": "Read grants and spaces",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "recall:read",
+      "description": "Read recalls",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "recall:write",
+      "description": "Open and manage recalls",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "recall:approve",
+      "description": "Approve recalls",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "recall:dpo",
+      "description": "DPO decisions on recalls",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "trace:read",
+      "description": "Read usage traces",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "trace:subject",
+      "description": "Trace one data subject",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "trace:verify",
+      "description": "Verify the hash chain",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "impact:compute",
+      "description": "Compute recall reach",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "impact:read",
+      "description": "Read recall reach",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "pii:lookup",
+      "description": "Look up pseudonyms",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "pii:reidentify",
+      "description": "Re-identify pseudonyms",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "clientScopeMappings": {},
+  "scopeMappings": [
+    {
+      "clientScope": "knowledge:read",
+      "roles": [
+        "steward",
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
+      "clientScope": "recall:read",
+      "roles": [
+        "steward",
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
+      "clientScope": "recall:write",
+      "roles": [
+        "steward"
+      ]
+    },
+    {
+      "clientScope": "recall:approve",
+      "roles": [
+        "steward",
+        "dpo"
+      ]
+    },
+    {
+      "clientScope": "recall:dpo",
+      "roles": [
+        "dpo"
+      ]
+    },
+    {
+      "clientScope": "trace:read",
+      "roles": [
+        "steward",
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
+      "clientScope": "trace:subject",
+      "roles": [
+        "dpo"
+      ]
+    },
+    {
+      "clientScope": "trace:verify",
+      "roles": [
+        "dpo",
+        "auditor"
+      ]
+    },
+    {
+      "clientScope": "pii:lookup",
+      "roles": [
+        "dpo"
+      ]
+    },
+    {
+      "clientScope": "pii:reidentify",
+      "roles": [
+        "dpo"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "console",
+      "name": "Recanta console",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${CONSOLE_URL:http://localhost:4200}/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${CONSOLE_URL:http://localhost:4200}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience console",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "console",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "profile",
+        "email",
+        "knowledge:read",
+        "recall:read",
+        "recall:write",
+        "recall:approve",
+        "recall:dpo",
+        "trace:read",
+        "trace:subject",
+        "trace:verify",
+        "impact:read",
+        "pii:lookup"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "recall-service",
+      "name": "recall-service",
+      "publicClient": false,
+      "secret": "${RECALL_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience lineage-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "lineage-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "impact:compute",
+        "impact:read"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "support-bot",
+      "name": "Demo support agent",
+      "publicClient": false,
+      "secret": "${SUPPORT_BOT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience knowledge-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "knowledge-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience mcp-server",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "mcp-server",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "knowledge:search",
+        "knowledge:report"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-recall-service",
+      "enabled": true,
+      "serviceAccountClientId": "recall-service",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "username": "service-account-support-bot",
+      "enabled": true,
+      "serviceAccountClientId": "support-bot"
+    },
+    {
+      "username": "anna",
+      "enabled": true,
+      "email": "anna@recanta.local",
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Steward",
+      "realmRoles": [
+        "steward"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dana",
+      "enabled": true,
+      "email": "dana@recanta.local",
+      "emailVerified": true,
+      "firstName": "Dana",
+      "lastName": "Protection",
+      "realmRoles": [
+        "dpo"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "adam",
+      "enabled": true,
+      "email": "adam@recanta.local",
+      "emailVerified": true,
+      "firstName": "Adam",
+      "lastName": "Auditor",
+      "realmRoles": [
+        "auditor"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

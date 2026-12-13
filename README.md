@@ -20,6 +20,10 @@ Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs
 ./gradlew build -Pintegration    # also Testcontainers tests
 ```
 
+## Run locally
+
+See [deploy/compose](deploy/compose/README.md): infrastructure in the `lite` profile, the whole system with `app`.
+
 ## Layout
 
 | Path | Contents |
@@ -28,5 +32,6 @@ Design: [docs/architecture.md](docs/architecture.md). Decisions: [docs/adr](docs
 | `services/` | One Gradle module per service; `api-gateway` (port 8080) is the single entry point, `recall-service` runs recalls as Temporal workflows |
 | `sdk/java/`, `sdk/python/` | Agent clients: search, answer reporting, revocation polling |
 | `console/` | Angular, Bootstrap and SCSS web console for stewards and the DPO |
+| `deploy/` | Docker Compose stack, Helm charts, Argo CD applications |
 | `build-logic/` | Gradle convention plugins |
 | `docs/` | Architecture and ADRs |
