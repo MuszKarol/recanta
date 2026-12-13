@@ -35,4 +35,14 @@ public class DirectNotificationDelivery implements NotificationDelivery {
                 m.body());
         return NotificationStatus.SENT;
     }
+
+    @Override
+    public void correct(Recall recall, Notification n, String corrections) {
+        if (n.address() == null) {
+            throw new IllegalStateException("No address for " + n.recipientId());
+        }
+        NotificationTemplates.Message m = templates.correction(recall, n, links.link(n.notificationId()),
+                corrections);
+        mailer.send(n.address(), m.subject(), m.body());
+    }
 }

@@ -344,6 +344,9 @@ services:
       STEWARD_CLIENT_SECRET: ${STEWARD_CLIENT_SECRET}
       LINEAGE_URL: http://lineage-service:8080
       RECALL_URL: http://recall-service:8080
+      RETRIEVAL_URL: http://retrieval-service:8080
+      STEWARD_REMEDIATION_ENABLED: ${STEWARD_REMEDIATION_ENABLED:-true}
+      REMEDIATION_CONTENT_KEY: ${REMEDIATION_CONTENT_KEY:?set REMEDIATION_CONTENT_KEY in .env}
 
   privacy-service:
     <<: *service
@@ -440,6 +443,8 @@ services:
       DPO_EMAIL: dana@recanta.local
       NOTIFICATION_DELIVERY: ${NOTIFICATION_DELIVERY:-service}
       NOTIFICATION_URL: http://notification-service:8080
+      LEDGER_URL: http://answer-ledger-service:8080
+      STEWARD_URL: http://steward-agent-service:8080
     depends_on:
       <<: *service-deps
       temporal: { condition: service_healthy }

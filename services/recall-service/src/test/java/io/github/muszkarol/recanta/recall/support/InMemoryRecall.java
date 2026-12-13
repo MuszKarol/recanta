@@ -37,6 +37,7 @@ public class InMemoryRecall implements RecallRepository, ImpactClient, Recipient
     public final Map<String, Recall> recalls = new ConcurrentHashMap<>();
     public final Map<String, Revocation> revocations = new ConcurrentHashMap<>();
     public final Map<String, Notification> notifications = new ConcurrentHashMap<>();
+    public final Map<String, List<String>> corrected = new ConcurrentHashMap<>();
     public final Map<String, String> emails = new ConcurrentHashMap<>();
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public final List<Published> events = new CopyOnWriteArrayList<>();
@@ -120,6 +121,11 @@ public class InMemoryRecall implements RecallRepository, ImpactClient, Recipient
     @Override
     public void save(Notification notification) {
         notifications.put(notification.notificationId(), notification);
+    }
+
+    @Override
+    public boolean markCorrected(Notification n, String runId, List<String> answerIds, Instant at) {
+        return corrected.putIfAbsent(n.notificationId(), List.copyOf(answerIds)) == null;
     }
 
     @Override

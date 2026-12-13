@@ -43,4 +43,13 @@ public class QueuedNotificationDelivery implements NotificationDelivery {
                         now), now));
         return NotificationStatus.QUEUED;
     }
+
+    @Override
+    public void correct(Recall recall, Notification n, String corrections) {
+        Instant now = clock.instant();
+        events.publish(Topics.NOTIFICATION_REQUESTED, EventEnvelope.of("notification.requested", recall.tenantId(),
+                null, new NotificationRequested(recall.tenantId(), n.notificationId(), recall.recallId(),
+                        n.recipientId(), NotificationKind.CORRECTION, recall.type(), recall.severity(),
+                        NotificationTemplates.values(recall, n, corrections), now), now));
+    }
 }

@@ -39,6 +39,12 @@ spring:
             client-secret: ${RECALL_CLIENT_SECRET:}
             authorization-grant-type: client_credentials
             scope: recall:read
+          remediation:
+            provider: keycloak
+            client-id: ${RECALL_CLIENT_ID:recall-service}
+            client-secret: ${RECALL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: answers:remediate,remediation:corrections
           keycloak-admin:
             provider: keycloak
             client-id: ${RECALL_CLIENT_ID:recall-service}
@@ -80,6 +86,13 @@ recanta:
       delivery: ${NOTIFICATION_DELIVERY:direct}
       url: ${NOTIFICATION_URL:}
       client-registration: notifications
+    remediation:
+      # answer-ledger-service, read for steward-agent-service; empty disables remediation inputs
+      ledger-url: ${LEDGER_URL:}
+      # steward-agent-service, source of approved corrections; empty disables correction messages
+      steward-url: ${STEWARD_URL:}
+      client-registration: remediation
+      max-answers: 200
     directory:
       url: ${KEYCLOAK_URL:}
       realm: ${KEYCLOAK_REALM:recanta}

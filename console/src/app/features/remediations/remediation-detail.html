@@ -1,0 +1,98 @@
+@if (run(); as r) {
+  <a [routerLink]="['/recalls', r.recallId]" class="small">&larr; Recall {{ r.recallId }}</a>
+}
+<rc-error [message]="error()" />
+
+@if (run(); as r) {
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
+    <div>
+      <h1 class="page-title mb-1">Answer remediation</h1>
+      <div class="small text-secondary">
+        Replacement <span class="mono">{{ r.replacementVersionId ?? '-' }}</span> &middot;
+        {{ r.changed }} of {{ r.answers }} answers changed
+        @if (r.proposedAt) {
+          &middot; proposed {{ r.proposedAt | date: 'yyyy-MM-dd HH:mm' }}
+        }
+      </div>
+    </div>
+    <rc-status [value]="r.status" />
+  </div>
+
+  @if (r.truncated) {
+    <div class="alert alert-warning" role="alert">
+      Only the first {{ r.answers }} answers were regenerated. The rest of the recall's answers were
+      not checked.
+    </div>
+  }
+  @if (r.lastError) {
+    <div class="alert alert-secondary small" role="status">{{ r.lastError }}</div>
+  }
+  @if (editable()) {
+    <div class="alert alert-info d-flex flex-wrap justify-content-between gap-2" role="status">
+      <span>
+        {{ sending() }} corrections will be sent to the people who received these answers once
+        approved.
+      </span>
+      <a routerLink="/reviews">Approve in the review queue</a>
+    </div>
+  } @else if (r.status === 'APPROVED') {
+    <div class="alert alert-success" role="status">
+      Approved by {{ r.decidedBy }} on {{ r.decidedAt | date: 'yyyy-MM-dd HH:mm' }}.
+    </div>
+  }
+
+  <div class="form-check form-switch mb-3">
+    <input
+      id="show-all"
+      class="form-check-input"
+      type="checkbox"
+      [checked]="showAll()"
+      (change)="showAll.set(!showAll())"
+    />
+    <label class="form-check-label" for="show-all">Show unchanged and skipped answers</label>
+  </div>
+
+  @for (item of items(); track item.answerId) {
+    <div class="card mb-3" [class.opacity-50]="item.excluded">
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="mono small">{{ item.answerId }}</span>
+          <rc-status [value]="item.outcome" />
+          @if (item.excluded) {
+            <span class="badge text-bg-secondary">left out</span>
+          }
+        </div>
+        @if (editable() && item.outcome === 'CHANGED') {
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="busy()"
+            (click)="toggle(item)"
+          >
+            {{ item.excluded ? 'Include' : 'Leave out' }}
+          </button>
+        }
+      </div>
+      <div class="card-body">
+        @if (item.note) {
+          <p class="small text-secondary mb-2">{{ item.note }}</p>
+        }
+        @if (item.question) {
+          <p class="mb-2"><strong>Question:</strong> {{ item.question }}</p>
+        }
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="small text-secondary">Original answer</div>
+            <div class="pre-wrap">{{ item.original ?? '-' }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="small text-secondary">Corrected answer</div>
+            <div class="pre-wrap">{{ item.corrected ?? '-' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @empty {
+    <p class="text-secondary">No answers to show.</p>
+  }
+}

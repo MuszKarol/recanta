@@ -372,6 +372,42 @@
         "include.in.token.scope": "true",
         "display.on.consent.screen": "false"
       }
+    },
+    {
+      "name": "access:simulate",
+      "description": "Simulate access decisions for remediation",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "knowledge:simulate",
+      "description": "Search as another caller for remediation",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "recall:remediate",
+      "description": "Read the cited answers of an approved recall for remediation",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "remediation:corrections",
+      "description": "Read approved corrected answers",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clientScopeMappings": {
@@ -621,6 +657,18 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience steward-agent-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "steward-agent-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -629,7 +677,8 @@
         "impact:compute",
         "impact:read",
         "kc-admin-api",
-        "answers:remediate"
+        "answers:remediate",
+        "remediation:corrections"
       ],
       "optionalClientScopes": [
         "recall:read"
@@ -780,7 +829,8 @@
         "basic",
         "tenant",
         "models:invoke",
-        "access:decide"
+        "access:decide",
+        "access:simulate"
       ],
       "optionalClientScopes": []
     },
@@ -886,6 +936,18 @@
             "id.token.claim": "false",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience retrieval-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "retrieval-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ],
       "defaultClientScopes": [
@@ -895,7 +957,9 @@
         "impact:read",
         "recall:write",
         "recall:read",
-        "models:invoke"
+        "models:invoke",
+        "knowledge:simulate",
+        "recall:remediate"
       ],
       "optionalClientScopes": []
     }

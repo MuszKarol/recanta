@@ -49,7 +49,7 @@ recanta:
   model-gateway:
     url: ${MODEL_GATEWAY_URL:http://localhost:8094}
   security:
-    audiences: [knowledge-api, mcp-server, console]
+    audiences: [knowledge-api, mcp-server, console, retrieval-service]
   openfga:
     api-url: ${OPENFGA_URL:http://localhost:8090}
     store-id: ${OPENFGA_STORE_ID:}

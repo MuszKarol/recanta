@@ -4,12 +4,14 @@ import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.authz.Relations;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
+import io.github.muszkarol.recanta.recall.adapter.out.ledger.LedgerAnswerContents;
 import io.github.muszkarol.recanta.recall.adapter.out.lineage.LineageImpactClient;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.KeycloakRecipientDirectory;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.NoRecipientDirectory;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.NotificationServiceClient;
 import io.github.muszkarol.recanta.recall.adapter.out.notify.SmtpMailer;
 import io.github.muszkarol.recanta.recall.adapter.out.persistence.JdbcRecallRepository;
+import io.github.muszkarol.recanta.recall.adapter.out.steward.StewardCorrections;
 import io.github.muszkarol.recanta.recall.application.DirectNotificationDelivery;
 import io.github.muszkarol.recanta.recall.application.NotificationOutcomes;
 import io.github.muszkarol.recanta.recall.application.NotificationReads;
@@ -20,6 +22,8 @@ import io.github.muszkarol.recanta.recall.application.RecallReviews;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;
 import io.github.muszkarol.recanta.recall.application.RecallSteps;
+import io.github.muszkarol.recanta.recall.application.RemediationCorrections;
+import io.github.muszkarol.recanta.recall.application.RemediationInputs;
 import io.github.muszkarol.recanta.recall.application.RevocationFeed;
 import io.github.muszkarol.recanta.recall.application.port.out.ImpactClient;
 import io.github.muszkarol.recanta.recall.application.port.out.Mailer;
@@ -34,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.EnumMap;
 import java.util.Map;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
@@ -48,6 +53,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.security.oauth2.client.web.client.RequestAttributeClientRegistrationIdResolver;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -167,6 +173,29 @@ class RecallConfiguration {
     @Bean
     NotificationReads notificationReads(RecallRepository recalls, ReadLinks links, AuditClient audit, Clock clock) {
         return new NotificationReads(recalls, links, audit, clock);
+    }
+
+    @Bean
+    @ConditionalOnExpression("'${recanta.recall.remediation.ledger-url:}' != ''")
+    RemediationInputs remediationInputs(RecallRepository recalls, ImpactClient impact, AuditClient audit,
+            RestClient.Builder builder, OAuth2AuthorizedClientManager manager, RecallProperties props, Clock clock) {
+        RecallProperties.Remediation remediation = props.remediation();
+        RestClient http = builder.clone().baseUrl(remediation.ledgerUrl()).requestInterceptor(serviceTokens(manager))
+                .build();
+        return new RemediationInputs(recalls, impact, new LedgerAnswerContents(http, remediation::registrationFor),
+                audit, remediation.maxAnswers(), clock);
+    }
+
+    @Bean
+    @ConditionalOnExpression("'${recanta.recall.remediation.steward-url:}' != ''")
+    RemediationCorrections remediationCorrections(RecallRepository recalls, NotificationDelivery delivery,
+            AuditClient audit, TransactionOperations tx, RestClient.Builder builder,
+            OAuth2AuthorizedClientManager manager, RecallProperties props, Clock clock) {
+        RecallProperties.Remediation remediation = props.remediation();
+        RestClient http = builder.clone().baseUrl(remediation.stewardUrl())
+                .requestInterceptor(serviceTokens(manager)).build();
+        return new RemediationCorrections(recalls, new StewardCorrections(http, remediation::registrationFor),
+                delivery, audit, tx, clock);
     }
 
     private static OAuth2ClientHttpRequestInterceptor serviceTokens(OAuth2AuthorizedClientManager manager) {

@@ -22,11 +22,13 @@ public record RecallProperties(
         Lineage lineage,
         Directory directory,
         @Nullable Notifications notifications,
+        @Nullable Remediation remediation,
         Temporal temporal) {
 
     public RecallProperties {
         revocationPageSize = revocationPageSize <= 0 ? 100 : revocationPageSize;
         notifications = notifications == null ? new Notifications(null, null, null, null) : notifications;
+        remediation = remediation == null ? new Remediation(null, null, null, null, 0) : remediation;
     }
 
     /**
@@ -61,6 +63,33 @@ public record RecallProperties(
 
         public String registrationFor(String tenantId) {
             return tenantRegistrations.getOrDefault(tenantId, clientRegistration);
+        }
+    }
+
+    /**
+     * @param ledgerUrl  answer-ledger-service; without it steward-agent gets no remediation inputs from here
+     * @param stewardUrl steward-agent-service; without it approved corrections are not sent
+     * @param maxAnswers answers handed to one remediation run
+     */
+    public record Remediation(@Nullable String ledgerUrl, @Nullable String stewardUrl,
+            @Nullable String clientRegistration, @Nullable Map<String, String> tenantRegistrations, int maxAnswers) {
+
+        public Remediation {
+            clientRegistration = clientRegistration == null ? "remediation" : clientRegistration;
+            tenantRegistrations = tenantRegistrations == null ? Map.of() : Map.copyOf(tenantRegistrations);
+            maxAnswers = maxAnswers <= 0 ? 200 : maxAnswers;
+        }
+
+        public String registrationFor(String tenantId) {
+            return tenantRegistrations.getOrDefault(tenantId, clientRegistration);
+        }
+
+        public boolean inputsEnabled() {
+            return ledgerUrl != null && !ledgerUrl.isBlank();
+        }
+
+        public boolean correctionsEnabled() {
+            return stewardUrl != null && !stewardUrl.isBlank();
         }
     }
 

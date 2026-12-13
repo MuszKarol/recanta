@@ -263,6 +263,17 @@
     </div>
   }
 
+  @if (remediation(); as m) {
+    <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="fw-semibold">Answer remediation</span>
+      <rc-status [value]="m.status" />
+      <span class="text-secondary">{{ m.changed }} of {{ m.answers }} answers changed</span>
+      @if (m.status !== 'QUEUED') {
+        <a class="ms-auto" [routerLink]="['/remediations', m.runId]">Corrected answers</a>
+      }
+    </div>
+  }
+
   <div class="row g-3">
     <div class="col-xl-6">
       <div class="card">

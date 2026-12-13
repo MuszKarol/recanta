@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.notifications.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class TemplateTextTest {
     @Test
     void rendersValuesAndTheReadLink() {
         Message m = TEXT.render(Map.of("answers", "ans_1", "recallId", "rcl_1", "reason", "Wrong rate $5 \\d"),
-                "https://r.test/read?token=x", false);
+                "https://r.test/read?token=x", NotificationKind.INITIAL);
 
         assertThat(m.subject()).isEqualTo("Correction to answer ans_1");
         assertThat(m.body()).isEqualTo(
@@ -24,7 +25,26 @@ class TemplateTextTest {
 
     @Test
     void marksReminders() {
-        assertThat(TEXT.render(Map.of(), "l", true).subject()).startsWith("Reminder: Correction");
+        assertThat(TEXT.render(Map.of(), "l", NotificationKind.REMINDER).subject())
+                .startsWith("Reminder: Correction");
+    }
+
+    @Test
+    void appendsCorrectedAnswersWhenTheTemplateDoesNotPlaceThem() {
+        Message m = TEXT.render(Map.of("recallId", "rcl_1", "corrections", "ans_1: The rate is 5%."), "l",
+                NotificationKind.CORRECTION);
+
+        assertThat(m.subject()).startsWith("Correction: ");
+        assertThat(m.body()).endsWith("Confirm: l\n\nCorrected answers:\nans_1: The rate is 5%.");
+    }
+
+    @Test
+    void placesCorrectedAnswersWhereTheTemplateSays() {
+        TemplateText text = new TemplateText("Recall {{recallId}}", "{{corrections}}\n{{readLink}}");
+
+        Message m = text.render(Map.of("corrections", "ans_1: fixed"), "l", NotificationKind.CORRECTION);
+
+        assertThat(m.body()).isEqualTo("ans_1: fixed\nl");
     }
 
     @Test

@@ -1,0 +1,37 @@
+{
+  "type": "record",
+  "name": "RemediationApproved",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "runId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "answerIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "approvedBy",
+      "type": "string"
+    },
+    {
+      "name": "approvedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

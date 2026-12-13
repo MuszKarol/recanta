@@ -4,12 +4,16 @@ import io.github.muszkarol.recanta.commons.events.EventCodec;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.RecallStateChanged;
+import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
 import io.github.muszkarol.recanta.contracts.events.VersionPublished;
+import io.github.muszkarol.recanta.contracts.model.ReviewKind;
 import io.github.muszkarol.recanta.steward.proposal.ChangeReviews;
 import io.github.muszkarol.recanta.steward.proposal.Outcome;
 import io.github.muszkarol.recanta.steward.proposal.ProactiveRecall;
+import io.github.muszkarol.recanta.steward.remediation.Remediations;
 import io.github.muszkarol.recanta.steward.text.VersionTexts;
 import java.net.URI;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -22,12 +26,15 @@ class StewardListeners {
     private final VersionTexts texts;
     private final ProactiveRecall proactive;
     private final ChangeReviews reviews;
+    private final ObjectProvider<Remediations> remediations;
 
-    StewardListeners(EventCodec codec, VersionTexts texts, ProactiveRecall proactive, ChangeReviews reviews) {
+    StewardListeners(EventCodec codec, VersionTexts texts, ProactiveRecall proactive, ChangeReviews reviews,
+            ObjectProvider<Remediations> remediations) {
         this.codec = codec;
         this.texts = texts;
         this.proactive = proactive;
         this.reviews = reviews;
+        this.remediations = remediations;
     }
 
     @KafkaListener(topics = Topics.DOCUMENT_PII_PROCESSED, groupId = GROUP)
@@ -46,9 +53,20 @@ class StewardListeners {
     void onRecall(String message) {
         RecallStateChanged e = codec.decode(message, RecallStateChanged.class).payload();
         switch (e.status()) {
-            case "APPROVED" -> reviews.decide(e.tenantId(), e.recallId(), Outcome.ACCEPTED, e.changedAt());
+            case "APPROVED" -> {
+                reviews.decide(e.tenantId(), e.recallId(), Outcome.ACCEPTED, e.changedAt());
+                remediations.ifAvailable(r -> r.start(e.tenantId(), e.recallId(), e.type(), e.changedAt()));
+            }
             case "CANCELLED" -> reviews.decide(e.tenantId(), e.recallId(), Outcome.REJECTED, e.changedAt());
             default -> { }
+        }
+    }
+
+    @KafkaListener(topics = Topics.REVIEW_DECISION_MADE, groupId = GROUP)
+    void onReviewDecision(String message) {
+        ReviewDecisionMade d = codec.decode(message, ReviewDecisionMade.class).payload();
+        if (d.kind() == ReviewKind.REMEDIATION) {
+            remediations.ifAvailable(r -> r.onDecision(d));
         }
     }
 }

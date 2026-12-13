@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { RecallApi } from '../../core/api/recalls';
+import { RemediationApi } from '../../core/api/remediations';
 import { AuthService } from '../../core/auth';
 import { RecallDetail } from './recall-detail';
 import { recall } from '../../../testing/recalls';
@@ -56,6 +57,7 @@ describe('RecallDetail', () => {
       providers: [
         provideRouter([]),
         { provide: RecallApi, useValue: api },
+        { provide: RemediationApi, useValue: { forRecall: () => of([]) } },
         { provide: AuthService, useValue: { userId: signal(userId) } },
       ],
     });

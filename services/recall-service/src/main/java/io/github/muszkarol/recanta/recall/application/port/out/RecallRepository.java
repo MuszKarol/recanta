@@ -4,6 +4,7 @@ import io.github.muszkarol.recanta.recall.domain.Notification;
 import io.github.muszkarol.recanta.recall.domain.Recall;
 import io.github.muszkarol.recanta.recall.domain.RecallStatus;
 import io.github.muszkarol.recanta.recall.domain.Revocation;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -33,4 +34,7 @@ public interface RecallRepository {
     Optional<Notification> findNotification(String notificationId);
 
     List<Notification> notifications(String recallId);
+
+    /** False when the notification already had its correction. */
+    boolean markCorrected(Notification n, String runId, List<String> answerIds, Instant at);
 }

@@ -27,6 +27,7 @@ import {
   RecallNotification,
   Revocation,
 } from '../../core/api/recalls';
+import { RemediationApi, RemediationRun } from '../../core/api/remediations';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
@@ -51,6 +52,7 @@ const PAGE_SIZE = 25;
 })
 export class RecallDetail {
   private readonly api = inject(RecallApi);
+  private readonly remediationApi = inject(RemediationApi);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -74,6 +76,7 @@ export class RecallDetail {
   protected readonly exposures = signal<ExposurePage | null>(null);
   protected readonly revocations = signal<Revocation[]>([]);
   protected readonly notifications = signal<RecallNotification[]>([]);
+  protected readonly remediation = signal<RemediationRun | null>(null);
   protected readonly sample = signal<MessagePreview | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -208,9 +211,13 @@ export class RecallDetail {
           notifications: this.api
             .notifications(id)
             .pipe(catchError(() => of([] as RecallNotification[]))),
-        }).subscribe(({ revocations, notifications }) => {
+          remediations: this.remediationApi
+            .forRecall(id)
+            .pipe(catchError(() => of([] as RemediationRun[]))),
+        }).subscribe(({ revocations, notifications, remediations }) => {
           this.revocations.set(revocations);
           this.notifications.set(notifications);
+          this.remediation.set(remediations.at(-1) ?? null);
         });
       },
       error: (e) => this.error.set(problemMessage(e)),

@@ -89,6 +89,12 @@ channels:
   breachReportDecided:
     address: recanta.compliance.breach_report_decided.v1
     messages: { BreachReportDecided: { payload: { $ref: "../src/main/avro/BreachReportDecided.avsc" } } }
+  remediationProposed:
+    address: recanta.recall.remediation_proposed.v1
+    messages: { RemediationProposed: { payload: { $ref: "../src/main/avro/RemediationProposed.avsc" } } }
+  remediationApproved:
+    address: recanta.recall.remediation_approved.v1
+    messages: { RemediationApproved: { payload: { $ref: "../src/main/avro/RemediationApproved.avsc" } } }
   auditRecorded:
     address: recanta.audit.event.v1
     messages: { AuditRecorded: { payload: { $ref: "../src/main/avro/AuditRecorded.avsc" } } }

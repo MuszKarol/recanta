@@ -7,6 +7,7 @@ export const PLACEHOLDERS = [
   'replacement',
   'openedAt',
   'severity',
+  'corrections',
   READ_LINK,
 ];
 export const MAX_SUBJECT = 200;
@@ -20,6 +21,7 @@ export const SAMPLE_VALUES: Record<string, string> = {
   replacement: 'Refund policy, version 2',
   openedAt: '2026-12-11 09:00 UTC',
   severity: 'MEDIUM',
+  corrections: 'Answer ans_example:\nRefunds are possible within 14 days.',
 };
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z]+)\s*}}/g;

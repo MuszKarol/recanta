@@ -286,6 +286,10 @@ components:
         answerId: { type: string }
         question: { type: string }
         answer: { type: string }
+        subjectId: { type: string, description: Who the agent answered }
+        agentId: { type: string }
+        purpose: { type: string, description: Purpose claim of the reporting token }
+        citedChunkIds: { type: array, items: { type: string } }
         storedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
     Revocation:

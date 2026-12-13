@@ -27,9 +27,16 @@ public class NotificationTemplates {
         this.source = source;
     }
 
+    public static final String CORRECTIONS = "corrections";
+
     /** Values a template may use, apart from the read link, which only the sender knows. */
     public static Map<String, String> values(Recall recall, Notification n) {
+        return values(recall, n, "-");
+    }
+
+    public static Map<String, String> values(Recall recall, Notification n, String corrections) {
         return Map.of(
+                CORRECTIONS, corrections,
                 "recallId", recall.recallId(),
                 "reason", recall.reason(),
                 "answers", String.join(", ", n.answerIds()),
@@ -39,7 +46,19 @@ public class NotificationTemplates {
     }
 
     public Message render(Recall recall, Notification n, String readLink) {
-        Map<String, String> values = new HashMap<>(values(recall, n));
+        return render(recall, n, readLink, values(recall, n));
+    }
+
+    /** A correction: the corrected answers follow the body unless the template places them. */
+    public Message correction(Recall recall, Notification n, String readLink, String corrections) {
+        Message m = render(recall, n, readLink, values(recall, n, corrections));
+        String body = source.apply(recall.type()).contains("{{" + CORRECTIONS + "}}") ? m.body()
+                : m.body() + "\n\nCorrected answers:\n" + corrections;
+        return new Message("Correction: " + m.subject(), body);
+    }
+
+    private Message render(Recall recall, Notification n, String readLink, Map<String, String> templateValues) {
+        Map<String, String> values = new HashMap<>(templateValues);
         values.put("readLink", readLink);
         String text = source.apply(recall.type());
         for (var e : values.entrySet()) {

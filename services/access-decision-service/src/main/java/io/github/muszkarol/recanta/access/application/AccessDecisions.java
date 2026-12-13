@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
 public class AccessDecisions {
 
     public static final String DECIDE_SCOPE = "access:decide";
+    /** For services that decide for someone other than the caller of the moment, as in answer remediation. */
+    public static final String SIMULATE_SCOPE = "access:simulate";
 
     private final RelationGraph graph;
     private final AccessState state;
@@ -89,6 +91,29 @@ public class AccessDecisions {
             return Decision.deny(DenialReason.NO_GRANT);
         }
         return Decision.select(candidates, grants, policy.evaluate(subject.purpose(), model, grants, clock.instant()));
+    }
+
+    /**
+     * The decision the subject would get now, for a service that works on its behalf without its token, such as
+     * answer remediation. Nothing is delivered to the subject, but every simulation is audited with its reason.
+     */
+    public Decision simulate(CallerContext service, Subject subject, ModelUse model,
+            Collection<String> requestedSpaces, String reason) {
+        if (!service.tenantId().equals(subject.tenantId())) {
+            throw new AccessException(AccessException.Code.FORBIDDEN, "Simulation outside the caller's tenant");
+        }
+        Decision decision = decide(subject, model, requestedSpaces);
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("agent", subject.agentId());
+        if (subject.userId() != null) {
+            details.put("user", subject.userId());
+        }
+        details.put("reason", reason);
+        details.put("spaces", String.join(",", decision.spaces().stream().map(s -> s.spaceId()).toList()));
+        audit.record(new AuditEvent(clock.instant(), service.tenantId(), "SYSTEM", service.agentId(),
+                "access.simulated", "agent", subject.agentId(), decision.allowed() ? "ALLOW" : "DENY", null,
+                details));
+        return decision;
     }
 
     /** For a person: stewards and auditors of the space may ask, and the question is audited. */

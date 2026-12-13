@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.notifications.domain;
 
+import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.notifications.domain.NotificationException.Code;
 import java.util.Map;
 import java.util.Set;
@@ -13,8 +14,9 @@ import java.util.regex.Pattern;
 public record TemplateText(String subject, String body) {
 
     public static final String READ_LINK = "readLink";
+    public static final String CORRECTIONS = "corrections";
     public static final Set<String> PLACEHOLDERS = Set.of("recallId", "reason", "answers", "replacement",
-            "openedAt", "severity", READ_LINK);
+            "openedAt", "severity", CORRECTIONS, READ_LINK);
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{\\s*([A-Za-z]+)\\s*}}");
     private static final int MAX_SUBJECT = 200;
@@ -31,16 +33,33 @@ public record TemplateText(String subject, String body) {
         }
         check(subject);
         check(body);
-        if (!PLACEHOLDER.matcher(body).results().anyMatch(m -> m.group(1).equals(READ_LINK))) {
+        if (!uses(body, READ_LINK)) {
             throw invalid("Body must contain {{" + READ_LINK + "}}");
         }
     }
 
-    /** Missing values render as "-", so a template never shows a raw placeholder. */
-    public Message render(Map<String, String> values, String readLink, boolean reminder) {
+    /**
+     * Missing values render as "-", so a template never shows a raw placeholder. A correction whose template does
+     * not place the corrected answers gets them after the body.
+     */
+    public Message render(Map<String, String> values, String readLink, NotificationKind kind) {
         String subjectLine = fill(subject, values, readLink);
-        return new Message(reminder ? "Reminder: " + subjectLine : subjectLine, fill(body, values, readLink),
-                readLink);
+        String text = fill(body, values, readLink);
+        String corrections = values.get(CORRECTIONS);
+        if (kind == NotificationKind.CORRECTION && corrections != null && !corrections.isBlank()
+                && !uses(body, CORRECTIONS)) {
+            text = text + "\n\nCorrected answers:\n" + corrections;
+        }
+        String prefix = switch (kind) {
+            case INITIAL -> "";
+            case REMINDER -> "Reminder: ";
+            case CORRECTION -> "Correction: ";
+        };
+        return new Message(prefix + subjectLine, text, readLink);
+    }
+
+    private static boolean uses(String text, String placeholder) {
+        return PLACEHOLDER.matcher(text).results().anyMatch(m -> m.group(1).equals(placeholder));
     }
 
     private static String fill(String text, Map<String, String> values, String readLink) {

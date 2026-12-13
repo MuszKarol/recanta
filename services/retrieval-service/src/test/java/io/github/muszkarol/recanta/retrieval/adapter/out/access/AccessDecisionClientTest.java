@@ -53,6 +53,22 @@ class AccessDecisionClientTest {
     }
 
     @Test
+    void simulatesWithTheReason() {
+        server.expect(requestTo("http://access/internal/access/simulate")).andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {"caller": {"tenantId": "acme", "subjectId": "anna", "actorId": "support-bot"},
+                         "reason": "remediation rem_1", "requestedSpaceIds": []}"""))
+                .andRespond(withSuccess("""
+                        {"allowed": false, "denialReason": "NO_GRANT", "spaces": []}""", MediaType.APPLICATION_JSON));
+
+        RemoteDecision decision = client.simulate(CALLER, new ModelUse("bielik-11b", ModelHosting.LOCAL),
+                "remediation rem_1");
+
+        assertThat(decision.spaces()).isEmpty();
+        assertThat(decision.denialReason()).isEqualTo("NO_GRANT");
+    }
+
+    @Test
     void readsTheDenialReason() {
         server.expect(requestTo("http://access/internal/access/decide"))
                 .andRespond(withSuccess("""

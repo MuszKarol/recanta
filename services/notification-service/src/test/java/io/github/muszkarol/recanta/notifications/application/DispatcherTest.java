@@ -198,6 +198,23 @@ class DispatcherTest {
     }
 
     @Test
+    void correctionsCarryTheCorrectedAnswersEvenAfterReading() {
+        approvedTemplate();
+        people.put("anna", new Contact("anna@acme.test", null, null));
+        store.markRead("acme", "ntf_1", T0);
+        new RequestIntake(store, clock).on(new NotificationRequested("acme", "ntf_1", "rcl_1", "anna",
+                NotificationKind.CORRECTION, RecallType.ERROR, Severity.MEDIUM,
+                Map.of("recallId", "rcl_1", "corrections", "ans_1: The rate is 5%."), T0));
+
+        dispatcher.dispatchDue();
+
+        assertThat(slack.sent).singleElement().satisfies(m -> {
+            assertThat(m.subject()).isEqualTo("Correction: Recall rcl_1");
+            assertThat(m.body()).contains("Corrected answers:\nans_1: The rate is 5%.");
+        });
+    }
+
+    @Test
     void aRedeliveredRequestIsDispatchedOnce() {
         request("ntf_1", "anna", NotificationKind.INITIAL);
         request("ntf_1", "anna", NotificationKind.INITIAL);

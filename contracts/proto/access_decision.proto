@@ -6,12 +6,12 @@ option java_multiple_files = true;
 option java_package = "io.github.muszkarol.recanta.contracts.grpc.access";
 
 // Hot-path access decisions: OpenFGA relationships intersected with OPA context rules.
-// Served as JSON over REST until gRPC is introduced (ADR 0007): POST /internal/access/decide and /explain.
+// Served as JSON over REST until gRPC is introduced (ADR 0007): POST /internal/access/decide, /simulate and /explain.
 service AccessDecision {
   rpc Decide(DecideRequest) returns (DecideResponse);
   rpc Explain(ExplainRequest) returns (ExplainResponse);
-  // Same as Decide, for remediation runs with the original caller's permissions.
-  rpc Simulate(DecideRequest) returns (DecideResponse);
+  // Same as Decide, for remediation runs with the original caller's permissions. Audited with the reason.
+  rpc Simulate(SimulateRequest) returns (DecideResponse);
 }
 
 message Caller {
@@ -31,6 +31,13 @@ message DecideRequest {
   Caller caller = 1;
   Model model = 2;
   repeated string requested_space_ids = 3;
+}
+
+message SimulateRequest {
+  Caller caller = 1;
+  Model model = 2;
+  repeated string requested_space_ids = 3;
+  string reason = 4; // e.g. the remediation run; kept in the audit event
 }
 
 // What one space allows, from the grant that allows the most there.

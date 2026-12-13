@@ -6,13 +6,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.crypto.LocalContentCipher;
+import io.github.muszkarol.recanta.contracts.model.Delivery;
 import io.github.muszkarol.recanta.ledger.LedgerException;
+import io.github.muszkarol.recanta.ledger.answer.Answer;
+import io.github.muszkarol.recanta.ledger.answer.AnswerStore;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +28,29 @@ class AnswerContentsTest {
     final MemoryContents store = new MemoryContents();
     final List<AuditEvent> audit = new ArrayList<>();
     final MutableClock clock = new MutableClock(NOW);
-    final AnswerContents contents = new AnswerContents(store, new LocalContentCipher(new byte[32], "test"),
+    final AnswerStore answers = new AnswerStore() {
+        @Override
+        public void insert(Answer answer) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<Answer> find(String tenantId, String answerId) {
+            return Optional.of(new Answer(answerId, tenantId, "anna", "support-bot", "a".repeat(64),
+                    List.of("req_1"), List.of("chk_1"), false, List.of(), List.of(), "jws", NOW));
+        }
+
+        @Override
+        public Optional<Answer> findByHash(String tenantId, String agentId, String answerHash) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void addDelivery(String answerId, Delivery delivery) {
+            throw new UnsupportedOperationException();
+        }
+    };
+    final AnswerContents contents = new AnswerContents(store, answers, new LocalContentCipher(new byte[32], "test"),
             audit::add, new AnswerContents.Settings(Set.of("acme"), Duration.ofDays(30), 100, 200), clock);
 
     static CallerContext caller(String... scopes) {
@@ -35,7 +61,8 @@ class AnswerContentsTest {
     @Test
     void storesOnlyCiphertextAndRevealsItWithAPurpose() {
         contents.check("acme", AnswerContents.sha256(ANSWER), new AnswerContent("Ile dni urlopu?", ANSWER));
-        contents.store(contents.seal("acme", "ans_1", new AnswerContent("Ile dni urlopu?", ANSWER), NOW));
+        contents.store(contents.seal("acme", "ans_1", new AnswerContent("Ile dni urlopu?", ANSWER),
+                "customer-support", NOW));
 
         SealedContent sealed = store.rows.get("ans_1");
         assertThat(sealed.answerCiphertext()).doesNotContain("urlopu");
@@ -45,6 +72,10 @@ class AnswerContentsTest {
 
         assertThat(revealed.question()).isEqualTo("Ile dni urlopu?");
         assertThat(revealed.answer()).isEqualTo(ANSWER);
+        assertThat(revealed.subjectId()).isEqualTo("anna");
+        assertThat(revealed.agentId()).isEqualTo("support-bot");
+        assertThat(revealed.purpose()).isEqualTo("customer-support");
+        assertThat(revealed.citedChunkIds()).containsExactly("chk_1");
         assertThat(audit).singleElement().satisfies(e -> {
             assertThat(e.action()).isEqualTo("answer.content.read");
             assertThat(e.decision()).isEqualTo("ALLOW");
@@ -87,7 +118,7 @@ class AnswerContentsTest {
 
     @Test
     void contentExpiresAfterRetention() {
-        contents.store(contents.seal("acme", "ans_1", new AnswerContent(null, ANSWER), NOW));
+        contents.store(contents.seal("acme", "ans_1", new AnswerContent(null, ANSWER), null, NOW));
 
         clock.now = NOW.plus(Duration.ofDays(31));
 

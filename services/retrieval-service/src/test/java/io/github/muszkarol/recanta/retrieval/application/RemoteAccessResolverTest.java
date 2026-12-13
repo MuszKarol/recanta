@@ -7,11 +7,13 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.retrieval.application.AccessScope.SpaceGrant;
 import io.github.muszkarol.recanta.retrieval.application.port.out.AccessDecisionPort.DecisionUnavailableException;
 import io.github.muszkarol.recanta.retrieval.application.port.out.AccessDecisionPort.RemoteDecision;
+import io.github.muszkarol.recanta.retrieval.application.port.out.AccessDecisionPort;
 import io.github.muszkarol.recanta.retrieval.domain.Anonymization;
 import io.github.muszkarol.recanta.retrieval.domain.DenialReason;
 import io.github.muszkarol.recanta.retrieval.domain.ModelHosting;
 import io.github.muszkarol.recanta.retrieval.domain.ModelUse;
 import io.github.muszkarol.recanta.retrieval.domain.RetrievalDenied;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,12 +28,37 @@ class RemoteAccessResolverTest {
     private RemoteDecision answer = new RemoteDecision(Map.of(), null);
     private boolean down;
 
-    private final RemoteAccessResolver resolver = new RemoteAccessResolver((caller, model, requested) -> {
-        if (down) {
-            throw new DecisionUnavailableException("down", null);
+    private String simulatedReason;
+
+    private final RemoteAccessResolver resolver = new RemoteAccessResolver(new AccessDecisionPort() {
+        @Override
+        public RemoteDecision decide(CallerContext caller, ModelUse model, Collection<String> requested) {
+            if (down) {
+                throw new DecisionUnavailableException("down", null);
+            }
+            return answer;
         }
-        return answer;
+
+        @Override
+        public RemoteDecision simulate(CallerContext subject, ModelUse model, String reason) {
+            simulatedReason = reason;
+            return decide(subject, model, List.of());
+        }
     }, store);
+
+    @Test
+    void simulatesThroughTheServiceWithTheSameChecks() {
+        answer = new RemoteDecision(Map.of("spc_hr", GRANT), null);
+
+        AccessScope scope = resolver.simulate(caller(Set.of("knowledge:search")), "knowledge:search", MODEL,
+                "remediation rem_1");
+
+        assertThat(scope.spaces()).containsEntry("spc_hr", GRANT);
+        assertThat(simulatedReason).isEqualTo("remediation rem_1");
+        store.frozen.add("spc_hr");
+        assertThatThrownBy(() -> resolver.simulate(caller(Set.of("knowledge:search")), "knowledge:search", MODEL,
+                "remediation rem_1")).isInstanceOf(RetrievalDenied.class);
+    }
 
     @Test
     void usesTheSpacesTheServiceAllows() {

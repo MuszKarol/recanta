@@ -80,9 +80,9 @@ class RetrievalConfiguration {
 
     @Bean
     RetrievalService retrievalService(AccessScopes access, ChunkSearch search, QueryEmbedder embedder,
-            ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings,
+            ContainmentStore containment, UsagePublisher usage, RetrievalSettings settings, AuditClient audit,
             ObjectProvider<Tracer> tracer, Clock clock) {
-        return new RetrievalService(access, search, embedder, containment, usage, settings,
+        return new RetrievalService(access, search, embedder, containment, usage, settings, audit,
                 () -> TraceIds.current(tracer.getIfAvailable()), clock);
     }
 

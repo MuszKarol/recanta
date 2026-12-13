@@ -81,12 +81,13 @@ class LedgerPersistenceIT {
         new JdbcAnswerStore(jdbc).insert(new Answer("ans_it_2", "acme", "anna", "support-bot", "c".repeat(64),
                 List.of("req_1"), List.of(), false, List.of(), List.of(), "jws", NOW));
         var store = new JdbcContentStore(jdbc);
-        store.insert(new SealedContent("ans_it_2", "acme", null, "local:v1:xyz", NOW, NOW.plus(Duration.ofDays(1))));
-        store.insert(new SealedContent("ans_it_2", "acme", "q", "other", NOW, NOW.plus(Duration.ofDays(2))));
+        store.insert(new SealedContent("ans_it_2", "acme", null, "local:v1:xyz", "support", NOW, NOW.plus(Duration.ofDays(1))));
+        store.insert(new SealedContent("ans_it_2", "acme", "q", "other", null, NOW, NOW.plus(Duration.ofDays(2))));
 
         assertThat(store.find("acme", "ans_it_2", NOW)).get().satisfies(c -> {
             assertThat(c.questionCiphertext()).isNull();
             assertThat(c.answerCiphertext()).isEqualTo("local:v1:xyz");
+            assertThat(c.purpose()).isEqualTo("support");
         });
         assertThat(store.find("other", "ans_it_2", NOW)).isEmpty();
         assertThat(store.find("acme", "ans_it_2", NOW.plus(Duration.ofDays(1)))).isEmpty();

@@ -49,6 +49,12 @@ spring:
             client-secret: ${STEWARD_CLIENT_SECRET:}
             authorization-grant-type: client_credentials
             scope: models:invoke
+          remediation:
+            provider: keycloak
+            client-id: ${STEWARD_CLIENT_ID:steward-agent}
+            client-secret: ${STEWARD_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: recall:remediate,knowledge:simulate
         provider:
           keycloak:
             token-uri: ${OIDC_TOKEN_URI:${OIDC_ISSUER:http://localhost:8081/realms/recanta}/protocol/openid-connect/token}
@@ -77,6 +83,18 @@ recanta:
       url: ${MODEL_GATEWAY_URL:http://localhost:8094}
       client-registration: models
       model: ${STEWARD_MODEL:}
+    remediation:
+      enabled: ${STEWARD_REMEDIATION_ENABLED:false}
+      retrieval-url: ${RETRIEVAL_URL:http://localhost:8086}
+      client-registration: remediation
+      top-k: 5
+      poll-interval: 15s
+      # base64, at least 32 bytes; ignored when OpenBao is configured
+      content-key: ${REMEDIATION_CONTENT_KEY:}
+      openbao:
+        url: ${OPENBAO_URL:}
+        token: ${OPENBAO_TOKEN:}
+        key-prefix: recanta-remediation-
 
 management:
   endpoints:

@@ -12,6 +12,7 @@ import io.github.muszkarol.recanta.retrieval.domain.RetrievalDenied;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,12 +32,21 @@ public class RemoteAccessResolver implements AccessScopes {
     @Override
     public AccessScope resolve(CallerContext caller, String requiredScope, ModelUse model,
             Collection<String> requestedSpaces) {
+        return scope(caller, requiredScope, () -> decisions.decide(caller, model, requestedSpaces));
+    }
+
+    @Override
+    public AccessScope simulate(CallerContext subject, String requiredScope, ModelUse model, String reason) {
+        return scope(subject, requiredScope, () -> decisions.simulate(subject, model, reason));
+    }
+
+    private AccessScope scope(CallerContext caller, String requiredScope, Supplier<RemoteDecision> ask) {
         if (!caller.hasScope(requiredScope)) {
             throw new RetrievalDenied(DenialReason.MISSING_SCOPE, "Token lacks scope " + requiredScope);
         }
         RemoteDecision decision;
         try {
-            decision = decisions.decide(caller, model, requestedSpaces);
+            decision = ask.get();
         } catch (DecisionUnavailableException e) {
             throw new RetrievalDenied(DenialReason.DECISION_UNAVAILABLE, "Access decision unavailable");
         }
