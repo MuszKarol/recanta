@@ -27,10 +27,15 @@ spring:
               uri: ${TRACE_URL:http://localhost:8087}
               predicates:
                 - Path=/api/knowledge/answers,/api/knowledge/answers/**,/api/knowledge/receipts/**,/api/trace/**
-            - id: revocations
+            - id: recall
               uri: ${RECALL_URL:http://localhost:8091}
               predicates:
                 - Path=/api/knowledge/revocations,/api/knowledge/revocations/**,/api/recalls,/api/recalls/**
+            - id: notification-reads
+              uri: ${RECALL_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/notifications/*/read
+                - Method=GET
             - id: knowledge
               uri: ${RETRIEVAL_URL:http://localhost:8086}
               predicates:
@@ -60,7 +65,11 @@ server:
 recanta:
   security:
     audiences: [knowledge-api, mcp-server, console]
-    public-paths: [/.well-known/oauth-protected-resource, /.well-known/oauth-protected-resource/mcp, /actuator/health/**]
+    public-paths:
+      - /.well-known/oauth-protected-resource
+      - /.well-known/oauth-protected-resource/mcp
+      - /api/notifications/*/read
+      - /actuator/health/**
   gateway:
     resource-url: ${MCP_RESOURCE_URL:http://localhost:8080/mcp}
     issuer: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}

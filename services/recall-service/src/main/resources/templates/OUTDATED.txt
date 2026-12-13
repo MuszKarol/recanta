@@ -1,0 +1,9 @@
+Subject: Update: an answer you received is based on an outdated document ({{recallId}})
+An answer you received from an AI assistant relied on a document version that has since been replaced.
+
+What changed: {{reason}}
+Answers concerned: {{answers}}
+Current document version: {{replacement}}
+
+Confirm that you have read this message:
+{{readLink}}

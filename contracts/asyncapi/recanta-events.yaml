@@ -56,3 +56,6 @@ channels:
   revocationAcked:
     address: recanta.recall.revocation_acked.v1
     messages: { RevocationAcked: { payload: { $ref: "../src/main/avro/RevocationAcked.avsc" } } }
+  revocationOverdue:
+    address: recanta.recall.revocation_overdue.v1
+    messages: { RevocationOverdue: { payload: { $ref: "../src/main/avro/RevocationOverdue.avsc" } } }

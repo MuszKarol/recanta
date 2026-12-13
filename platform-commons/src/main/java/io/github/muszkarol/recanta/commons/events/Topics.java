@@ -24,6 +24,7 @@ public final class Topics {
     public static final String RECALL_CLOSED = "recanta.recall.recall_closed.v1";
     public static final String REVOCATION_ISSUED = "recanta.recall.revocation_issued.v1";
     public static final String REVOCATION_ACKED = "recanta.recall.revocation_acked.v1";
+    public static final String REVOCATION_OVERDUE = "recanta.recall.revocation_overdue.v1";
     public static final String AUDIT = "recanta.audit.event.v1";
 
     private Topics() {}
