@@ -21,6 +21,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -29,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Transactional
 public class BreachReports {
+
+    private static final Logger log = LoggerFactory.getLogger(BreachReports.class);
 
     public static final String READ_SCOPE = "recall:read";
     public static final String DPO_SCOPE = "recall:dpo";
@@ -189,9 +193,15 @@ public class BreachReports {
         load(caller, reportId);
         ExportRecord export = exports.export(caller.tenantId(), reportId, exportId)
                 .orElseThrow(() -> new ComplianceException(Code.NOT_FOUND, "Export " + exportId + " not found"));
-        byte[] content = archive.get(export.uri());
+        byte[] content = archive.get(export.uri()).orElseThrow(() -> {
+            log.warn("Archived file of export {} is missing: {}", exportId, export.uri());
+            return new ComplianceException(Code.GONE,
+                    "The archived file of export " + exportId + " is missing; create a new export");
+        });
         if (!VersionHasher.sha256(content).equals(export.sha256())) {
-            throw new IllegalStateException("Archived export " + exportId + " does not match its SHA-256");
+            log.error("Archived file of export {} does not match its SHA-256", exportId);
+            throw new ComplianceException(Code.INTEGRITY,
+                    "The archived file of export " + exportId + " does not match its SHA-256");
         }
         return new Download(export, content);
     }

@@ -354,6 +354,24 @@
           }
         }
       ]
+    },
+    {
+      "name": "answers:content",
+      "description": "Read stored answer content",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "answers:remediate",
+      "description": "Read stored answer content for remediation",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ],
   "clientScopeMappings": {
@@ -451,6 +469,12 @@
       ]
     },
     {
+      "clientScope": "answers:content",
+      "roles": [
+        "dpo"
+      ]
+    },
+    {
       "clientScope": "agents:read",
       "roles": [
         "steward",
@@ -532,7 +556,8 @@
         "impact:read",
         "pii:lookup",
         "agents:read",
-        "agents:write"
+        "agents:write",
+        "answers:content"
       ],
       "optionalClientScopes": []
     },
@@ -553,6 +578,18 @@
           "consentRequired": false,
           "config": {
             "included.custom.audience": "lineage-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience answer-ledger-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "answer-ledger-service",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
@@ -591,7 +628,8 @@
         "tenant",
         "impact:compute",
         "impact:read",
-        "kc-admin-api"
+        "kc-admin-api",
+        "answers:remediate"
       ],
       "optionalClientScopes": [
         "recall:read"

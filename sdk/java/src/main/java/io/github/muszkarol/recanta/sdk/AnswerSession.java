@@ -59,6 +59,27 @@ public final class AnswerSession {
      */
     public synchronized AnswerReceipt report(String answer, Collection<String> citedChunkIds,
             List<Recipient> recipients, List<Delivery> deliveries) {
+        checkCitations(citedChunkIds);
+        return client.reportAnswer(new AnswerReport(requestIds, sha256(answer), List.copyOf(citedChunkIds),
+                recipients, deliveries));
+    }
+
+    /**
+     * Reports the answer together with the question and answer text, for tenants that store content so a
+     * recall can correct the answer later. The server refuses content when the tenant does not store it.
+     */
+    public synchronized AnswerReceipt reportWithContent(String question, String answer,
+            Collection<String> citedChunkIds, List<Recipient> recipients, List<Delivery> deliveries) {
+        checkCitations(citedChunkIds);
+        return client.reportAnswer(new AnswerReport(requestIds, sha256(answer), List.copyOf(citedChunkIds),
+                recipients, deliveries, question, answer));
+    }
+
+    public AnswerReceipt report(String answer, Collection<String> citedChunkIds, Recipient recipient) {
+        return report(answer, citedChunkIds, List.of(recipient), List.of());
+    }
+
+    private void checkCitations(Collection<String> citedChunkIds) {
         if (requestIds.isEmpty()) {
             throw new IllegalStateException("Nothing was retrieved in this session");
         }
@@ -66,12 +87,6 @@ public final class AnswerSession {
         if (!unknown.isEmpty()) {
             throw new IllegalArgumentException("Cited chunks were not retrieved in this session: " + unknown);
         }
-        return client.reportAnswer(new AnswerReport(requestIds, sha256(answer), List.copyOf(citedChunkIds),
-                recipients, deliveries));
-    }
-
-    public AnswerReceipt report(String answer, Collection<String> citedChunkIds, Recipient recipient) {
-        return report(answer, citedChunkIds, List.of(recipient), List.of());
     }
 
     static String sha256(String text) {

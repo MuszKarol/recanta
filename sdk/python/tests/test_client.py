@@ -132,6 +132,31 @@ def test_session_reports_hash_requests_and_citations(server, client):
     ]
 
 
+def test_session_sends_content_only_when_asked(server, client):
+    server.on("POST", "/api/knowledge/search", body=SEARCH).on(
+        "POST",
+        "/api/knowledge/answers",
+        201,
+        {"answerId": "ans_2", "receipt": "eyJ.x.y", "citationOutsideRetrieval": False, "contentStored": True},
+    )
+    session = client.session()
+    session.search("refund period")
+
+    receipt = session.report(
+        "Within 30 days.",
+        ["chk_1"],
+        Recipient.user("anna"),
+        question="How long can I return goods?",
+        store_content=True,
+    )
+
+    assert receipt.content_stored
+    body = server.bodies("POST", "/api/knowledge/answers")[0]
+    assert body["question"] == "How long can I return goods?"
+    assert body["answer"] == "Within 30 days."
+    assert body["answerHash"] == sha256("Within 30 days.")
+
+
 def test_session_refuses_citations_it_did_not_retrieve(server, client):
     server.on("POST", "/api/knowledge/search", body=SEARCH)
     session = client.session()

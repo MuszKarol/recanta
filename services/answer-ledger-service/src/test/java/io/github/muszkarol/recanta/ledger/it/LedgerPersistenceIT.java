@@ -10,6 +10,8 @@ import io.github.muszkarol.recanta.contracts.model.Recipient;
 import io.github.muszkarol.recanta.contracts.model.RecipientType;
 import io.github.muszkarol.recanta.ledger.answer.Answer;
 import io.github.muszkarol.recanta.ledger.answer.JdbcAnswerStore;
+import io.github.muszkarol.recanta.ledger.content.JdbcContentStore;
+import io.github.muszkarol.recanta.ledger.content.SealedContent;
 import io.github.muszkarol.recanta.ledger.retrieval.JdbcRetrievalStore;
 import io.github.muszkarol.recanta.ledger.retrieval.Retrieval;
 import io.github.muszkarol.recanta.ledger.retrieval.RetrievalProjection;
@@ -72,5 +74,22 @@ class LedgerPersistenceIT {
                 .containsExactlyInAnyOrder("chk_1", "chk_2", null);
         assertThat(store.byRequests("other", List.of("req_it_1"))).isEmpty();
         assertThat(store.purgeBefore(NOW.plus(Duration.ofMinutes(1)))).isEqualTo(3);
+    }
+
+    @Test
+    void keepsContentOfAnAnswerUntilItExpires() {
+        new JdbcAnswerStore(jdbc).insert(new Answer("ans_it_2", "acme", "anna", "support-bot", "c".repeat(64),
+                List.of("req_1"), List.of(), false, List.of(), List.of(), "jws", NOW));
+        var store = new JdbcContentStore(jdbc);
+        store.insert(new SealedContent("ans_it_2", "acme", null, "local:v1:xyz", NOW, NOW.plus(Duration.ofDays(1))));
+        store.insert(new SealedContent("ans_it_2", "acme", "q", "other", NOW, NOW.plus(Duration.ofDays(2))));
+
+        assertThat(store.find("acme", "ans_it_2", NOW)).get().satisfies(c -> {
+            assertThat(c.questionCiphertext()).isNull();
+            assertThat(c.answerCiphertext()).isEqualTo("local:v1:xyz");
+        });
+        assertThat(store.find("other", "ans_it_2", NOW)).isEmpty();
+        assertThat(store.find("acme", "ans_it_2", NOW.plus(Duration.ofDays(1)))).isEmpty();
+        assertThat(store.purgeExpired(NOW.plus(Duration.ofDays(1)))).isEqualTo(1);
     }
 }

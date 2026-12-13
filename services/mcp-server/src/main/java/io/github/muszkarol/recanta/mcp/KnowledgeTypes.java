@@ -27,9 +27,11 @@ public final class KnowledgeTypes {
     public record Delivery(String channel, String target, String recipientId) {}
 
     public record AnswerReport(List<String> requestIds, String answerHash, List<String> citedChunkIds,
-            @Nullable List<Recipient> recipients, @Nullable List<Delivery> deliveries) {}
+            @Nullable List<Recipient> recipients, @Nullable List<Delivery> deliveries, @Nullable String question,
+            @Nullable String answer) {}
 
-    public record AnswerReceipt(String answerId, String receipt, boolean citationOutsideRetrieval) {}
+    public record AnswerReceipt(String answerId, String receipt, boolean citationOutsideRetrieval,
+            @Nullable Boolean contentStored) {}
 
     public record Revocation(String revocationId, String recallId, String type, String severity, String documentId,
             List<String> versionIds, List<String> chunkIds, @Nullable String replacementVersionId, String issuedAt,

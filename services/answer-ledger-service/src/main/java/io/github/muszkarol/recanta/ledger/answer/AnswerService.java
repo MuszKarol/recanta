@@ -10,6 +10,8 @@ import io.github.muszkarol.recanta.contracts.model.Caller;
 import io.github.muszkarol.recanta.contracts.model.Delivery;
 import io.github.muszkarol.recanta.ledger.LedgerException.Code;
 import io.github.muszkarol.recanta.ledger.LedgerException;
+import io.github.muszkarol.recanta.ledger.content.AnswerContents;
+import io.github.muszkarol.recanta.ledger.content.SealedContent;
 import io.github.muszkarol.recanta.ledger.receipt.ReceiptClaims;
 import io.github.muszkarol.recanta.ledger.receipt.ReceiptIssuer;
 import io.github.muszkarol.recanta.ledger.retrieval.Retrieval;
@@ -30,7 +32,8 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * Records what an agent answered from retrieved knowledge and who received it. Retrievals must belong to the
  * caller; citations outside them are kept but flagged for review. Returns a signed receipt. usage-trace-service
- * chains the citations from the published {@code answer.reported} event.
+ * chains the citations from the published {@code answer.reported} event. The question and answer text are kept,
+ * encrypted, only for tenants that enabled content storage.
  */
 public class AnswerService {
 
@@ -42,16 +45,19 @@ public class AnswerService {
     private final AnswerStore answers;
     private final RetrievalStore retrievals;
     private final ReceiptIssuer receipts;
+    private final AnswerContents contents;
     private final DomainEventPublisher events;
     private final TransactionOperations tx;
     private final Duration requestWait;
     private final Clock clock;
 
     public AnswerService(AnswerStore answers, RetrievalStore retrievals, ReceiptIssuer receipts,
-            DomainEventPublisher events, TransactionOperations tx, Duration requestWait, Clock clock) {
+            AnswerContents contents, DomainEventPublisher events, TransactionOperations tx, Duration requestWait,
+            Clock clock) {
         this.answers = answers;
         this.retrievals = retrievals;
         this.receipts = receipts;
+        this.contents = contents;
         this.events = events;
         this.tx = tx;
         this.requestWait = requestWait;
@@ -65,10 +71,14 @@ public class AnswerService {
         if (report.requestIds().isEmpty() || !SHA256.matcher(report.answerHash()).matches()) {
             throw new LedgerException(Code.INVALID, "requestIds and a lowercase hex SHA-256 answerHash are required");
         }
+        if (report.content() != null) {
+            contents.check(caller.tenantId(), report.answerHash(), report.content());
+        }
         Optional<Answer> existing = answers.findByHash(caller.tenantId(), caller.agentId(), report.answerHash());
         if (existing.isPresent()) {
             Answer a = existing.get();
-            return new AnswerReceipt(a.answerId(), a.receipt(), a.citationOutsideRetrieval());
+            return new AnswerReceipt(a.answerId(), a.receipt(), a.citationOutsideRetrieval(),
+                    contents.stored(a.tenantId(), a.answerId()));
         }
         List<Retrieval> retrieved = awaitRetrievals(caller.tenantId(), report.requestIds());
         for (Retrieval r : retrieved) {
@@ -89,11 +99,17 @@ public class AnswerService {
                 report.answerHash(), report.requestIds(), cited, outside, report.recipients(), report.deliveries(),
                 receipt, now);
 
+        SealedContent sealed = report.content() == null ? null
+                : contents.seal(caller.tenantId(), answerId, report.content(), now);
+
         tx.executeWithoutResult(status -> {
             answers.insert(answer);
+            if (sealed != null) {
+                contents.store(sealed);
+            }
             publish(caller, answer, "answer.reported");
         });
-        return new AnswerReceipt(answerId, receipt, outside);
+        return new AnswerReceipt(answerId, receipt, outside, sealed != null);
     }
 
     public void addDelivery(CallerContext caller, String answerId, Delivery delivery) {

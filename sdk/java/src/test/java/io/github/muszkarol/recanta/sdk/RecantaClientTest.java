@@ -84,6 +84,23 @@ class RecantaClientTest {
     }
 
     @Test
+    void sessionSendsContentOnlyWhenAsked() {
+        server.on("POST", "/api/knowledge/search", 200, SEARCH)
+                .on("POST", "/api/knowledge/answers", 201, "{\"answerId\":\"ans_2\",\"receipt\":\"eyJ.x.y\","
+                        + "\"citationOutsideRetrieval\":false,\"contentStored\":true}");
+        AnswerSession session = client.session();
+        session.search("refund period");
+
+        var receipt = session.reportWithContent("How long can I return goods?", "Within 30 days.", List.of("chk_1"),
+                List.of(Recipient.user("anna")), List.of());
+
+        assertThat(receipt.contentStored()).isTrue();
+        assertThat(server.calls("POST", "/api/knowledge/answers").get(0).body()).contains(
+                "\"question\":\"How long can I return goods?\"", "\"answer\":\"Within 30 days.\"",
+                "\"answerHash\":\"" + AnswerSession.sha256("Within 30 days.") + "\"");
+    }
+
+    @Test
     void sessionReportsHashRequestsAndCitations() {
         server.on("POST", "/api/knowledge/search", 200, SEARCH)
                 .on("POST", "/api/knowledge/answers", 201,

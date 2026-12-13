@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.json.JsonMapper;
@@ -103,8 +104,8 @@ class ComplianceFixtures {
         }
 
         @Override
-        public byte[] get(String uri) {
-            return objects.get(uri);
+        public Optional<byte[]> get(String uri) {
+            return Optional.ofNullable(objects.get(uri));
         }
     }
 

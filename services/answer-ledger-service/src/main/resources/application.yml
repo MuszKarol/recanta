@@ -33,7 +33,7 @@ server:
 
 recanta:
   security:
-    audiences: [knowledge-api, mcp-server, console]
+    audiences: [knowledge-api, mcp-server, console, answer-ledger-service]
   ledger:
     request-wait: 3s
     retrieval-retention: 30d
@@ -45,6 +45,11 @@ recanta:
       url: ${OPENBAO_URL:}
       token: ${OPENBAO_TOKEN:}
       key: recanta-receipts
+      content-key-prefix: recanta-answers-
+    content:
+      tenants: ${ANSWER_CONTENT_TENANTS:}
+      retention: ${ANSWER_CONTENT_RETENTION:30d}
+      master-key: ${ANSWER_CONTENT_KEY:}
 
 management:
   endpoints:

@@ -4,11 +4,16 @@ nameOverride: answer-ledger-service
 image:
   repository: ghcr.io/muszkarol/recanta/answer-ledger-service
 networkPolicy:
-  ingressFromNamespaces: [recanta-edge, recanta-access]
+  # recanta-recall reads stored answer content for remediation.
+  ingressFromNamespaces: [recanta-edge, recanta-access, recanta-recall]
   egressToNamespaces: [recanta-security, recanta-data]
 env:
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/ledger
   OPENBAO_URL: http://openbao.recanta-security.svc:8200
+  # Tenants whose agents may send question and answer text (comma-separated). Off for everyone by default;
+  # the transit keys recanta-answers-<tenant> must exist and the ledger's OpenBao policy must allow them.
+  ANSWER_CONTENT_TENANTS: ""
+  ANSWER_CONTENT_RETENTION: 30d
 externalSecrets:
   enabled: true
   secrets:

@@ -14,7 +14,7 @@ import {
   ExportRecord,
   ReportView,
 } from '../../core/api/breach-reports';
-import { problemMessage } from '../../core/problem';
+import { blobProblemMessage, problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { allowedDecisions, deadlineState, hoursLeft, needsDelayReason } from './breach-rules';
@@ -120,7 +120,7 @@ export class BreachDetail implements OnInit {
         link.click();
         URL.revokeObjectURL(url);
       },
-      error: (err) => this.error.set(problemMessage(err)),
+      error: (err) => void blobProblemMessage(err).then((message) => this.error.set(message)),
     });
   }
 

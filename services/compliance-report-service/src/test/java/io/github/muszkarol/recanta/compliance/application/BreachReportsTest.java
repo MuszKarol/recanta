@@ -139,7 +139,14 @@ class BreachReportsTest {
 
         f.archive.objects.put(docx.uri(), "tampered".getBytes(StandardCharsets.UTF_8));
         assertThatThrownBy(() -> reports.download(dpo(), "brp_1", docx.exportId()))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOfSatisfying(ComplianceException.class,
+                        e -> assertThat(e.code()).isEqualTo(ComplianceException.Code.INTEGRITY));
+
+        f.archive.objects.remove(docx.uri());
+        assertThatThrownBy(() -> reports.download(dpo(), "brp_1", docx.exportId()))
+                .isInstanceOfSatisfying(ComplianceException.class,
+                        e -> assertThat(e.code()).isEqualTo(ComplianceException.Code.GONE))
+                .hasMessageContaining("create a new export");
     }
 
     @Test
@@ -149,7 +156,7 @@ class BreachReportsTest {
         ExportRecord evidence = reports.export(dpo(), "brp_1", ExportFormat.EVIDENCE);
 
         Map<String, byte[]> files = new HashMap<>();
-        try (var zip = new ZipInputStream(new ByteArrayInputStream(f.archive.get(evidence.uri())))) {
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(f.archive.get(evidence.uri()).orElseThrow()))) {
             for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 files.put(entry.getName(), zip.readAllBytes());
             }

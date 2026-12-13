@@ -125,10 +125,16 @@ class AnswerReceipt:
     answer_id: str
     receipt: str
     citation_outside_retrieval: bool
+    content_stored: bool = False
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> AnswerReceipt:
-        return cls(data["answerId"], data["receipt"], bool(data.get("citationOutsideRetrieval", False)))
+        return cls(
+            data["answerId"],
+            data["receipt"],
+            bool(data.get("citationOutsideRetrieval", False)),
+            bool(data.get("contentStored", False)),
+        )
 
 
 @dataclass(frozen=True)

@@ -52,7 +52,7 @@ class S3ArchiveIT {
         assertThat(uri).startsWith("s3://" + BUCKET + "/acme/rcl_1/brp_1/v1/bex_1.pdf?versionId=");
         s3.deleteObject(b -> b.bucket(BUCKET).key("acme/rcl_1/brp_1/v1/bex_1.pdf"));
 
-        assertThat(new String(archive.get(uri), StandardCharsets.UTF_8)).isEqualTo("%PDF report");
+        assertThat(new String(archive.get(uri).orElseThrow(), StandardCharsets.UTF_8)).isEqualTo("%PDF report");
     }
 
     @Test
@@ -62,7 +62,12 @@ class S3ArchiveIT {
 
         assertThatThrownBy(() -> s3.deleteObject(b -> b.bucket(BUCKET).key("acme/rcl_1/brp_1/v1/bex_2.zip")
                 .versionId(versionId))).isInstanceOf(S3Exception.class);
-        assertThat(archive.get(uri)).isEqualTo(bytes("evidence"));
+        assertThat(archive.get(uri)).hasValue(bytes("evidence"));
+    }
+
+    @Test
+    void aMissingObjectIsEmptyRatherThanAnError() {
+        assertThat(archive.get("s3://" + BUCKET + "/acme/rcl_1/brp_9/v1/never-written.pdf")).isEmpty();
     }
 
     @Test
