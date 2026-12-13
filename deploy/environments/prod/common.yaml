@@ -1,0 +1,33 @@
+# Shared by every service in prod; merged after deploy/services/<service>.yaml.
+image:
+  # Release tag promoted from dev.
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+env:
+  OIDC_ISSUER: https://id.recanta.example/realms/recanta
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak-service.recanta-security.svc:8080/realms/recanta/protocol/openid-connect/certs
+  OIDC_TOKEN_URI: http://keycloak-service.recanta-security.svc:8080/realms/recanta/protocol/openid-connect/token
+  KAFKA_BOOTSTRAP: recanta-kafka-kafka-bootstrap.recanta-data.svc:9092
+  OPENFGA_URL: http://openfga.recanta-security.svc:8080
+  # Set from the platform bootstrap of the "recanta" store.
+  OPENFGA_STORE_ID: ""
+  OPENFGA_MODEL_ID: ""
+  S3_ENDPOINT: http://minio.recanta-data.svc:9000
+  REDIS_URL: redis://valkey.recanta-data.svc:6379
+  CONSOLE_ORIGINS: https://recanta.example
+  MCP_RESOURCE_URL: https://recanta.example/mcp
+  PUBLIC_URL: https://recanta.example
+  API_URL: https://recanta.example
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+externalSecrets:
+  storeRef:
+    kind: ClusterSecretStore
+    name: openbao
+serviceMonitor:
+  enabled: true
+topologySpread: true
+httpRoute:
+  parentRefs:
+    - name: recanta
+      namespace: recanta-edge
+  hostnames: [recanta.example]

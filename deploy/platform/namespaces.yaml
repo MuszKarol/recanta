@@ -1,0 +1,100 @@
+# Recanta namespaces, closed by default; each service chart opens what it needs.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-edge
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: api-gateway, console
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-edge
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-curation
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: ingestion, privacy, indexing, catalog
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-curation
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-access
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: mcp-server, retrieval
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-access
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-trace
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: usage-trace
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-trace
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recanta-recall
+  labels:
+    app.kubernetes.io/part-of: recanta
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    recanta.io/contents: lineage, recall
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: recanta-recall
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

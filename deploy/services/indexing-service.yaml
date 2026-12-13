@@ -1,0 +1,26 @@
+# Environment-independent values for indexing-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-curation
+nameOverride: indexing-service
+image:
+  repository: ghcr.io/muszkarol/recanta/indexing-service
+networkPolicy:
+  ingressFromNamespaces: []
+  egressToNamespaces: [recanta-security, recanta-data, recanta-ai]
+env:
+  VECTOR_DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/vectors
+  OLLAMA_URL: http://ollama.recanta-ai.svc:11434
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: VECTOR_DB_USER, remoteKey: recanta/vectors/db, property: username }
+        - { secretKey: VECTOR_DB_PASSWORD, remoteKey: recanta/vectors/db, property: password }
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/indexing/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/indexing/s3, property: secret-key }
+keda:
+  enabled: true
+  consumerGroup: indexing-service
+  topic: recanta.curation.document_approved.v1

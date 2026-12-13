@@ -1,0 +1,111 @@
+# Name of the service; also the Kubernetes Service name other services call.
+nameOverride: ""
+
+image:
+  repository: ghcr.io/muszkarol/recanta/catalog-service
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+# Plain configuration, rendered into a ConfigMap and loaded with envFrom.
+env: {}
+# Secrets synced by External Secrets; each becomes a Secret loaded with envFrom.
+externalSecrets:
+  enabled: false
+  storeRef:
+    kind: ClusterSecretStore
+    name: openbao
+  refreshInterval: 1h
+  # - name: db
+  #   data:
+  #     - secretKey: DB_PASSWORD
+  #       remoteKey: recanta/catalog/db
+  #       property: password
+  secrets: []
+
+port: 8080
+service:
+  port: 80
+
+# Spring Boot Actuator probes; the console uses /healthz.
+probes:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupFailureThreshold: 30
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 768Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+terminationGracePeriodSeconds: 45
+preStopSleepSeconds: 5
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+topologySpread: true
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Scales Kafka workers on consumer lag; replaces the HPA when enabled.
+keda:
+  enabled: false
+  bootstrapServers: ""
+  consumerGroup: ""
+  topic: ""
+  lagThreshold: "50"
+  minReplicas: 1
+  maxReplicas: 6
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to call this service.
+  ingressFromNamespaces: []
+  # Namespaces this service may call; DNS is always allowed.
+  egressToNamespaces: []
+  # Extra egress, such as SMTP or agent webhooks.
+  egressCidrs: []
+  # - cidr: 10.0.20.0/24
+  #   ports: [587]
+  # Scrapes metrics and receives OTLP traces.
+  observabilityNamespace: observability
+  # Istio ambient: allow HBONE (15008) and the SNAT address of kubelet probes.
+  istioAmbient: true
+
+serviceMonitor:
+  enabled: false
+  path: /actuator/prometheus
+  interval: 30s
+
+# Gateway API route, for the api-gateway and the console.
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []
+  pathPrefixes: [/]

@@ -1,0 +1,17 @@
+# Environment-independent values for catalog-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-curation
+nameOverride: catalog-service
+image:
+  repository: ghcr.io/muszkarol/recanta/catalog-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/catalog
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/catalog/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/catalog/db, property: password }

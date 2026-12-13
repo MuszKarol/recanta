@@ -1,0 +1,26 @@
+# Environment-independent values for retrieval-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-access
+nameOverride: retrieval-service
+image:
+  repository: ghcr.io/muszkarol/recanta/retrieval-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data, recanta-ai]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/retrieval
+  VECTOR_DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/vectors
+  OLLAMA_URL: http://ollama.recanta-ai.svc:11434
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/retrieval/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/retrieval/db, property: password }
+        - { secretKey: VECTOR_DB_USER, remoteKey: recanta/vectors/db, property: username }
+        - { secretKey: VECTOR_DB_PASSWORD, remoteKey: recanta/vectors/db, property: password }
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+autoscaling:
+  enabled: true

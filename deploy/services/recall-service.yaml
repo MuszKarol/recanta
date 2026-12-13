@@ -1,0 +1,26 @@
+# Environment-independent values for recall-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-recall
+nameOverride: recall-service
+image:
+  repository: ghcr.io/muszkarol/recanta/recall-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge, recanta-access]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/recall
+  LINEAGE_URL: http://lineage-service.recanta-recall.svc
+  TEMPORAL_TARGET: temporal-frontend.recanta-data.svc:7233
+  TEMPORAL_NAMESPACE: recanta
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/recall/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/recall/db, property: password }
+    - name: app
+      data:
+        - { secretKey: RECALL_CLIENT_SECRET, remoteKey: recanta/recall/oidc, property: client-secret }
+        - { secretKey: READ_LINK_SECRET, remoteKey: recanta/recall/read-links, property: secret }
+        - { secretKey: SMTP_USER, remoteKey: recanta/recall/smtp, property: username }
+        - { secretKey: SMTP_PASSWORD, remoteKey: recanta/recall/smtp, property: password }
