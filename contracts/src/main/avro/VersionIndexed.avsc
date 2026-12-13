@@ -36,6 +36,17 @@
         "type": "long",
         "logicalType": "timestamp-millis"
       }
+    },
+    {
+      "name": "subjectTokensByChunk",
+      "type": {
+        "type": "map",
+        "values": {
+          "type": "array",
+          "items": "string"
+        }
+      },
+      "default": {}
     }
   ]
 }

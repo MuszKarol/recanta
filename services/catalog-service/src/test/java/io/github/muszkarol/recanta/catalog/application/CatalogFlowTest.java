@@ -14,6 +14,7 @@ import io.github.muszkarol.recanta.commons.authz.InMemoryRelations;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.Topics;
+import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
@@ -44,8 +45,8 @@ class CatalogFlowTest {
 
     private final CatalogService catalog = new CatalogService(store, store, access, store, audit::add, clock);
     private final CurationPipelineService pipeline =
-            new CurationPipelineService(store, store, store, store, clock, Duration.ofHours(72));
-    private final ReviewService reviews = new ReviewService(store, store, access, store, audit::add, clock);
+            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72));
+    private final ReviewService reviews = new ReviewService(store, store, store, access, store, audit::add, clock);
     private final RecallContainmentService containment =
             new RecallContainmentService(store, store, audit::add, clock);
 
@@ -111,6 +112,10 @@ class CatalogFlowTest {
 
         assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.APPROVED);
         assertThat(store.versions.get("ver_1").classification()).isEqualTo(Classification.CONFIDENTIAL);
+        var approved = (DocumentApproved) store.publishedEvents.getLast().payload();
+        assertThat(approved.classification()).isEqualTo(Classification.CONFIDENTIAL.level());
+        assertThat(approved.anonymizedObjectUri()).isEqualTo("s3://anon/ver_1");
+        assertThat(approved.spaceId()).isEqualTo(space.id());
         assertThat(audit).extracting(AuditEvent::action).contains("review.approved");
     }
 

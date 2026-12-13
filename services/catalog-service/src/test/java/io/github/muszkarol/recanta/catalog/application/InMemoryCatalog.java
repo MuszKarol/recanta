@@ -1,8 +1,10 @@
 package io.github.muszkarol.recanta.catalog.application;
 
+import io.github.muszkarol.recanta.catalog.application.port.out.ArtifactRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.ReviewTaskRepository;
 import io.github.muszkarol.recanta.catalog.application.port.out.SpaceRepository;
+import io.github.muszkarol.recanta.catalog.domain.ArtifactType;
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
@@ -18,12 +20,14 @@ import java.util.Map;
 import java.util.Optional;
 
 /** In-memory adapters for application tests. */
-class InMemoryCatalog implements SpaceRepository, DocumentRepository, ReviewTaskRepository, DomainEventPublisher {
+class InMemoryCatalog
+        implements SpaceRepository, DocumentRepository, ReviewTaskRepository, ArtifactRepository, DomainEventPublisher {
 
     final Map<String, KnowledgeSpace> spaces = new LinkedHashMap<>();
     final Map<String, Document> documents = new LinkedHashMap<>();
     final Map<String, DocumentVersion> versions = new LinkedHashMap<>();
     final Map<String, ReviewTask> tasks = new LinkedHashMap<>();
+    final Map<String, String> artifacts = new LinkedHashMap<>();
     final List<String> publishedTopics = new ArrayList<>();
     final List<EventEnvelope<?>> publishedEvents = new ArrayList<>();
 
@@ -99,5 +103,15 @@ class InMemoryCatalog implements SpaceRepository, DocumentRepository, ReviewTask
     public void publish(String topic, EventEnvelope<?> event) {
         publishedTopics.add(topic);
         publishedEvents.add(event);
+    }
+
+    @Override
+    public void save(String tenantId, String versionId, ArtifactType type, String uri) {
+        artifacts.put(versionId + "/" + type, uri);
+    }
+
+    @Override
+    public Optional<String> find(String tenantId, String versionId, ArtifactType type) {
+        return Optional.ofNullable(artifacts.get(versionId + "/" + type));
     }
 }
