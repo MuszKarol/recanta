@@ -57,6 +57,9 @@
             </div>
             <div class="small text-secondary mt-3">
               {{ i.targets.length }} versions in scope, depth {{ i.summary.depthReached }}
+              @if (derived()) {
+                ({{ derived() }} derived from answers)
+              }
               @if (i.summary.truncated) {
                 <span class="text-warning">(depth limit reached)</span>
               }

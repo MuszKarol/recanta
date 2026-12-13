@@ -59,8 +59,8 @@ class LineagePersistenceIT {
     @Test
     void storedSnapshotVerifiesAndRejectsTampering() {
         var service = new ImpactService(new ImpactCalculator(new JdbcGraphStore(jdbc, JSON)),
-                new JdbcImpactStore(jdbc, JSON), new ReportHasher(), e -> { }, Clock.fixed(T0, ZoneOffset.UTC), 3, 5,
-                100);
+                new JdbcImpactStore(jdbc, JSON), new ReportHasher(), e -> { },
+                Clock.fixed(T0.plusSeconds(86_400), ZoneOffset.UTC), 3, 5, 100);
         var steward = new CallerContext(TENANT, "steward-1", null, "console", null, null, null,
                 Set.of(ImpactService.COMPUTE_SCOPE));
 

@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  * {@code ComputeImpact}: expands the scope into chunks, follows retrievals, answers, recipients and deliveries,
  * then repeats for answers that came back as document versions, up to a depth limit. Only answers that cite a
  * recalled chunk carry the knowledge further; answers that merely had it in their retrievals count as RETRIEVED.
+ * Derived versions become targets too, so a recall contains and revokes the knowledge wherever it was copied.
  */
 public class ImpactCalculator {
 
@@ -57,6 +58,7 @@ public class ImpactCalculator {
         Set<String> answers = new HashSet<>();
         Set<String> citedAnswers = new HashSet<>();
 
+        List<Target> targets = new ArrayList<>(targets(initial, 0, Map.of()));
         List<ChunkRef> frontier = initial;
         int depth = 0;
         boolean truncated = false;
@@ -92,11 +94,17 @@ public class ImpactCalculator {
             citedAnswers.addAll(citing);
 
             List<String> next = new ArrayList<>();
+            Map<String, Derivation> derivedVersions = new LinkedHashMap<>();
+            Map<String, Set<String>> via = new HashMap<>();
             for (Derivation d : graph.derivations(tenantId, citing)) {
                 parties.touch(PartyType.DOCUMENT_VERSION, d.versionId(), ExposureLevel.PROPAGATED, d.answerId(),
                         null, null, d.detectedAt());
-                if (!allVersions.contains(d.versionId()) && !next.contains(d.versionId())) {
-                    next.add(d.versionId());
+                if (!allVersions.contains(d.versionId())) {
+                    derivedVersions.putIfAbsent(d.versionId(), d);
+                    via.computeIfAbsent(d.versionId(), v -> new TreeSet<>()).add(d.answerId());
+                    if (!next.contains(d.versionId())) {
+                        next.add(d.versionId());
+                    }
                 }
             }
             if (next.isEmpty()) {
@@ -108,6 +116,7 @@ public class ImpactCalculator {
             }
             depth++;
             frontier = graph.chunks(tenantId, next, List.of(), List.of());
+            targets.addAll(derivedTargets(frontier, derivedVersions, via, depth));
         }
 
         List<Exposure> exposures = parties.exposures();
@@ -120,7 +129,7 @@ public class ImpactCalculator {
                 count(exposures, PartyType.EXTERNAL), answers.size(), citedAnswers.size(), artifacts, requests.size(),
                 graph.dataSubjects(tenantId, allChunks).size(),
                 new TreeSet<>(graph.dataCategories(tenantId, allVersions)).stream().toList(), counts, depth, truncated);
-        return new Result(targets(initial), summary, exposures);
+        return new Result(List.copyOf(targets), summary, exposures);
     }
 
     private static void spread(Parties parties, AnswerNode a) {
@@ -157,14 +166,28 @@ public class ImpactCalculator {
         return exposures.stream().filter(e -> e.type() == type).count();
     }
 
-    private static List<Target> targets(List<ChunkRef> chunks) {
+    private static List<Target> targets(List<ChunkRef> chunks, int depth, Map<String, Set<String>> via) {
         Map<String, List<ChunkRef>> byVersion = new TreeMap<>();
         chunks.forEach(c -> byVersion.computeIfAbsent(c.versionId(), v -> new ArrayList<>()).add(c));
         return byVersion.values().stream()
                 .map(cs -> new Target(cs.getFirst().spaceId(), cs.getFirst().documentId(), cs.getFirst().versionId(),
-                        cs.stream().map(ChunkRef::chunkId).sorted().toList()))
+                        cs.stream().map(ChunkRef::chunkId).sorted().toList(), depth,
+                        List.copyOf(via.getOrDefault(cs.getFirst().versionId(), Set.of()))))
                 .sorted(Comparator.comparing(Target::documentId).thenComparing(Target::versionId))
                 .toList();
+    }
+
+    /** A derived version not indexed yet has no chunks, but the catalog must still block it. */
+    private static List<Target> derivedTargets(List<ChunkRef> chunks, Map<String, Derivation> derived,
+            Map<String, Set<String>> via, int depth) {
+        List<Target> out = new ArrayList<>(targets(chunks, depth, via));
+        Set<String> withChunks = chunks.stream().map(ChunkRef::versionId).collect(Collectors.toSet());
+        derived.values().stream().filter(d -> !withChunks.contains(d.versionId()))
+                .map(d -> new Target(d.spaceId(), d.documentId(), d.versionId(), List.of(), depth,
+                        List.copyOf(via.get(d.versionId()))))
+                .forEach(out::add);
+        out.sort(Comparator.comparing(Target::documentId).thenComparing(Target::versionId));
+        return out;
     }
 
     private static final class Parties {

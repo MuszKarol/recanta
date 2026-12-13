@@ -10,7 +10,20 @@ import org.jspecify.annotations.Nullable;
 /** lineage-service {@code ComputeImpact} and its stored reports. */
 public interface ImpactClient {
 
-    record Target(String spaceId, String documentId, String versionId, List<String> chunkIds) {}
+    /** {@code depth} above 0 marks a version derived from answers that cited the recalled knowledge. */
+    record Target(String spaceId, String documentId, String versionId, List<String> chunkIds,
+            @Nullable Integer depth, @Nullable List<String> viaAnswerIds) {
+
+        public Target {
+            chunkIds = List.copyOf(chunkIds);
+            depth = depth == null ? 0 : depth;
+            viaAnswerIds = viaAnswerIds == null ? List.of() : List.copyOf(viaAnswerIds);
+        }
+
+        public boolean derived() {
+            return depth > 0;
+        }
+    }
 
     record Summary(long agents, long users, long external, long answers, long citedAnswers, long artifacts,
             long requests, long dataSubjects, List<String> dataCategories, Map<String, Long> exposureCounts,

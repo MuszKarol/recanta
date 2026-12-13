@@ -80,8 +80,8 @@ public class RecallSteps {
                 ? impact.get(recall.tenantId(), recall.impactId())
                 : impact.compute(recall.tenantId(), recallId, recall.scope());
         if (recall.status() == RecallStatus.OPENED) {
-            List<String> spaces = result.targets().stream().map(ImpactClient.Target::spaceId).distinct().sorted()
-                    .toList();
+            List<String> spaces = result.targets().stream().filter(t -> !t.derived())
+                    .map(ImpactClient.Target::spaceId).distinct().sorted().toList();
             recalls.save(recall.assessed(result.impactId(), result.hash(), spaces, now));
             record(recall, "recall.assessed", "SYSTEM", "recall-workflow", now,
                     Map.of("impactId", result.impactId(), "hash", result.hash()));
@@ -99,7 +99,10 @@ public class RecallSteps {
         }
     }
 
-    /** Publishes {@code knowledge.recalled}; catalog, indexing and retrieval block the knowledge from it. */
+    /**
+     * Publishes {@code knowledge.recalled}; catalog, indexing and retrieval block the knowledge from it. Versions
+     * derived from answers that cited the knowledge are blocked too, but only the recall's own spaces are frozen.
+     */
     public boolean contain(String recallId, Instant now) {
         Recall recall = load(recallId);
         RecallPlan plan = recall.plan();
@@ -118,6 +121,8 @@ public class RecallSteps {
             recalls.save(recall.moveTo(RecallStatus.CONTAINED, now));
             record(recall, "recall.contained", "SYSTEM", "recall-workflow", now,
                     Map.of("versions", Integer.toString(payload.versionIds().size()),
+                            "derivedVersions", String.join(",", targets.stream().filter(ImpactClient.Target::derived)
+                                    .map(ImpactClient.Target::versionId).toList()),
                             "frozenSpaces", plan.freezeSpaces() ? String.join(",", recall.spaceIds()) : ""));
         }
         return true;

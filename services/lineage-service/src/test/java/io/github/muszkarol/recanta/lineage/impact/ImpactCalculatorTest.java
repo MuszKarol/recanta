@@ -45,10 +45,29 @@ class ImpactCalculatorTest {
         assertThat(s.dataCategories()).containsExactly("EMAIL", "PESEL", "PHONE");
         assertThat(s.depthReached()).isEqualTo(1);
         assertThat(s.truncated()).isFalse();
-        assertThat(result.targets()).singleElement().satisfies(t -> {
-            assertThat(t.versionId()).isEqualTo("ver_1");
-            assertThat(t.chunkIds()).containsExactly("chk_1_000", "chk_1_001");
-        });
+        assertThat(result.targets()).extracting(Target::versionId, Target::depth, Target::viaAnswerIds)
+                .containsExactly(tuple("ver_1", 0, List.of()), tuple("ver_9", 1, List.of("ans_1")));
+        assertThat(result.targets().getFirst().chunkIds()).containsExactly("chk_1_000", "chk_1_001");
+        assertThat(result.targets().getLast().chunkIds()).containsExactly("chk_9_000");
+    }
+
+    @Test
+    void blocksDerivedVersionsThatAreNotIndexedYet() {
+        InMemoryGraph graph = LineageFixtures.graph();
+        graph.putDerivation(TENANT, new Derivation("ans_1", "spc_3", "doc_5", "ver_5", T0.plusSeconds(4000)));
+
+        ImpactCalculator.Result result = new ImpactCalculator(graph).compute(TENANT, versionScope("ver_1"), NOW, 3);
+
+        assertThat(result.targets()).filteredOn(Target::derived).extracting(Target::versionId, Target::chunkIds)
+                .contains(tuple("ver_5", List.of()), tuple("ver_9", List.of("chk_9_000")));
+    }
+
+    @Test
+    void theDepthLimitAlsoLimitsTargets() {
+        ImpactCalculator.Result result = new ImpactCalculator(LineageFixtures.graph())
+                .compute(TENANT, versionScope("ver_1"), NOW, 0);
+
+        assertThat(result.targets()).extracting(Target::versionId).containsExactly("ver_1");
     }
 
     @Test

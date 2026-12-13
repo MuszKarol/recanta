@@ -73,6 +73,9 @@ export interface ImpactTarget {
   documentId: string;
   versionId: string;
   chunkIds: string[];
+  /** 0 in the recall scope; n for versions derived from answers n hops away. Missing in older reports. */
+  depth?: number;
+  viaAnswerIds?: string[];
 }
 
 export interface ImpactSummary {

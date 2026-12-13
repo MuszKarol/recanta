@@ -144,6 +144,29 @@ class RecallWorkflowTest {
     }
 
     @Test
+    void containsAndRevokesVersionsDerivedFromCitingAnswers() {
+        fake.derivedTarget("spc_2", "doc_9", "ver_9", "ans_1", "chk_9");
+        fake.exposure("USER", "anna", ExposureLevel.DELIVERED, "ans_1");
+
+        Recall recall = open(RecallType.ERROR, Severity.MEDIUM);
+        awaitStatus(recall, RecallStatus.ASSESSED);
+        assertThat(fake.recalls.get(recall.recallId()).spaceIds()).containsExactly("spc_1");
+
+        service.approve(stefan, recall.recallId());
+        awaitStatus(recall, RecallStatus.NOTIFYING);
+
+        KnowledgeRecalled recalled = (KnowledgeRecalled) fake.events.stream()
+                .filter(e -> e.topic().equals(Topics.KNOWLEDGE_RECALLED)).findFirst().orElseThrow().event().payload();
+        assertThat(recalled.versionIds()).containsExactly("ver_1", "ver_9");
+        assertThat(recalled.chunkIds()).containsExactly("chk_1", "chk_2", "chk_9");
+        assertThat(recalled.spaceIds()).containsExactly("spc_1");
+        assertThat(fake.revocations(recall.recallId())).extracting(Revocation::documentId)
+                .containsExactlyInAnyOrder("doc_1", "doc_9");
+        assertThat(fake.audit).filteredOn(a -> a.action().equals("recall.contained")).singleElement()
+                .satisfies(a -> assertThat(a.attributes()).containsEntry("derivedVersions", "ver_9"));
+    }
+
+    @Test
     void readConfirmationStopsTheReminder() {
         fake.exposure("USER", "anna", ExposureLevel.DELIVERED, "ans_1");
         fake.emails.put("anna", "anna@acme.test");

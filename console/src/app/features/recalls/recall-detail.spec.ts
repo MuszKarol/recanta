@@ -11,7 +11,17 @@ describe('RecallDetail', () => {
   const impact = {
     impactId: 'imp_1',
     hash: 'b'.repeat(64),
-    targets: [{ spaceId: 'spc_1', documentId: 'doc_1', versionId: 'ver_1', chunkIds: ['chk_1'] }],
+    targets: [
+      { spaceId: 'spc_1', documentId: 'doc_1', versionId: 'ver_1', chunkIds: ['chk_1'] },
+      {
+        spaceId: 'spc_2',
+        documentId: 'doc_9',
+        versionId: 'ver_9',
+        chunkIds: [],
+        depth: 1,
+        viaAnswerIds: ['ans_1'],
+      },
+    ],
     summary: {
       agents: 2,
       users: 14,
@@ -64,6 +74,8 @@ describe('RecallDetail', () => {
     await fixture.whenStable();
 
     expect(el.textContent).toContain('14');
+    expect(el.textContent).toContain('2 versions in scope');
+    expect(el.textContent).toContain('(1 derived from answers)');
     expect(el.textContent).toContain('still needed: steward, space owner');
     button(el, 'Approve')!.click();
     expect(api.approve).toHaveBeenCalledWith('rcl_1');
