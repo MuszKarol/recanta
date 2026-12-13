@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "DocumentExtracted",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {"name": "tenantId", "type": "string"},
+    {"name": "spaceId", "type": "string"},
+    {"name": "documentId", "type": "string"},
+    {"name": "versionId", "type": "string"},
+    {"name": "textObjectUri", "type": "string"},
+    {"name": "language", "type": ["null", "string"], "default": null},
+    {"name": "characters", "type": "int"},
+    {"name": "extractedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

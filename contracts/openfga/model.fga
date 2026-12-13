@@ -1,0 +1,27 @@
+model
+  schema 1.1
+
+type user
+type group
+  relations
+    define member: [user]
+type agent
+  relations
+    define owner: [user]
+type space
+  relations
+    define owner: [user]
+    define steward: [user, group#member] or owner
+    define editor: [user, group#member] or steward
+    define viewer: [user, group#member] or editor
+    define auditor: [user, group#member]
+    define consumer: [agent with active_grant]
+type document
+  relations
+    define space: [space]
+    define viewer: viewer from space
+    define consumer: consumer from space
+
+condition active_grant(now: timestamp, expires_at: timestamp) {
+  now < expires_at
+}

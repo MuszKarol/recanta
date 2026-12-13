@@ -12,7 +12,7 @@ token*.json
 # Build output
 build/
 target/
-out/
+/out/
 dist/
 .gradle/
 .kotlin/
@@ -31,7 +31,7 @@ Thumbs.db
 
 # Logs and local data
 *.log
-logs/
-data/
-volumes/
+/logs/
+/data/
+/volumes/
 *.db
