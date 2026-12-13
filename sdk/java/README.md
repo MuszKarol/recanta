@@ -36,4 +36,13 @@ var poller = new RevocationPoller(recanta, r -> cache.removeAll(r.chunkIds()),
 poller.start();
 ```
 
+Webhooks: an agent with a webhook URL gets each revocation pushed to it, signed with its webhook secret. Verify the raw body before parsing it, answer 2xx, then handle and acknowledge as above. Retries reuse `deliveryId`. Pass the old and new secret while rotating.
+
+```java
+var verifier = new WebhookVerifier(System.getenv("RECANTA_WEBHOOK_SECRET"));
+WebhookEvent event = verifier.verify(request.header(WebhookVerifier.SIGNATURE_HEADER), rawBody);
+int removed = cache.removeAll(event.revocation().chunkIds());
+recanta.acknowledge(event.revocation().revocationId(), removed);
+```
+
 Errors are thrown as `RecantaException` with the HTTP status and the problem `code`. A 401 is retried once with a fresh token.

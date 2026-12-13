@@ -40,4 +40,14 @@ poller = RevocationPoller(
 poller.start()
 ```
 
+Webhooks: an agent with a webhook URL gets each revocation pushed to it, signed with its webhook secret. Verify the raw body before parsing it, answer 2xx, then handle and acknowledge as above. Retries reuse `delivery_id`. Pass the old and new secret while rotating.
+
+```python
+from recanta import SIGNATURE_HEADER, verify_webhook
+
+event = verify_webhook(request.body, request.headers.get(SIGNATURE_HEADER), os.environ["RECANTA_WEBHOOK_SECRET"])
+removed = cache.remove_all(event.revocation.chunk_ids)
+recanta.acknowledge(event.revocation.revocation_id, removed)
+```
+
 Failed calls raise `RecantaError` with `status` and the problem `code`. A 401 is retried once with a fresh token.

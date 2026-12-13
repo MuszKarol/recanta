@@ -66,6 +66,10 @@ spec:
     - to:
         - ipBlock:
             cidr: {{ .cidr }}
+            {{- with .except }}
+            except:
+              {{- toYaml . | nindent 14 }}
+            {{- end }}
       {{- with .ports }}
       ports:
         {{- range . }}

@@ -19,9 +19,11 @@ from .models import (
 from .revocations import CursorStore, FileCursorStore, MemoryCursorStore, RevocationPoller
 from .session import AnswerSession, sha256
 from .tokens import ClientCredentials, StaticToken, TokenProvider
+from .webhooks import SIGNATURE_HEADER, WebhookEvent, verify_webhook
 
 __all__ = [
     "__version__",
+    "SIGNATURE_HEADER",
     "AnswerReceipt",
     "AnswerSession",
     "ChunkResult",
@@ -43,5 +45,7 @@ __all__ = [
     "SpaceAccess",
     "StaticToken",
     "TokenProvider",
+    "WebhookEvent",
     "sha256",
+    "verify_webhook",
 ]

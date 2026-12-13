@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: revocation-feed-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/revocations}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons,classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      isolation-level: read-committed
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8093}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [revocation-feed-service, knowledge-api, console]
+  revocations:
+    # openssl rand -base64 32
+    secret-key: ${WEBHOOK_SECRET_KEY:}
+    max-attempts: 10
+    retry-initial: 30s
+    retry-max: 30m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

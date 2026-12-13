@@ -42,6 +42,7 @@ class GatewayRoutingTest {
     static final StubService MCP = new StubService("mcp");
     static final StubService RECALL = new StubService("recall");
     static final StubService AGENTS = new StubService("agents");
+    static final StubService WEBHOOKS = new StubService("webhooks");
 
     @DynamicPropertySource
     static void downstream(DynamicPropertyRegistry registry) {
@@ -52,11 +53,12 @@ class GatewayRoutingTest {
         registry.add("MCP_SERVER_URL", MCP::url);
         registry.add("RECALL_URL", RECALL::url);
         registry.add("AGENT_REGISTRY_URL", AGENTS::url);
+        registry.add("REVOCATION_FEED_URL", WEBHOOKS::url);
     }
 
     @AfterAll
     static void stopStubs() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS).forEach(StubService::close);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS, WEBHOOKS).forEach(StubService::close);
     }
 
     @LocalServerPort
@@ -72,7 +74,7 @@ class GatewayRoutingTest {
 
     @BeforeEach
     void setUp() {
-        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS).forEach(StubService::reset);
+        List.of(RETRIEVAL, TRACE, INGESTION, CATALOG, MCP, RECALL, AGENTS, WEBHOOKS).forEach(StubService::reset);
         given(jwtDecoder.decode(TOKEN)).willReturn(Jwt.withTokenValue(TOKEN).header("alg", "RS256")
                 .subject("anna").claim("azp", "support-bot").claim("tenant_id", "acme")
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build());
@@ -168,6 +170,14 @@ class GatewayRoutingTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(AGENTS.last().path()).isEqualTo("/api/agents/support-bot");
         assertThat(RECALL.last()).isNull();
+    }
+
+    @Test
+    void routesAgentWebhooksToTheFeed() throws Exception {
+        assertThat(authorized("POST", "/api/agents/support-bot/webhook/secret").statusCode()).isEqualTo(200);
+        assertThat(authorized("GET", "/api/agents/support-bot/webhook/deliveries").body()).contains("webhooks");
+        assertThat(WEBHOOKS.last().path()).isEqualTo("/api/agents/support-bot/webhook/deliveries");
+        assertThat(AGENTS.last()).isNull();
     }
 
     @Test
