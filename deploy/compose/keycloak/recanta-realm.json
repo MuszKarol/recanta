@@ -262,6 +262,15 @@
       }
     },
     {
+      "name": "impact:subjects",
+      "description": "List the data subject pseudonyms of a reach",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "pii:lookup",
       "description": "Look up pseudonyms",
       "protocol": "openid-connect",
@@ -305,6 +314,28 @@
         "include.in.token.scope": "true",
         "display.on.consent.screen": "false"
       }
+    },
+    {
+      "name": "kc-admin-api",
+      "description": "Grants access to the Keycloak Admin REST API by adding its required audience to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "admin-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-admin-api-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "lightweight.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clientScopeMappings": {
@@ -406,6 +437,18 @@
       "clientScope": "agents:write",
       "roles": [
         "steward"
+      ]
+    },
+    {
+      "client": "recall-service",
+      "roles": [
+        "auditor"
+      ]
+    },
+    {
+      "client": "compliance-report-service",
+      "roles": [
+        "auditor"
       ]
     }
   ],
@@ -555,6 +598,50 @@
       "optionalClientScopes": []
     },
     {
+      "clientId": "compliance-report-service",
+      "name": "compliance-report-service",
+      "publicClient": false,
+      "secret": "${COMPLIANCE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "audience recall-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "recall-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience lineage-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "lineage-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "tenant",
+        "recall:read",
+        "impact:read",
+        "impact:subjects"
+      ],
+      "optionalClientScopes": []
+    },
+    {
       "clientId": "indexing-service",
       "name": "indexing-service",
       "publicClient": false,
@@ -663,6 +750,9 @@
       "username": "service-account-recall-service",
       "enabled": true,
       "serviceAccountClientId": "recall-service",
+      "realmRoles": [
+        "auditor"
+      ],
       "clientRoles": {
         "realm-management": [
           "view-users",
@@ -680,6 +770,14 @@
           "query-users"
         ]
       }
+    },
+    {
+      "username": "service-account-compliance-report-service",
+      "enabled": true,
+      "serviceAccountClientId": "compliance-report-service",
+      "realmRoles": [
+        "auditor"
+      ]
     },
     {
       "username": "service-account-support-bot",

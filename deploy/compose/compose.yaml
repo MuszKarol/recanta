@@ -113,6 +113,7 @@ services:
       INDEXING_CLIENT_SECRET: ${INDEXING_CLIENT_SECRET:?set INDEXING_CLIENT_SECRET in .env}
       RETRIEVAL_CLIENT_SECRET: ${RETRIEVAL_CLIENT_SECRET:?set RETRIEVAL_CLIENT_SECRET in .env}
       NOTIFICATION_CLIENT_SECRET: ${NOTIFICATION_CLIENT_SECRET:?set NOTIFICATION_CLIENT_SECRET in .env}
+      COMPLIANCE_CLIENT_SECRET: ${COMPLIANCE_CLIENT_SECRET:?set COMPLIANCE_CLIENT_SECRET in .env}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       CONSOLE_URL: http://localhost:4200
     ports: ["127.0.0.1:8081:8081"]
@@ -266,6 +267,7 @@ services:
       REVOCATION_FEED_URL: http://revocation-feed-service:8080
       NOTIFICATION_URL: http://notification-service:8080
       NOTIFICATION_READS_URL: ${NOTIFICATION_READS_URL:-http://notification-service:8080}
+      COMPLIANCE_URL: http://compliance-report-service:8080
       MCP_SERVER_URL: http://mcp-server:8080
       MCP_RESOURCE_URL: http://localhost:8080/mcp
       CONSOLE_ORIGINS: http://localhost:4200
@@ -393,6 +395,21 @@ services:
       READ_LINK_SECRET: ${READ_LINK_SECRET:?set READ_LINK_SECRET in .env}
       NOTIFICATION_CHANNELS: ${NOTIFICATION_CHANNELS:-EMAIL}
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+
+  compliance-report-service:
+    <<: *service
+    image: ghcr.io/muszkarol/recanta/compliance-report-service:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
+    environment:
+      <<: [*env, *s3]
+      DB_URL: jdbc:postgresql://postgres:5432/compliance
+      OIDC_TOKEN_URI: http://keycloak:8081/realms/recanta/protocol/openid-connect/token
+      COMPLIANCE_CLIENT_SECRET: ${COMPLIANCE_CLIENT_SECRET}
+      RECALL_URL: http://recall-service:8080
+      LINEAGE_URL: http://lineage-service:8080
+      DPO_CONTACT: ${DPO_CONTACT:-Dana (DPO), dana@recanta.local}
+    depends_on:
+      <<: *service-deps
+      minio-bootstrap: { condition: service_completed_successfully }
 
   mcp-server:
     <<: *service

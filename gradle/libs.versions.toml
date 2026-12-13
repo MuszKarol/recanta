@@ -40,6 +40,7 @@ jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 docx4j = { module = "org.docx4j:docx4j-JAXB-ReferenceImpl", version.ref = "docx4j" }
+docx4j-export-fo = { module = "org.docx4j:docx4j-export-fo", version.ref = "docx4j" }
 
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 jib-gradle-plugin = { module = "com.google.cloud.tools:jib-gradle-plugin", version.ref = "jib" }

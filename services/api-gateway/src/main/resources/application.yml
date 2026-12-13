@@ -50,6 +50,10 @@ spring:
               uri: ${NOTIFICATION_URL:http://localhost:8095}
               predicates:
                 - Path=/api/notifications,/api/notification-templates,/api/notification-templates/**
+            - id: breach-reports
+              uri: ${COMPLIANCE_URL:http://localhost:8096}
+              predicates:
+                - Path=/api/breach-reports,/api/breach-reports/**
             - id: knowledge
               uri: ${RETRIEVAL_URL:http://localhost:8086}
               predicates:

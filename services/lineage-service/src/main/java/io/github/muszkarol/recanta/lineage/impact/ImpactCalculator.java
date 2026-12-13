@@ -132,6 +132,12 @@ public class ImpactCalculator {
         return new Result(List.copyOf(targets), summary, exposures);
     }
 
+    /** Pseudonym tokens of the people whose data the targets' chunks contain. */
+    public List<String> dataSubjects(String tenantId, List<Target> targets) {
+        List<String> chunks = targets.stream().flatMap(t -> t.chunkIds().stream()).distinct().toList();
+        return chunks.isEmpty() ? List.of() : new TreeSet<>(graph.dataSubjects(tenantId, chunks)).stream().toList();
+    }
+
     private static void spread(Parties parties, AnswerNode a) {
         Instant at = a.reportedAt();
         parties.touch(PartyType.AGENT, a.agentId(), ExposureLevel.CITED, a.answerId(), a.agentId(), null, at);

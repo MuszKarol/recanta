@@ -9,17 +9,20 @@ import io.github.muszkarol.recanta.lineage.LineageException.Code;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Dry runs of a recall. Computing reach reads the whole trace of a tenant, so it needs a dedicated scope that
- * only recall-service, stewards and the DPO get; reading a stored report needs a read scope.
+ * only recall-service, stewards and the DPO get; reading a stored report needs a read scope. The pseudonyms of the
+ * data subjects in a report need their own scope, given only to compliance-report-service for Art. 34 lists.
  */
 public class ImpactService {
 
     public static final String COMPUTE_SCOPE = "impact:compute";
     public static final String READ_SCOPE = "impact:read";
+    public static final String SUBJECTS_SCOPE = "impact:subjects";
 
     private final ImpactCalculator calculator;
     private final ImpactStore store;
@@ -82,6 +85,17 @@ public class ImpactService {
         }
         get(caller, impactId);
         return store.exposures(caller.tenantId(), impactId, minLevel, type, page, size);
+    }
+
+    public List<String> dataSubjects(CallerContext caller, String impactId) {
+        require(caller, SUBJECTS_SCOPE);
+        ImpactReport report = store.find(caller.tenantId(), impactId, false)
+                .orElseThrow(() -> new LineageException(Code.NOT_FOUND, "Impact " + impactId + " not found"));
+        List<String> tokens = calculator.dataSubjects(caller.tenantId(), report.targets());
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+                caller.subjectId(), "impact.data_subjects_read", "impact", impactId, null, null,
+                Map.of("subjects", Integer.toString(tokens.size()))));
+        return tokens;
     }
 
     /** Recomputes the hash of the stored snapshot; false means the stored report was altered. */

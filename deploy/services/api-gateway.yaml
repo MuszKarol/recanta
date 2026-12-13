@@ -18,6 +18,7 @@ env:
   REVOCATION_FEED_URL: http://revocation-feed-service.recanta-recall.svc
   NOTIFICATION_URL: http://notification-service.recanta-recall.svc
   NOTIFICATION_READS_URL: http://notification-service.recanta-recall.svc
+  COMPLIANCE_URL: http://compliance-report-service.recanta-recall.svc
   TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
 replicas: 2
 podDisruptionBudget:

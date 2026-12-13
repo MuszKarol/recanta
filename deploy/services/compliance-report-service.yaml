@@ -1,0 +1,29 @@
+# Environment-independent values for compliance-report-service; deploy/environments/<env>/ adds the DPO contact.
+# The archive bucket must exist with object lock and a COMPLIANCE default retention (GDPR Art. 33(5) records).
+namespace: recanta-recall
+nameOverride: compliance-report-service
+image:
+  repository: ghcr.io/muszkarol/recanta/compliance-report-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/compliance
+  RECALL_URL: http://recall-service.recanta-recall.svc
+  LINEAGE_URL: http://lineage-service.recanta-recall.svc
+  BREACH_ARCHIVE_BUCKET: recanta-breach-reports
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/compliance/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/compliance/db, property: password }
+    - name: app
+      data:
+        - { secretKey: COMPLIANCE_CLIENT_SECRET, remoteKey: recanta/compliance/oidc, property: client-secret }
+    # Write-only on the archive bucket: no delete permission.
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/compliance/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/compliance/s3, property: secret-key }

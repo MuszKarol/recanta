@@ -65,6 +65,23 @@ class ImpactServiceTest {
     }
 
     @Test
+    void listsDataSubjectPseudonymsOnlyWithTheirOwnScope() {
+        ImpactReport report = service.compute(caller(ImpactService.COMPUTE_SCOPE), versionScope("ver_1"));
+        audit.clear();
+
+        assertThatThrownBy(() -> service.dataSubjects(caller(ImpactService.READ_SCOPE), report.impactId()))
+                .isInstanceOfSatisfying(LineageException.class,
+                        e -> assertThat(e.code()).isEqualTo(LineageException.Code.FORBIDDEN));
+        List<String> tokens = service.dataSubjects(caller(ImpactService.SUBJECTS_SCOPE), report.impactId());
+
+        assertThat(tokens).hasSize((int) report.summary().dataSubjects()).isSorted();
+        assertThat(audit).singleElement().satisfies(e -> {
+            assertThat(e.action()).isEqualTo("impact.data_subjects_read");
+            assertThat(e.attributes()).containsEntry("subjects", Integer.toString(tokens.size()));
+        });
+    }
+
+    @Test
     void refusesCallersWithoutScopeAndInvalidScopes() {
         assertThatThrownBy(() -> service.compute(caller(ImpactService.READ_SCOPE), versionScope("ver_1")))
                 .isInstanceOfSatisfying(LineageException.class,

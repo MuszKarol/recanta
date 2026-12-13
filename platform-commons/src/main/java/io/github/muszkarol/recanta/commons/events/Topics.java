@@ -31,6 +31,8 @@ public final class Topics {
     public static final String NOTIFICATION_SENT = "recanta.notification.sent.v1";
     public static final String NOTIFICATION_FAILED = "recanta.notification.failed.v1";
     public static final String NOTIFICATION_READ = "recanta.notification.read.v1";
+    public static final String BREACH_REPORT_DRAFTED = "recanta.compliance.breach_report_drafted.v1";
+    public static final String BREACH_REPORT_DECIDED = "recanta.compliance.breach_report_decided.v1";
     public static final String AUDIT = "recanta.audit.event.v1";
 
     private Topics() {}
