@@ -9,6 +9,7 @@ import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ class InMemoryCatalog
     final Map<String, KnowledgeSpace> spaces = new LinkedHashMap<>();
     final Map<String, Document> documents = new LinkedHashMap<>();
     final Map<String, DocumentVersion> versions = new LinkedHashMap<>();
+    final Map<String, VersionScreening> screenings = new LinkedHashMap<>();
     final Map<String, ReviewTask> tasks = new LinkedHashMap<>();
     final Map<String, String> artifacts = new LinkedHashMap<>();
     final List<String> publishedTopics = new ArrayList<>();
@@ -81,6 +83,16 @@ class InMemoryCatalog
     @Override
     public List<DocumentVersion> findVersions(String tenantId, Collection<String> versionIds) {
         return versions.values().stream().filter(v -> versionIds.contains(v.id())).toList();
+    }
+
+    @Override
+    public void saveScreening(VersionScreening screening) {
+        screenings.put(screening.versionId(), screening);
+    }
+
+    @Override
+    public List<VersionScreening> findScreenings(String tenantId, Collection<String> versionIds) {
+        return screenings.values().stream().filter(s -> versionIds.contains(s.versionId())).toList();
     }
 
     @Override

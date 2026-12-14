@@ -11,6 +11,7 @@ import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewDecision;
 import io.github.muszkarol.recanta.catalog.domain.ReviewPolicy;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -95,7 +97,8 @@ class JdbcRepositoriesIT {
         DomainEventPublisher events = (topic, event) -> { };
         var pipeline = new CurationPipelineService(spaces, documents,
                 new JdbcReviewTaskRepository(jdbc, JsonMapper.builder().build()), artifacts, events,
-                Clock.fixed(T0, ZoneOffset.UTC), Duration.ofHours(72), new CatalogReviews(events, Clock.systemUTC()));
+                Clock.fixed(T0, ZoneOffset.UTC), Duration.ofHours(72),
+                new CatalogReviews(events, Clock.systemUTC()), false);
         spaces.save(new KnowledgeSpace("spc_up", "acme", "Uploads", "owner-1", Classification.INTERNAL,
                 "pseudonymize", "recursive-800", "bge-m3", 365, ReviewPolicy.strict(), false, T0));
 
@@ -105,5 +108,15 @@ class JdbcRepositoriesIT {
         assertThat(documents.findVersion("acme", "ver_up")).get().extracting(DocumentVersion::status)
                 .isEqualTo(VersionStatus.UPLOADED);
         assertThat(artifacts.find("acme", "ver_up", ArtifactType.RAW)).contains("s3://raw/ver_up");
+
+        var screening = new VersionScreening("acme", "ver_up", true, null, Map.of("PERSON", 2, "PHONE", 1),
+                "Polityka zwrotów.", List.of("zwroty"), "pl", Classification.CONFIDENTIAL, T0);
+        documents.saveScreening(screening);
+        documents.saveScreening(screening);
+        var failed = new VersionScreening("acme", "ver_up", false, "down", Map.of(), null, List.of(), null, null, T0);
+
+        assertThat(documents.findScreenings("acme", List.of("ver_up"))).containsExactly(screening);
+        documents.saveScreening(failed);
+        assertThat(documents.findScreenings("acme", List.of("ver_up"))).containsExactly(failed);
     }
 }

@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.catalog.application;
 
 import io.github.muszkarol.recanta.catalog.domain.ReviewDecision;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
@@ -13,6 +14,7 @@ import io.github.muszkarol.recanta.contracts.model.ReviewStatus;
 import io.github.muszkarol.recanta.contracts.model.ReviewerRole;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -31,13 +33,31 @@ public class CatalogReviews {
     }
 
     void requested(ReviewTask task, String documentTitle, int versionNumber, Classification classification,
-            int suspiciousInstructions) {
+            int suspiciousInstructions, @Nullable VersionScreening screening) {
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("documentId", task.documentId());
+        details.put("versionId", task.versionId());
+        details.put("classification", classification.name());
+        details.put("suspiciousInstructions", String.valueOf(suspiciousInstructions));
+        if (screening != null) {
+            details.put("screened", String.valueOf(screening.screened()));
+            details.put("residualPii", String.valueOf(screening.residualTotal()));
+            if (screening.note() != null) {
+                details.put("screeningNote", screening.note());
+            }
+            if (screening.suggestedClassification() != null) {
+                details.put("suggestedClassification", screening.suggestedClassification().name());
+            }
+            if (screening.summary() != null) {
+                details.put("summary", screening.summary());
+            }
+            if (!screening.keywords().isEmpty()) {
+                details.put("keywords", String.join(", ", screening.keywords()));
+            }
+        }
         var payload = new ReviewRequested(task.tenantId(), ReviewKind.DOCUMENT_VERSION, task.id(),
                 documentTitle + " v" + versionNumber, List.of(task.spaceId()), task.submittedBy(),
-                task.requiredApprovals(), List.of(STEWARD), Map.of("documentId", task.documentId(), "versionId",
-                        task.versionId(), "classification", classification.name(), "suspiciousInstructions",
-                        String.valueOf(suspiciousInstructions)),
-                task.createdAt(), task.dueAt());
+                task.requiredApprovals(), List.of(STEWARD), details, task.createdAt(), task.dueAt());
         events.publish(Topics.REVIEW_REQUESTED,
                 EventEnvelope.of("review.requested", task.tenantId(), null, payload, clock.instant()));
     }

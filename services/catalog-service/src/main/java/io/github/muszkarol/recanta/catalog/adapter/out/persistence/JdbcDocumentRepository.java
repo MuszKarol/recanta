@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.catalog.adapter.out.persistence;
 import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import java.sql.Array;
@@ -12,7 +13,9 @@ import java.sql.Timestamp;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -98,6 +101,53 @@ class JdbcDocumentRepository implements DocumentRepository {
         return jdbc.sql("SELECT * FROM document_version WHERE tenant_id = :tenant AND id IN (:ids) ORDER BY id")
                 .param("tenant", tenantId).param("ids", versionIds)
                 .query(JdbcDocumentRepository::mapVersion).list();
+    }
+
+    @Override
+    public void saveScreening(VersionScreening s) {
+        List<String> types = List.copyOf(new TreeMap<>(s.residualPii()).keySet());
+        jdbc.sql("""
+                INSERT INTO version_screening (version_id, tenant_id, screened, note, residual_types, residual_counts,
+                    summary, keywords, language, suggested_classification, screened_at)
+                VALUES (:version, :tenant, :screened, :note, :types, :counts, :summary, :keywords, :language,
+                    :suggested, :at)
+                ON CONFLICT (version_id) DO UPDATE SET screened = EXCLUDED.screened, note = EXCLUDED.note,
+                    residual_types = EXCLUDED.residual_types, residual_counts = EXCLUDED.residual_counts,
+                    summary = EXCLUDED.summary, keywords = EXCLUDED.keywords, language = EXCLUDED.language,
+                    suggested_classification = EXCLUDED.suggested_classification, screened_at = EXCLUDED.screened_at
+                """)
+                .param("version", s.versionId()).param("tenant", s.tenantId()).param("screened", s.screened())
+                .param("note", s.note()).param("types", types.toArray(String[]::new))
+                .param("counts", types.stream().map(s.residualPii()::get).toArray(Integer[]::new))
+                .param("summary", s.summary()).param("keywords", s.keywords().toArray(String[]::new))
+                .param("language", s.language())
+                .param("suggested", s.suggestedClassification() == null ? null : s.suggestedClassification().level())
+                .param("at", Timestamp.from(s.screenedAt()))
+                .update();
+    }
+
+    @Override
+    public List<VersionScreening> findScreenings(String tenantId, Collection<String> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("SELECT * FROM version_screening WHERE tenant_id = :tenant AND version_id IN (:ids)")
+                .param("tenant", tenantId).param("ids", versionIds)
+                .query(JdbcDocumentRepository::mapScreening).list();
+    }
+
+    private static VersionScreening mapScreening(ResultSet rs, int row) throws SQLException {
+        String[] types = (String[]) rs.getArray("residual_types").getArray();
+        Integer[] counts = (Integer[]) rs.getArray("residual_counts").getArray();
+        Map<String, Integer> residual = new TreeMap<>();
+        for (int i = 0; i < types.length; i++) {
+            residual.put(types[i], counts[i]);
+        }
+        int suggested = rs.getInt("suggested_classification");
+        return new VersionScreening(rs.getString("tenant_id"), rs.getString("version_id"),
+                rs.getBoolean("screened"), rs.getString("note"), residual, rs.getString("summary"),
+                Arrays.asList((String[]) rs.getArray("keywords").getArray()), rs.getString("language"),
+                rs.wasNull() ? null : Classification.ofLevel(suggested), rs.getTimestamp("screened_at").toInstant());
     }
 
     private static Document mapDocument(ResultSet rs, int row) throws SQLException {
