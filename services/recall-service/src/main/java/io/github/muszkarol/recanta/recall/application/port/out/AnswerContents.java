@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 public interface AnswerContents {
 
     record Stored(String answerId, @Nullable String question, String answer, String subjectId, String agentId,
-            @Nullable String purpose, List<String> citedChunkIds) {
+            @Nullable String userId, @Nullable String purpose, List<String> citedChunkIds) {
 
         public Stored {
             citedChunkIds = citedChunkIds == null ? List.of() : List.copyOf(citedChunkIds);

@@ -41,7 +41,7 @@ class RemediationTest {
         contentReads.add(answerId + "|" + purpose);
         return answerId.equals("ans_2") ? Optional.empty()
                 : Optional.of(new AnswerContents.Stored(answerId, "How long is the refund period?",
-                        "The refund period is 14 days.", "anna", "support-bot", "support", List.of("chk_1")));
+                        "The refund period is 14 days.", "anna", "support-bot", "anna", "support", List.of("chk_1")));
     };
     final CallerContext steward = new CallerContext("acme", "steward-agent", null, "steward-agent", null, null, null,
             Set.of(RemediationInputs.SCOPE));

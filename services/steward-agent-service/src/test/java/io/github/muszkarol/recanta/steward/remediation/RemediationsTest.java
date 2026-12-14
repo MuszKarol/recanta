@@ -100,7 +100,7 @@ class RemediationsTest {
             clock);
 
     static Stored stored(String question, String answer) {
-        return new Stored(question, answer, "anna", "support-bot", "support");
+        return new Stored(question, answer, "anna", "support-bot", "anna", "support");
     }
 
     @Test

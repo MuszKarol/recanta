@@ -33,13 +33,12 @@ public class RetrievalSimulator implements RemediationPorts.Simulator {
     @Override
     public List<RemediationPorts.Chunk> search(String tenantId, RemediationPorts.Stored original,
             List<String> versionIds, String reason) {
-        String userId = original.subjectId().equals(original.agentId()) ? null : original.subjectId();
         Results results;
         try {
             results = http.post().uri("/internal/retrieval/simulate")
                     .attributes(RequestAttributeClientRegistrationIdResolver.clientRegistrationId(
                             registrationForTenant.apply(tenantId)))
-                    .body(new SimulateRequest(original.question(), userId, original.agentId(), original.purpose(),
+                    .body(new SimulateRequest(original.question(), original.userId(), original.agentId(), original.purpose(),
                             versionIds, topK, reason))
                     .retrieve().body(Results.class);
         } catch (HttpClientErrorException e) {
