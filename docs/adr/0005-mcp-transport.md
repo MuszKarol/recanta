@@ -14,3 +14,5 @@ mcp-server uses Spring AI 2.1 with the stateless Streamable HTTP transport, SYNC
 ## Consequences
 
 No sticky sessions; mcp-server scales behind round-robin. A legacy endpoint is not needed unless pilot clients require the 2025-11-25 protocol.
+
+Resources follow the design: `recanta://spaces/{spaceId}`, `recanta://documents/{documentId}` and `recanta://revocations`, with `recanta://revocations/since/{cursor}` for the next page. A document resource carries the same data notice as tool results. A downstream refusal is returned as an invalid-params error with its reason code, never as an internal error.
