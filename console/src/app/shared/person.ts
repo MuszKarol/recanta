@@ -1,7 +1,9 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { AuthService } from '../core/auth';
 
-/** "you" for the signed-in user, a short id for everyone else. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** "you" for the signed-in user, a short id for other accounts, anything else as it is. */
 @Pipe({ name: 'person', pure: false })
 export class PersonPipe implements PipeTransform {
   private readonly auth = inject(AuthService);
@@ -10,6 +12,9 @@ export class PersonPipe implements PipeTransform {
     if (!userId) {
       return '-';
     }
-    return userId === this.auth.userId() ? 'you' : userId.slice(0, 8);
+    if (userId === this.auth.userId()) {
+      return 'you';
+    }
+    return UUID.test(userId) ? userId.slice(0, 8) : userId;
   }
 }
