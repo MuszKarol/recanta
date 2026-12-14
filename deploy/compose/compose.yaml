@@ -382,6 +382,7 @@ services:
     image: ghcr.io/muszkarol/recanta/model-gateway:${RECANTA_VERSION:-0.1.0-SNAPSHOT}
     environment:
       <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/models
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       # Only these hosts may serve models marked LOCAL; add the host of OLLAMA_URL when it runs elsewhere.
       MODEL_LOCAL_HOSTS: ${MODEL_LOCAL_HOSTS:-ollama,host.docker.internal,localhost}
