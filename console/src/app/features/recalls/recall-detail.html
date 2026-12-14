@@ -50,7 +50,8 @@
             }
           </div>
           <div class="card-body small text-secondary border-top">
-            {{ i.targets.length }} versions in scope, depth {{ i.summary.depthReached }}
+            {{ i.targets.length }} {{ i.targets.length === 1 ? 'version' : 'versions' }} in scope,
+            depth {{ i.summary.depthReached }}
             @if (derived()) {
               ({{ derived() }} derived from answers)
             }
@@ -220,7 +221,9 @@
         <tbody>
           @for (e of p.items; track e.type + e.partyId) {
             <tr>
-              <td class="mono">{{ e.partyId }}</td>
+              <td class="mono" [title]="e.partyId">
+                {{ e.type === 'USER' ? (e.partyId | person) : e.partyId }}
+              </td>
               <td>{{ e.type.toLowerCase() }}</td>
               <td>{{ e.level.toLowerCase() }}</td>
               <td>{{ e.answerIds.length }}</td>
