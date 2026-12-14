@@ -69,10 +69,22 @@ export interface VersionScreening {
   screenedAt: string;
 }
 
+/** Quality score and duplicates found by cleaning-service for one version. */
+export interface VersionCleaning {
+  tenantId: string;
+  versionId: string;
+  qualityScore: number;
+  qualityIssues: string[];
+  duplicateOf: string | null;
+  exactDuplicate: boolean;
+  cleanedAt: string;
+}
+
 export interface DocumentDetails {
   document: KnowledgeDocument;
   versions: DocumentVersion[];
   screenings: VersionScreening[];
+  cleanings: VersionCleaning[];
 }
 
 export interface Upload {

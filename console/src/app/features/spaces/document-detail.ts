@@ -6,6 +6,7 @@ import {
   CatalogApi,
   DocumentDetails,
   DocumentVersion,
+  VersionCleaning,
   VersionScreening,
 } from '../../core/api/catalog';
 import { PipelineApi, PipelineRun } from '../../core/api/pipeline';
@@ -13,7 +14,7 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { PipelineTimeline } from '../pipeline/pipeline-timeline';
-import { residualTotal, screeningFor } from './screening-rules';
+import { cleaningFor, issueLabel, residualTotal, screeningFor } from './screening-rules';
 
 const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 
@@ -88,6 +89,29 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                   }
                 </td>
               </tr>
+              @if (cleaning(d, v); as c) {
+                <tr>
+                  <td colspan="6" class="small">
+                    <span class="text-secondary me-2">Cleaning</span>
+                    <span
+                      class="badge me-2"
+                      [class.text-bg-light]="c.qualityIssues.length === 0"
+                      [class.border]="c.qualityIssues.length === 0"
+                      [class.text-bg-warning]="c.qualityIssues.length > 0"
+                      >Quality {{ c.qualityScore }}</span
+                    >
+                    @for (i of c.qualityIssues; track i) {
+                      <span class="text-secondary me-2">{{ label(i) }}</span>
+                    }
+                    @if (c.duplicateOf) {
+                      <span class="badge text-bg-danger me-2">{{
+                        c.exactDuplicate ? 'Duplicate' : 'Near duplicate'
+                      }}</span>
+                      <span class="mono">{{ c.duplicateOf }}</span>
+                    }
+                  </td>
+                </tr>
+              }
               @if (screening(d, v); as s) {
                 <tr>
                   <td colspan="6" class="small">
@@ -154,6 +178,14 @@ export class DocumentDetail {
       const id = this.id();
       untracked(() => this.load(id));
     });
+  }
+
+  protected cleaning(d: DocumentDetails, v: DocumentVersion): VersionCleaning | undefined {
+    return cleaningFor(d, v.id);
+  }
+
+  protected label(issue: string): string {
+    return issueLabel(issue);
   }
 
   protected screening(d: DocumentDetails, v: DocumentVersion): VersionScreening | undefined {
