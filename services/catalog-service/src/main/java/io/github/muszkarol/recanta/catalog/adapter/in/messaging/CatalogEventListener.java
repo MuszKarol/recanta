@@ -11,6 +11,7 @@ import io.github.muszkarol.recanta.commons.outbox.InboxDeduplicator;
 import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
+import io.github.muszkarol.recanta.contracts.events.DocumentScreened;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
 import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
@@ -70,6 +71,12 @@ class CatalogEventListener {
     @KafkaListener(topics = Topics.DOCUMENT_PII_PROCESSED, groupId = CONSUMER)
     void onPiiProcessed(String message) {
         handle(message, DocumentPiiProcessed.class, pipeline::onPiiProcessed);
+    }
+
+    @Transactional
+    @KafkaListener(topics = Topics.DOCUMENT_SCREENED, groupId = CONSUMER)
+    void onScreened(String message) {
+        handle(message, DocumentScreened.class, pipeline::onScreened);
     }
 
     @Transactional

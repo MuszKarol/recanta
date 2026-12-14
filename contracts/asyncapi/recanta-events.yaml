@@ -20,6 +20,9 @@ channels:
   documentPiiProcessed:
     address: recanta.curation.document_pii_processed.v1
     messages: { DocumentPiiProcessed: { payload: { $ref: "../src/main/avro/DocumentPiiProcessed.avsc" } } }
+  documentScreened:
+    address: recanta.curation.document_screened.v1
+    messages: { DocumentScreened: { payload: { $ref: "../src/main/avro/DocumentScreened.avsc" } } }
   documentApproved:
     address: recanta.curation.document_approved.v1
     messages: { DocumentApproved: { payload: { $ref: "../src/main/avro/DocumentApproved.avsc" } } }

@@ -95,6 +95,12 @@ recanta:
         url: ${OPENBAO_URL:}
         token: ${OPENBAO_TOKEN:}
         key-prefix: recanta-remediation-
+    screening:
+      enabled: ${STEWARD_SCREENING_ENABLED:false}
+      window-chars: 6000
+      max-windows: 20
+      metadata-chars: 4000
+      max-spans: 200
 
 management:
   endpoints:

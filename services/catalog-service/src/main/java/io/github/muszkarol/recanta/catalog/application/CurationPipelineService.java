@@ -10,7 +10,9 @@ import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
+import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.context.Ids;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
@@ -19,11 +21,13 @@ import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
 import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
+import io.github.muszkarol.recanta.contracts.events.DocumentScreened;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Applies curation pipeline events to the catalog and decides between automatic approval and review. */
@@ -37,11 +41,13 @@ public class CurationPipelineService {
     private final DomainEventPublisher events;
     private final Clock clock;
     private final Duration reviewSla;
+    private final boolean screening;
     private final CatalogReviews reviewQueue;
 
+    /** @param screening wait for the steward agent's {@link DocumentScreened} before deciding on review */
     public CurationPipelineService(SpaceRepository spaces, DocumentRepository documents, ReviewTaskRepository reviews,
             ArtifactRepository artifacts, DomainEventPublisher events, Clock clock, Duration reviewSla,
-            CatalogReviews reviewQueue) {
+            CatalogReviews reviewQueue, boolean screening) {
         this.spaces = spaces;
         this.documents = documents;
         this.reviews = reviews;
@@ -50,6 +56,7 @@ public class CurationPipelineService {
         this.clock = clock;
         this.reviewSla = reviewSla;
         this.reviewQueue = reviewQueue;
+        this.screening = screening;
     }
 
     public void onUploaded(DocumentUploaded e) {
@@ -96,21 +103,49 @@ public class CurationPipelineService {
                 .orElseThrow(() -> CatalogException.notFound("Space", doc.spaceId()));
         DocumentVersion processed = version.moveTo(VersionStatus.PII_PROCESSED, now);
         artifacts.save(e.tenantId(), e.versionId(), ArtifactType.ANONYMIZED, e.anonymizedObjectUri());
+        if (screening) {
+            documents.saveVersion(processed);
+            return;
+        }
+        decide(processed, doc, space, e.anonymizedObjectUri(), e.suspiciousInstructions(), null, now);
+    }
 
-        if (space.reviewPolicy().needsHumanReview(processed.classification(), e.suspiciousInstructions())) {
+    /** Only a version still waiting after privacy-service is decided; a repeated event changes nothing. */
+    public void onScreened(DocumentScreened e) {
+        DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
+        if (version.status() != VersionStatus.PII_PROCESSED) {
+            return;
+        }
+        Document doc = documents.findDocument(e.tenantId(), version.documentId())
+                .orElseThrow(() -> CatalogException.notFound("Document", version.documentId()));
+        KnowledgeSpace space = spaces.findSpace(e.tenantId(), doc.spaceId())
+                .orElseThrow(() -> CatalogException.notFound("Space", doc.spaceId()));
+        var found = new VersionScreening(e.tenantId(), e.versionId(), e.screened(), e.note(), e.residualPii(),
+                e.summary(), e.keywords(), e.language(), e.suggestedClassification() == null ? null
+                        : Classification.ofLevel(Math.clamp(e.suggestedClassification(), 0, 3)), e.screenedAt());
+        documents.saveScreening(found);
+        decide(version, doc, space, e.anonymizedObjectUri(), e.suspiciousInstructions(), found, clock.instant());
+    }
+
+    private void decide(DocumentVersion processed, Document doc, KnowledgeSpace space, String anonymizedObjectUri,
+            int suspiciousInstructions, @Nullable VersionScreening found, Instant now) {
+        boolean human = space.reviewPolicy().needsHumanReview(processed.classification(), suspiciousInstructions)
+                || (found != null && found.needsHumanReview(processed.classification()));
+        if (human) {
             documents.saveVersion(processed.moveTo(VersionStatus.IN_REVIEW, now));
-            var task = new ReviewTask(Ids.newId("rvw", now), e.tenantId(), doc.spaceId(), doc.id(), version.id(),
-                    version.createdBy(), space.reviewPolicy().requiredApprovals(processed.classification()),
-                    ReviewTask.Status.OPEN, List.of(), now, now.plus(reviewSla));
+            var task = new ReviewTask(Ids.newId("rvw", now), processed.tenantId(), doc.spaceId(), doc.id(),
+                    processed.id(), processed.createdBy(),
+                    space.reviewPolicy().requiredApprovals(processed.classification()), ReviewTask.Status.OPEN,
+                    List.of(), now, now.plus(reviewSla));
             reviews.save(task);
-            reviewQueue.requested(task, doc.title(), version.number(), processed.classification(),
-                    e.suspiciousInstructions());
+            reviewQueue.requested(task, doc.title(), processed.number(), processed.classification(),
+                    suspiciousInstructions, found);
         } else {
             documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
-            var payload = new DocumentApproved(e.tenantId(), doc.spaceId(), doc.id(), version.id(), null, true, now,
-                    processed.classification().level(), e.anonymizedObjectUri(), doc.title());
+            var payload = new DocumentApproved(processed.tenantId(), doc.spaceId(), doc.id(), processed.id(), null,
+                    true, now, processed.classification().level(), anonymizedObjectUri, doc.title());
             events.publish(Topics.DOCUMENT_APPROVED,
-                    EventEnvelope.of("document.approved", e.tenantId(), null, payload, now));
+                    EventEnvelope.of("document.approved", processed.tenantId(), null, payload, now));
         }
     }
 

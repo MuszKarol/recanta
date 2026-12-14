@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.catalog.application.port.out;
 
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -21,4 +22,8 @@ public interface DocumentRepository {
     List<DocumentVersion> findVersions(String tenantId, String documentId);
 
     List<DocumentVersion> findVersions(String tenantId, Collection<String> versionIds);
+
+    void saveScreening(VersionScreening screening);
+
+    List<VersionScreening> findScreenings(String tenantId, Collection<String> versionIds);
 }

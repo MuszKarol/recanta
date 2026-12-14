@@ -116,7 +116,9 @@ public class CatalogService {
         Document doc = documents.findDocument(caller.tenantId(), documentId)
                 .orElseThrow(() -> CatalogException.notFound("Document", documentId));
         requireRole(caller, "viewer", doc.spaceId());
-        return new DocumentDetails(doc, documents.findVersions(caller.tenantId(), documentId));
+        List<DocumentVersion> versions = documents.findVersions(caller.tenantId(), documentId);
+        return new DocumentDetails(doc, versions,
+                documents.findScreenings(caller.tenantId(), versions.stream().map(DocumentVersion::id).toList()));
     }
 
     public DocumentVersion withdraw(CallerContext caller, String versionId, String reason) {

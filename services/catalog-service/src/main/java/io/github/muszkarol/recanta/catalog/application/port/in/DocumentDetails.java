@@ -2,6 +2,8 @@ package io.github.muszkarol.recanta.catalog.application.port.in;
 
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
+import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import java.util.List;
 
-public record DocumentDetails(Document document, List<DocumentVersion> versions) {}
+/** @param screenings the steward agent's findings and suggestions for those versions it screened */
+public record DocumentDetails(Document document, List<DocumentVersion> versions, List<VersionScreening> screenings) {}

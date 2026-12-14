@@ -55,9 +55,24 @@ export interface DocumentVersion {
   replacementVersionId: string | null;
 }
 
+/** The steward agent's second PII pass and metadata suggestions for one version. */
+export interface VersionScreening {
+  tenantId: string;
+  versionId: string;
+  screened: boolean;
+  note: string | null;
+  residualPii: Record<string, number>;
+  summary: string | null;
+  keywords: string[];
+  language: string | null;
+  suggestedClassification: Classification | null;
+  screenedAt: string;
+}
+
 export interface DocumentDetails {
   document: KnowledgeDocument;
   versions: DocumentVersion[];
+  screenings: VersionScreening[];
 }
 
 export interface Upload {

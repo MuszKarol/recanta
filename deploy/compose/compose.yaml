@@ -302,6 +302,7 @@ services:
     environment:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/catalog
+      CATALOG_SCREENING: ${SCREENING_ENABLED:-true}
 
   ingestion-service:
     <<: *service
@@ -346,6 +347,7 @@ services:
       RECALL_URL: http://recall-service:8080
       RETRIEVAL_URL: http://retrieval-service:8080
       STEWARD_REMEDIATION_ENABLED: ${STEWARD_REMEDIATION_ENABLED:-true}
+      STEWARD_SCREENING_ENABLED: ${SCREENING_ENABLED:-true}
       REMEDIATION_CONTENT_KEY: ${REMEDIATION_CONTENT_KEY:?set REMEDIATION_CONTENT_KEY in .env}
 
   privacy-service:

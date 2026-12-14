@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.muszkarol.recanta.catalog.adapter.out.authz.RelationsSpaceAccess;
 import io.github.muszkarol.recanta.catalog.application.port.in.CreateSpaceCommand;
 import io.github.muszkarol.recanta.catalog.domain.CatalogException;
+import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
@@ -13,11 +14,13 @@ import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.authz.InMemoryRelations;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Classification;
+import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
 import io.github.muszkarol.recanta.contracts.events.DocumentApproved;
 import io.github.muszkarol.recanta.contracts.events.DocumentCleaned;
 import io.github.muszkarol.recanta.contracts.events.DocumentExtracted;
 import io.github.muszkarol.recanta.contracts.events.DocumentPiiProcessed;
+import io.github.muszkarol.recanta.contracts.events.DocumentScreened;
 import io.github.muszkarol.recanta.contracts.events.DocumentUploaded;
 import io.github.muszkarol.recanta.contracts.events.KnowledgeRecalled;
 import io.github.muszkarol.recanta.contracts.events.ReviewDecisionMade;
@@ -52,7 +55,11 @@ class CatalogFlowTest {
 
     private final CatalogService catalog = new CatalogService(store, store, access, store, audit::add, clock);
     private final CurationPipelineService pipeline =
-            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue);
+            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue,
+                    false);
+    private final CurationPipelineService screening =
+            new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue,
+                    true);
     private final ReviewService reviews =
             new ReviewService(store, store, store, access, store, audit::add, clock, reviewQueue);
     private final RecallContainmentService containment =
@@ -74,13 +81,18 @@ class CatalogFlowTest {
     }
 
     private void ingest(String docId, String versionId, int number, int suspicious) {
-        pipeline.onUploaded(new DocumentUploaded("acme", space.id(), docId, versionId, number, "s3://raw/" + versionId,
+        ingest(pipeline, docId, versionId, number, suspicious);
+    }
+
+    private void ingest(CurationPipelineService target, String docId, String versionId, int number,
+            int suspicious) {
+        target.onUploaded(new DocumentUploaded("acme", space.id(), docId, versionId, number, "s3://raw/" + versionId,
                 "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of("pricing")));
-        pipeline.onExtracted(new DocumentExtracted("acme", space.id(), docId, versionId, "s3://text/" + versionId,
+        target.onExtracted(new DocumentExtracted("acme", space.id(), docId, versionId, "s3://text/" + versionId,
                 "pl", 1200, T0, false, 3, 0, Map.of()));
-        pipeline.onCleaned(new DocumentCleaned("acme", space.id(), docId, versionId, "s3://clean/" + versionId, "pl",
+        target.onCleaned(new DocumentCleaned("acme", space.id(), docId, versionId, "s3://clean/" + versionId, "pl",
                 1180, 95, List.of("OCR"), null, false, T0));
-        pipeline.onPiiProcessed(new DocumentPiiProcessed("acme", docId, versionId, "s3://anon/" + versionId,
+        target.onPiiProcessed(new DocumentPiiProcessed("acme", docId, versionId, "s3://anon/" + versionId,
                 Map.of("EMAIL", 2), 1, suspicious, T0));
     }
 
@@ -225,5 +237,50 @@ class CatalogFlowTest {
                 "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of()));
 
         assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.APPROVED);
+    }
+
+    private static DocumentScreened screened(String versionId, boolean complete, Map<String, Integer> residual,
+            Integer suggested) {
+        return new DocumentScreened("acme", "doc_1", versionId, "s3://anon/" + versionId, 0, complete,
+                complete ? null : "Second PII pass failed: down", residual, List.of(), "Cennik usług.",
+                List.of("cennik"), "pl", suggested, T0);
+    }
+
+    @Test
+    void withScreeningTheVersionWaitsForTheStewardAgentAndKeepsItsSuggestions() {
+        ingest(screening, "doc_1", "ver_1", 1, 0);
+
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.PII_PROCESSED);
+        assertThat(store.publishedTopics).isEmpty();
+
+        screening.onScreened(screened("ver_1", true, Map.of(), 1));
+        screening.onScreened(screened("ver_1", true, Map.of(), 1));
+
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.APPROVED);
+        assertThat(store.publishedTopics).containsExactly(Topics.DOCUMENT_APPROVED);
+        assertThat(catalog.document(owner, "doc_1").screenings()).singleElement().satisfies(v -> {
+            assertThat(v.summary()).isEqualTo("Cennik usług.");
+            assertThat(v.suggestedClassification()).isEqualTo(Classification.INTERNAL);
+        });
+    }
+
+    @Test
+    void residualDataAFailedPassOrAHigherClassificationNeedAHuman() {
+        ingest(screening, "doc_1", "ver_1", 1, 0);
+        ingest(screening, "doc_1", "ver_2", 2, 0);
+        ingest(screening, "doc_1", "ver_3", 3, 0);
+
+        screening.onScreened(screened("ver_1", true, Map.of("PERSON", 2), 1));
+        screening.onScreened(screened("ver_2", false, Map.of(), null));
+        screening.onScreened(screened("ver_3", true, Map.of(), 3));
+
+        assertThat(store.versions.values()).extracting(DocumentVersion::status).containsOnly(VersionStatus.IN_REVIEW);
+        assertThat(store.publishedEvents).extracting(EventEnvelope::payload)
+                .filteredOn(ReviewRequested.class::isInstance).map(ReviewRequested.class::cast)
+                .extracting(r -> r.details().get("residualPii"), r -> r.details().get("screened"),
+                        r -> r.details().get("suggestedClassification"))
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("2", "true", "INTERNAL"),
+                        org.assertj.core.groups.Tuple.tuple("0", "false", null),
+                        org.assertj.core.groups.Tuple.tuple("0", "true", "RESTRICTED"));
     }
 }

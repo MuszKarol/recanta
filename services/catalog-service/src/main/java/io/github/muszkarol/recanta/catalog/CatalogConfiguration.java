@@ -42,9 +42,10 @@ class CatalogConfiguration {
     @Bean
     CurationPipelineService curationPipelineService(SpaceRepository spaces, DocumentRepository documents,
             ReviewTaskRepository reviews, ArtifactRepository artifacts, DomainEventPublisher events, Clock clock,
-            @Value("${recanta.catalog.review-sla:72h}") Duration reviewSla, CatalogReviews reviewQueue) {
+            @Value("${recanta.catalog.review-sla:72h}") Duration reviewSla, CatalogReviews reviewQueue,
+            @Value("${recanta.catalog.screening:false}") boolean screening) {
         return new CurationPipelineService(spaces, documents, reviews, artifacts, events, clock, reviewSla,
-                reviewQueue);
+                reviewQueue, screening);
     }
 
     @Bean

@@ -31,6 +31,9 @@ server:
 recanta:
   security:
     audiences: [catalog-service, console]
+  catalog:
+    # wait for steward-agent's second PII pass before deciding on review
+    screening: ${CATALOG_SCREENING:false}
   openfga:
     api-url: ${OPENFGA_URL:http://localhost:8090}
     store-id: ${OPENFGA_STORE_ID:}
