@@ -30,8 +30,13 @@ public record StewardProperties(
         }
     }
 
-    /** @param model chat model to ask; model-gateway's default when absent */
-    public record Models(String url, String clientRegistration, @Nullable String model) {}
+    /** @param model chat model to ask; model-gateway's default when absent or blank */
+    public record Models(String url, String clientRegistration, @Nullable String model) {
+
+        public Models {
+            model = model == null || model.isBlank() ? null : model;
+        }
+    }
 
     /**
      * Answer remediation after approved recalls of outdated or wrong knowledge.
