@@ -5,12 +5,14 @@ import io.github.muszkarol.recanta.mcp.KnowledgeTypes.AnswerReport;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.Delivery;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.DocumentView;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.Recipient;
-import io.github.muszkarol.recanta.mcp.KnowledgeTypes.RevocationPage;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SearchRequest;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SearchResponse;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SpaceView;
 import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.modern.McpException;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpResource;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -31,6 +33,8 @@ public class KnowledgeTools {
     public record SpacesResult(List<SpaceView> spaces) {}
 
     public record AckResult(String revocationId, boolean acknowledged) {}
+
+    public record DocumentResource(String notice, DocumentView document) {}
 
     private final KnowledgeClient client;
     private final JsonMapper json;
@@ -97,7 +101,38 @@ public class KnowledgeTools {
     @McpResource(uri = "recanta://revocations", name = "revocations", mimeType = "application/json",
             description = "Recalled knowledge the agent must remove, newest first")
     public String revocations(McpModernSyncRequestContext ctx) {
-        RevocationPage page = client.revocations(CallerToken.token(ctx.transportContext()), null);
-        return json.writeValueAsString(page);
+        return read(() -> client.revocations(CallerToken.token(ctx.transportContext()), null));
+    }
+
+    @McpResource(uri = "recanta://revocations/since/{cursor}", name = "revocations-since",
+            mimeType = "application/json", description = "Revocations after nextCursor of an earlier page")
+    public String revocationsSince(McpModernSyncRequestContext ctx, String cursor) {
+        return read(() -> client.revocations(CallerToken.token(ctx.transportContext()), cursor));
+    }
+
+    @McpResource(uri = "recanta://spaces/{spaceId}", name = "space", mimeType = "application/json",
+            description = "A knowledge space available to the agent for the current user")
+    public String space(McpModernSyncRequestContext ctx, String spaceId) {
+        McpTransportContext t = ctx.transportContext();
+        return read(() -> client.spaces(CallerToken.token(t), CallerToken.model(t)).stream()
+                .filter(s -> s.spaceId().equals(spaceId)).findFirst()
+                .orElseThrow(() -> new ToolFailure("NOT_FOUND", "No space " + spaceId + " for this agent and user")));
+    }
+
+    @McpResource(uri = "recanta://documents/{documentId}", name = "document", mimeType = "application/json",
+            description = "The published version of a document, anonymized to the level of the grant")
+    public String document(McpModernSyncRequestContext ctx, String documentId) {
+        McpTransportContext t = ctx.transportContext();
+        return read(() -> new DocumentResource(DATA_NOTICE,
+                client.document(CallerToken.token(t), CallerToken.model(t), documentId, null)));
+    }
+
+    /** Downstream refusals reach the agent with their reason code instead of as an internal error. */
+    private String read(Supplier<Object> body) {
+        try {
+            return json.writeValueAsString(body.get());
+        } catch (ToolFailure e) {
+            throw McpException.invalidParams(e.getMessage(), Map.of("reason", e.reason()));
+        }
     }
 }
