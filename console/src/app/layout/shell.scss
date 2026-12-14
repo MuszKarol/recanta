@@ -1,29 +1,146 @@
-@use '../../theme' as theme;
+@use '../../theme' as t;
 
 .layout {
   display: flex;
-  min-height: calc(100vh - 56px);
+  min-height: 100vh;
 }
 
 .sidebar {
-  width: 220px;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: 232px;
+  height: 100vh;
   flex-shrink: 0;
+  padding: 1.125rem 0.75rem 0.75rem;
+  background: t.$subtle;
+  border-right: 1px solid t.$border;
+  overflow-y: auto;
+}
 
-  .nav-link {
-    color: theme.$body-color;
-    border-left: 3px solid transparent;
-    padding-left: 1.25rem;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.625rem 1rem;
+  color: t.$text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.mark {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: t.$accent;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 2px solid #fff;
+    border-right-color: transparent;
+    border-radius: 2px;
+  }
+}
+
+.group {
+  margin-top: 0.875rem;
+
+  h2 {
+    margin: 0 0.625rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: t.$faint;
+  }
+
+  a {
+    display: block;
+    padding: 0.375rem 0.625rem;
+    border-radius: 5px;
+    color: t.$muted;
+    font-size: 0.84375rem;
+    text-decoration: none;
+
+    &:hover {
+      color: t.$text;
+      background: rgba(t.$text, 0.035);
+    }
 
     &.active {
-      color: theme.$primary;
-      border-left-color: theme.$primary;
-      background: theme.$light;
-      font-weight: 600;
+      color: t.$text;
+      font-weight: 500;
+      background: t.$surface;
+      box-shadow: 0 0 0 1px t.$border;
     }
   }
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: auto;
+  padding: 0.75rem 0.5rem 0.25rem;
+  border-top: 1px solid t.$border;
+  font-size: 0.8125rem;
+
+  .who {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sub {
+    color: t.$faint;
+    font-size: 0.75rem;
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: t.$accent-soft;
+  color: t.$accent;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sign-out {
+  padding: 0;
+  color: t.$muted;
+  font-size: 0.75rem;
 }
 
 .content {
   flex: 1;
   min-width: 0;
+  padding: 1.75rem 2.25rem 3rem;
+}
+
+@media (max-width: 767.98px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid t.$border;
+  }
+
+  .content {
+    padding: 1.25rem 1rem 2rem;
+  }
 }

@@ -11,6 +11,7 @@ export class AuthService {
 
   readonly userId = signal<string | null>(null);
   readonly userName = signal<string | null>(null);
+  readonly displayName = signal<string | null>(null);
 
   async init(): Promise<void> {
     this.oauth.configure({
@@ -27,6 +28,7 @@ export class AuthService {
     const claims = this.oauth.getIdentityClaims() as Record<string, string> | null;
     this.userId.set(claims?.['sub'] ?? null);
     this.userName.set(claims?.['preferred_username'] ?? claims?.['name'] ?? null);
+    this.displayName.set(claims?.['name'] ?? claims?.['preferred_username'] ?? null);
   }
 
   isLoggedIn(): boolean {
