@@ -9,6 +9,7 @@ import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionCleaning;
 import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
@@ -28,6 +29,7 @@ class InMemoryCatalog
     final Map<String, Document> documents = new LinkedHashMap<>();
     final Map<String, DocumentVersion> versions = new LinkedHashMap<>();
     final Map<String, VersionScreening> screenings = new LinkedHashMap<>();
+    final Map<String, VersionCleaning> cleanings = new LinkedHashMap<>();
     final Map<String, ReviewTask> tasks = new LinkedHashMap<>();
     final Map<String, String> artifacts = new LinkedHashMap<>();
     final List<String> publishedTopics = new ArrayList<>();
@@ -83,6 +85,21 @@ class InMemoryCatalog
     @Override
     public List<DocumentVersion> findVersions(String tenantId, Collection<String> versionIds) {
         return versions.values().stream().filter(v -> versionIds.contains(v.id())).toList();
+    }
+
+    @Override
+    public void saveCleaning(VersionCleaning cleaning) {
+        cleanings.put(cleaning.versionId(), cleaning);
+    }
+
+    @Override
+    public Optional<VersionCleaning> findCleaning(String tenantId, String versionId) {
+        return Optional.ofNullable(cleanings.get(versionId)).filter(c -> c.tenantId().equals(tenantId));
+    }
+
+    @Override
+    public List<VersionCleaning> findCleanings(String tenantId, Collection<String> versionIds) {
+        return cleanings.values().stream().filter(c -> versionIds.contains(c.versionId())).toList();
     }
 
     @Override
