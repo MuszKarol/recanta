@@ -1,17 +1,20 @@
 @if (run(); as r) {
-  <a [routerLink]="['/recalls', r.recallId]" class="small">&larr; Recall {{ r.recallId }}</a>
+  <div class="crumb">
+    <a routerLink="/recalls">Recalls</a> /
+    <a class="mono" [routerLink]="['/recalls', r.recallId]">{{ r.recallId }}</a>
+  </div>
 }
 <rc-error [message]="error()" />
 
 @if (run(); as r) {
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
       <h1 class="page-title mb-1">Answer remediation</h1>
       <div class="small text-secondary">
         Replacement <span class="mono">{{ r.replacementVersionId ?? '-' }}</span> &middot;
         {{ r.changed }} of {{ r.answers }} answers changed
         @if (r.proposedAt) {
-          &middot; proposed {{ r.proposedAt | date: 'yyyy-MM-dd HH:mm' }}
+          &middot; proposed {{ r.proposedAt | date: 'd MMM y, HH:mm' }}
         }
       </div>
     </div>
@@ -37,7 +40,7 @@
     </div>
   } @else if (r.status === 'APPROVED') {
     <div class="alert alert-success" role="status">
-      Approved by {{ r.decidedBy }} on {{ r.decidedAt | date: 'yyyy-MM-dd HH:mm' }}.
+      Approved by {{ r.decidedBy | person }} on {{ r.decidedAt | date: 'd MMM y, HH:mm' }}.
     </div>
   }
 

@@ -121,7 +121,7 @@
           <td class="mono small">
             {{ g.agentId }}
             <div class="text-secondary" [title]="g.requestedBy">
-              requested {{ g.createdAt | date: 'yyyy-MM-dd' }}
+              requested {{ g.createdAt | date: 'd MMM y' }}
               @if (g.renewalOf) {
                 &middot; renews <span class="mono">{{ g.renewalOf }}</span>
               }
@@ -131,7 +131,7 @@
           <td class="small">{{ g.purposes.join(', ') }}</td>
           <td>{{ g.maxLevel }} &middot; {{ g.anonymization.toLowerCase() }}</td>
           <td class="text-nowrap" [class.text-danger]="expiresSoon(g)">
-            {{ g.expiresAt | date: 'yyyy-MM-dd' }}
+            {{ g.expiresAt | date: 'd MMM y' }}
             @if (expiresSoon(g)) {
               <div class="small">expires soon</div>
             }

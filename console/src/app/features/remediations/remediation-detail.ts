@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import { RemediationApi, RemediationItem, RunView } from '../../core/api/remediations';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 
 /** Corrected answers of one recall, for the steward who approves them in the review queue. */
 @Component({
   selector: 'rc-remediation-detail',
-  imports: [DatePipe, RouterLink, ErrorAlert, StatusBadge],
+  imports: [DatePipe, RouterLink, ErrorAlert, StatusBadge, PersonPipe],
   templateUrl: './remediation-detail.html',
 })
 export class RemediationDetail implements OnInit {

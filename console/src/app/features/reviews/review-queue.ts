@@ -14,7 +14,8 @@ import {
 import { AuthService } from '../../core/auth';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
-import { StatusBadge } from '../../shared/status-badge';
+import { PersonPipe } from '../../shared/person';
+import { StatusBadge, statusLabel } from '../../shared/status-badge';
 
 const KIND_LABELS: Record<string, string> = {
   DOCUMENT_VERSION: 'Document',
@@ -25,23 +26,42 @@ const KIND_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'rc-review-queue',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, PersonPipe],
+  styles: `
+    .item {
+      max-width: 28rem;
+    }
+    .kind {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--rc-faint);
+    }
+    .signals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.375rem;
+    }
+    .signals:empty {
+      display: none;
+    }
+  `,
   template: `
-    <div class="d-flex align-items-center justify-content-between mb-3">
-      <h1 class="page-title mb-0">Review queue</h1>
-      <div>
-        <label class="visually-hidden" for="review-status">Status</label>
-        <select
-          id="review-status"
-          class="form-select form-select-sm"
-          [ngModel]="status()"
-          (ngModelChange)="show($event)"
+    <h1 class="page-title mb-3">Review queue</h1>
+    <div class="tabs" role="tablist" aria-label="Status">
+      @for (s of statuses; track s) {
+        <button
+          type="button"
+          role="tab"
+          [class.active]="s === status()"
+          [attr.aria-selected]="s === status()"
+          (click)="show(s)"
         >
-          @for (s of statuses; track s) {
-            <option [value]="s">{{ s.toLowerCase() }}</option>
-          }
-        </select>
-      </div>
+          {{ label(s) }}
+        </button>
+      }
     </div>
     <rc-error [message]="error()" />
     <div class="card">
@@ -58,43 +78,40 @@ const KIND_LABELS: Record<string, string> = {
         <tbody>
           @for (r of items(); track r.id) {
             <tr>
-              <td>
-                <span class="badge text-bg-light border me-1">{{ kind(r) }}</span>
-                <a [routerLink]="link(r)">{{ r.title }}</a>
-                <div class="small text-secondary mono">{{ r.spaceIds.join(', ') }}</div>
-                @if (r.details['screened'] === 'false') {
-                  <span class="badge text-bg-warning me-1">Not fully screened</span>
-                }
-                @if (r.details['residualPii'] && r.details['residualPii'] !== '0') {
-                  <span class="badge text-bg-danger me-1"
-                    >Residual PII: {{ r.details['residualPii'] }}</span
-                  >
-                }
-                @if (r.details['qualityScore']; as q) {
-                  <span
-                    class="badge me-1"
-                    [class.text-bg-warning]="!!r.details['qualityIssues']"
-                    [class.text-bg-light]="!r.details['qualityIssues']"
-                    [class.border]="!r.details['qualityIssues']"
-                    [title]="r.details['qualityIssues'] ?? ''"
-                    >Quality {{ q }}</span
-                  >
-                }
-                @if (r.details['duplicateOf']; as dup) {
-                  <span class="badge text-bg-danger me-1" [title]="dup">{{
-                    r.details['exactDuplicate'] === 'true' ? 'Duplicate' : 'Near duplicate'
-                  }}</span>
-                }
-                @if (r.details['suggestedClassification']; as c) {
-                  <span class="badge text-bg-light border me-1"
-                    >Suggested: {{ c.toLowerCase() }}</span
-                  >
-                }
+              <td class="item">
+                <div class="kind">{{ kind(r) }}</div>
+                <a class="fw-medium" [routerLink]="link(r)">{{ r.title }}</a>
+                <div class="mono text-faint">{{ r.spaceIds.join(', ') }}</div>
                 @if (r.details['summary']; as s) {
-                  <div class="small">{{ s }}</div>
+                  <div class="small text-secondary mt-1">{{ s }}</div>
                 }
+                <div class="signals">
+                  @if (r.details['screened'] === 'false') {
+                    <span class="pill pill-warn">Not fully screened</span>
+                  }
+                  @if (r.details['residualPii'] && r.details['residualPii'] !== '0') {
+                    <span class="pill pill-bad">Residual PII: {{ r.details['residualPii'] }}</span>
+                  }
+                  @if (r.details['qualityScore']; as q) {
+                    <span
+                      class="pill"
+                      [class.pill-warn]="!!r.details['qualityIssues']"
+                      [class.pill-neutral]="!r.details['qualityIssues']"
+                      [title]="r.details['qualityIssues'] ?? ''"
+                      >Quality {{ q }}</span
+                    >
+                  }
+                  @if (r.details['duplicateOf']; as dup) {
+                    <span class="pill pill-bad" [title]="dup">{{
+                      r.details['exactDuplicate'] === 'true' ? 'Duplicate' : 'Near duplicate'
+                    }}</span>
+                  }
+                  @if (r.details['suggestedClassification']; as c) {
+                    <span class="pill pill-neutral">Suggested: {{ c.toLowerCase() }}</span>
+                  }
+                </div>
               </td>
-              <td class="mono small" [title]="r.submittedBy">{{ who(r.submittedBy) }}</td>
+              <td class="small" [title]="r.submittedBy">{{ r.submittedBy | person }}</td>
               <td>
                 {{ r.approvedBy.length }} / {{ r.requiredApprovals }}
                 <div class="small text-secondary">
@@ -102,7 +119,7 @@ const KIND_LABELS: Record<string, string> = {
                 </div>
               </td>
               <td class="text-nowrap" [class.text-danger]="r.overdue">
-                {{ r.dueAt ? (r.dueAt | date: 'yyyy-MM-dd HH:mm') : '-' }}
+                {{ r.dueAt ? (r.dueAt | date: 'd MMM, HH:mm') : '-' }}
               </td>
               <td>
                 @if (r.canDecide) {
@@ -174,6 +191,7 @@ export class ReviewQueue {
   private readonly auth = inject(AuthService);
 
   protected readonly statuses = REVIEW_STATUSES;
+  protected readonly label = statusLabel;
   protected readonly classifications = CLASSIFICATIONS;
   protected readonly status = signal<ReviewStatus>('OPEN');
   protected readonly items = signal<ReviewItem[]>([]);
@@ -206,10 +224,6 @@ export class ReviewQueue {
       default:
         return ['/grants'];
     }
-  }
-
-  protected who(userId: string): string {
-    return userId === this.auth.userId() ? 'you' : userId.slice(0, 8);
   }
 
   /** Why the caller cannot decide on an open item; nothing for a closed one. */

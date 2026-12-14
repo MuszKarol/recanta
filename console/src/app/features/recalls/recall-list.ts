@@ -5,30 +5,28 @@ import { RouterLink } from '@angular/router';
 import { Recall, RecallApi, RecallStatus } from '../../core/api/recalls';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
-import { StatusBadge } from '../../shared/status-badge';
+import { StatusBadge, statusLabel } from '../../shared/status-badge';
 import { RECALL_STEPS } from './recall-rules';
 
 @Component({
   selector: 'rc-recall-list',
   imports: [RouterLink, FormsModule, DatePipe, StatusBadge, ErrorAlert],
   template: `
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h1 class="page-title mb-0">Recalls</h1>
-      <a class="btn btn-primary" routerLink="/recalls/new">New recall</a>
-    </div>
-    <div class="mb-3" style="max-width: 16rem">
-      <label class="form-label small text-secondary" for="status">Status</label>
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+      <h1 class="page-title mb-0 me-auto">Recalls</h1>
+      <label class="visually-hidden" for="status">Status</label>
       <select
         id="status"
-        class="form-select form-select-sm"
+        class="form-select form-select-sm w-auto"
         [ngModel]="status()"
         (ngModelChange)="filter($event)"
       >
-        <option [ngValue]="null">All</option>
+        <option [ngValue]="null">All statuses</option>
         @for (s of statuses; track s) {
-          <option [ngValue]="s">{{ s.toLowerCase() }}</option>
+          <option [ngValue]="s">{{ label(s) }}</option>
         }
       </select>
+      <a class="btn btn-primary btn-sm" routerLink="/recalls/new">New recall</a>
     </div>
     <rc-error [message]="error()" />
     <div class="card">
@@ -53,7 +51,7 @@ import { RECALL_STEPS } from './recall-rules';
               <td><rc-status [value]="r.severity" /></td>
               <td><rc-status [value]="r.status" /></td>
               <td class="text-truncate" style="max-width: 24rem">{{ r.reason }}</td>
-              <td>{{ r.openedAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td class="text-nowrap">{{ r.openedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
             <tr>
@@ -68,6 +66,7 @@ import { RECALL_STEPS } from './recall-rules';
   `,
 })
 export class RecallList {
+  protected readonly label = statusLabel;
   private readonly api = inject(RecallApi);
 
   protected readonly statuses: RecallStatus[] = [...RECALL_STEPS, 'CANCELLED'];

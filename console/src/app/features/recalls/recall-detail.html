@@ -1,23 +1,28 @@
-<a class="small" routerLink="/recalls">&larr; Recalls</a>
+<div class="crumb">
+  <a routerLink="/recalls">Recalls</a> /
+  <span class="mono">{{ recall()?.recallId }}</span>
+</div>
 <rc-error [message]="error()" />
 @if (recall(); as r) {
-  <div class="d-flex flex-wrap align-items-center gap-2 my-2">
-    <h1 class="page-title mb-0 mono">{{ r.recallId }}</h1>
+  <h1 class="page-title mb-2">{{ r.reason }}</h1>
+  <div class="page-meta mb-4">
     <rc-status [value]="r.status" />
     <rc-status [value]="r.severity" />
-    <span class="badge text-bg-light border">{{ r.type.toLowerCase() }}</span>
+    <span class="pill pill-neutral">{{ label(r.type) }}</span>
+    <span
+      >Opened by {{ r.openedBy | person }} &middot; {{ r.openedAt | date: 'd MMM, HH:mm' }}</span
+    >
   </div>
-  <p class="mb-3">{{ r.reason }}</p>
 
   @if (r.status !== 'CANCELLED') {
-    <ol class="steps mb-4" aria-label="Progress">
+    <ol class="steps" aria-label="Progress">
       @for (step of steps; track step; let i = $index) {
         <li
-          [class.done]="i <= current()"
+          [class.done]="i < current() || r.status === 'CLOSED'"
           [class.current]="i === current()"
           [attr.aria-current]="i === current() ? 'step' : null"
         >
-          {{ step }}
+          {{ label(step) }}
         </li>
       }
     </ol>
@@ -26,66 +31,55 @@
   <div class="row g-3 mb-3">
     <div class="col-lg-8">
       <div class="card h-100">
-        <div class="card-header bg-white fw-semibold">Reach</div>
-        <div class="card-body">
+        <div class="card-header d-flex justify-content-between">
+          <span>Reach</span>
           @if (impact(); as i) {
-            <div class="row text-center g-3">
-              <div class="col">
-                <div class="metric">{{ i.summary.agents | number }}</div>
-                <div class="small text-secondary">agents</div>
-              </div>
-              <div class="col">
-                <div class="metric">{{ i.summary.users | number }}</div>
-                <div class="small text-secondary">users</div>
-              </div>
-              <div class="col">
-                <div class="metric">{{ i.summary.external | number }}</div>
-                <div class="small text-secondary">external</div>
-              </div>
-              <div class="col">
-                <div class="metric">{{ i.summary.answers | number }}</div>
-                <div class="small text-secondary">answers</div>
-              </div>
-              <div class="col">
-                <div class="metric">{{ i.summary.artifacts | number }}</div>
-                <div class="small text-secondary">artifacts</div>
-              </div>
-              <div class="col">
-                <div class="metric">{{ i.summary.dataSubjects | number }}</div>
-                <div class="small text-secondary">data subjects</div>
-              </div>
-            </div>
-            <div class="small text-secondary mt-3">
-              {{ i.targets.length }} versions in scope, depth {{ i.summary.depthReached }}
-              @if (derived()) {
-                ({{ derived() }} derived from answers)
-              }
-              @if (i.summary.truncated) {
-                <span class="text-warning">(depth limit reached)</span>
-              }
-              @if (i.summary.dataCategories.length) {
-                &middot; personal data: {{ i.summary.dataCategories.join(', ') }}
-              }
-              &middot; report <span class="mono">{{ i.hash.slice(0, 12) }}</span> computed
-              {{ i.computedAt | date: 'yyyy-MM-dd HH:mm' }}
-            </div>
-          } @else {
-            <p class="text-secondary mb-0">Computing reach...</p>
+            <span class="fw-normal text-faint small">
+              report <span class="mono">{{ i.hash.slice(0, 12) }}</span> &middot;
+              {{ i.computedAt | date: 'd MMM, HH:mm' }}
+            </span>
           }
         </div>
+        @if (impact(); as i) {
+          <div class="stats">
+            @for (m of metrics(i.summary); track m.label) {
+              <div class="stat" [class.zero]="!m.value">
+                <div class="metric">{{ m.value | number }}</div>
+                <div class="small text-secondary">{{ m.label }}</div>
+              </div>
+            }
+          </div>
+          <div class="card-body small text-secondary border-top">
+            {{ i.targets.length }} {{ i.targets.length === 1 ? 'version' : 'versions' }} in scope,
+            depth {{ i.summary.depthReached }}
+            @if (derived()) {
+              ({{ derived() }} derived from answers)
+            }
+            @if (i.summary.truncated) {
+              <span class="text-warning">(depth limit reached)</span>
+            }
+            @if (i.summary.dataCategories.length) {
+              &middot; personal data: {{ i.summary.dataCategories.join(', ') }}
+            }
+          </div>
+        } @else {
+          <div class="card-body">
+            <p class="text-secondary mb-0">Computing reach...</p>
+          </div>
+        }
       </div>
     </div>
     <div class="col-lg-4">
       <div class="card h-100">
-        <div class="card-header bg-white fw-semibold">Decision</div>
+        <div class="card-header">Decision</div>
         <div class="card-body">
           <dl class="small mb-3">
             <dt>Opened</dt>
-            <dd>{{ r.openedBy }}, {{ r.openedAt | date: 'yyyy-MM-dd HH:mm' }}</dd>
+            <dd>{{ r.openedBy | person }}, {{ r.openedAt | date: 'd MMM y, HH:mm' }}</dd>
             <dt>Approvals</dt>
             <dd>
               @for (a of r.approvals; track a.actorId) {
-                <div>{{ a.actorId }} ({{ a.role.toLowerCase().replace('_', ' ') }})</div>
+                <div>{{ a.actorId | person }} ({{ a.role.toLowerCase().replace('_', ' ') }})</div>
               } @empty {
                 <div class="text-secondary">none</div>
               }
@@ -98,12 +92,12 @@
             @if (deadline(); as d) {
               <dt>GDPR deadline</dt>
               <dd [class.text-danger]="(deadlineHours() ?? 0) < 24">
-                {{ d | date: 'yyyy-MM-dd HH:mm' }} ({{ deadlineHours() }} h left)
+                {{ d | date: 'd MMM y, HH:mm' }} ({{ deadlineHours() }} h left)
               </dd>
             }
             @if (r.closeReason) {
               <dt>{{ r.status === 'CANCELLED' ? 'Cancelled' : 'Closed' }}</dt>
-              <dd>{{ r.closedBy }}: {{ r.closeReason }}</dd>
+              <dd>{{ r.closedBy | person }}: {{ r.closeReason }}</dd>
             }
           </dl>
           @if (actions(); as a) {
@@ -150,7 +144,7 @@
   </div>
 
   @if (actions()?.approveNotifications) {
-    <div class="card mb-3 border-warning">
+    <div class="card mb-3 attention">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
@@ -184,8 +178,10 @@
 
   @if (exposures(); as p) {
     <div class="card mb-3">
-      <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center">
-        <span class="fw-semibold me-auto">Affected parties ({{ p.total | number }})</span>
+      <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+        <span class="me-auto"
+          >Affected parties <span class="text-faint fw-normal">{{ p.total | number }}</span></span
+        >
         <label class="visually-hidden" for="level">Minimum level</label>
         <select
           id="level"
@@ -211,7 +207,7 @@
           }
         </select>
       </div>
-      <table class="table table-sm mb-0">
+      <table class="table mb-0">
         <thead>
           <tr>
             <th>Party</th>
@@ -225,12 +221,14 @@
         <tbody>
           @for (e of p.items; track e.type + e.partyId) {
             <tr>
-              <td class="mono">{{ e.partyId }}</td>
+              <td class="mono" [title]="e.partyId">
+                {{ e.type === 'USER' ? (e.partyId | person) : e.partyId }}
+              </td>
               <td>{{ e.type.toLowerCase() }}</td>
               <td>{{ e.level.toLowerCase() }}</td>
               <td>{{ e.answerIds.length }}</td>
               <td class="small">{{ e.agentIds.join(', ') }}</td>
-              <td>{{ e.lastAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td class="text-nowrap">{{ e.lastAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
             <tr>
@@ -240,7 +238,7 @@
         </tbody>
       </table>
       @if (pages() > 1) {
-        <div class="card-footer bg-white d-flex justify-content-end gap-2 align-items-center small">
+        <div class="card-footer d-flex justify-content-end gap-2 align-items-center small">
           <button
             type="button"
             class="btn btn-sm btn-outline-secondary"
@@ -264,8 +262,8 @@
   }
 
   @if (remediation(); as m) {
-    <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 mb-3">
-      <span class="fw-semibold">Answer remediation</span>
+    <div class="card card-body flex-row d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="fw-medium">Answer remediation</span>
       <rc-status [value]="m.status" />
       <span class="text-secondary">{{ m.changed }} of {{ m.answers }} answers changed</span>
       @if (m.status !== 'QUEUED') {
@@ -277,64 +275,70 @@
   <div class="row g-3">
     <div class="col-xl-6">
       <div class="card">
-        <div class="card-header bg-white fw-semibold">Agent revocations</div>
-        <table class="table table-sm mb-0">
-          <thead>
-            <tr>
-              <th>Agent</th>
-              <th>Document</th>
-              <th>Deadline</th>
-              <th>Status</th>
-              <th>Removed</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (v of revocations(); track v.revocationId) {
+        <div class="card-header">Agent revocations</div>
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
               <tr>
-                <td class="mono">{{ v.agentId }}</td>
-                <td class="mono">{{ v.documentId }}</td>
-                <td>{{ v.ackDeadline | date: 'yyyy-MM-dd HH:mm' }}</td>
-                <td><rc-status [value]="v.status" /></td>
-                <td>{{ v.removedCount ?? '-' }}</td>
+                <th>Agent</th>
+                <th>Document</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Removed</th>
               </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="text-center text-secondary py-3">None issued</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (v of revocations(); track v.revocationId) {
+                <tr>
+                  <td class="mono">{{ v.agentId }}</td>
+                  <td class="mono">{{ v.documentId }}</td>
+                  <td class="text-nowrap">{{ v.ackDeadline | date: 'd MMM y, HH:mm' }}</td>
+                  <td><rc-status [value]="v.status" /></td>
+                  <td>{{ v.removedCount ?? '-' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-secondary py-3">None issued</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div class="col-xl-6">
       <div class="card">
-        <div class="card-header bg-white fw-semibold">Notifications</div>
-        <table class="table table-sm mb-0">
-          <thead>
-            <tr>
-              <th>Recipient</th>
-              <th>Channel</th>
-              <th>Status</th>
-              <th>Sent</th>
-              <th>Read</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (n of notifications(); track n.notificationId) {
+        <div class="card-header">Notifications</div>
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
               <tr>
-                <td class="mono">{{ n.address ?? n.recipientId }}</td>
-                <td>{{ n.channel.toLowerCase() }}</td>
-                <td><rc-status [value]="n.status" /></td>
-                <td>{{ n.sentAt | date: 'MM-dd HH:mm' }}</td>
-                <td>{{ n.readAt | date: 'MM-dd HH:mm' }}</td>
+                <th>Recipient</th>
+                <th>Channel</th>
+                <th>Status</th>
+                <th>Sent</th>
+                <th>Read</th>
               </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="text-center text-secondary py-3">None drafted</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (n of notifications(); track n.notificationId) {
+                <tr>
+                  <td class="mono" [title]="n.recipientId">
+                    {{ n.address ?? (n.recipientId | person) }}
+                  </td>
+                  <td>{{ n.channel.toLowerCase() }}</td>
+                  <td><rc-status [value]="n.status" /></td>
+                  <td class="text-nowrap">{{ n.sentAt | date: 'd MMM, HH:mm' }}</td>
+                  <td class="text-nowrap">{{ n.readAt | date: 'd MMM, HH:mm' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-secondary py-3">None drafted</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

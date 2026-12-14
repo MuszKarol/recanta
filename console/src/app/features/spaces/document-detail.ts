@@ -12,6 +12,7 @@ import {
 import { PipelineApi, PipelineRun } from '../../core/api/pipeline';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 import { PipelineTimeline } from '../pipeline/pipeline-timeline';
 import { cleaningFor, issueLabel, residualTotal, screeningFor } from './screening-rules';
@@ -20,13 +21,24 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 
 @Component({
   selector: 'rc-document-detail',
-  imports: [DatePipe, FormsModule, RouterLink, StatusBadge, ErrorAlert, PipelineTimeline],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    StatusBadge,
+    ErrorAlert,
+    PipelineTimeline,
+    PersonPipe,
+  ],
   template: `
     <rc-error [message]="error()" />
     @if (details(); as d) {
-      <a class="small" [routerLink]="['/spaces', d.document.spaceId]">&larr; Space</a>
-      <h1 class="page-title mt-2">{{ d.document.title }}</h1>
-      <p class="small text-secondary">
+      <div class="crumb">
+        <a routerLink="/spaces">Spaces</a> /
+        <a class="mono" [routerLink]="['/spaces', d.document.spaceId]">{{ d.document.spaceId }}</a>
+      </div>
+      <h1 class="page-title mb-2">{{ d.document.title }}</h1>
+      <p class="page-meta mb-4">
         <span class="mono">{{ d.document.id }}</span> &middot; {{ d.document.source }}
         @if (d.document.tags.length) {
           &middot; {{ d.document.tags.join(', ') }}
@@ -61,7 +73,10 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                 </td>
                 <td><rc-status [value]="v.status" /></td>
                 <td>{{ v.classification.toLowerCase() }}</td>
-                <td>{{ v.createdAt | date: 'yyyy-MM-dd HH:mm' }} by {{ v.createdBy }}</td>
+                <td>
+                  <span class="text-nowrap">{{ v.createdAt | date: 'd MMM y, HH:mm' }}</span>
+                  <div class="small text-secondary">by {{ v.createdBy | person }}</div>
+                </td>
                 <td>
                   @if (v.recallId) {
                     <a class="mono" [routerLink]="['/recalls', v.recallId]">{{ v.recallId }}</a>

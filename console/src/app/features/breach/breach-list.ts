@@ -58,7 +58,7 @@ import { DeadlineState, deadlineState, hoursLeft } from './breach-rules';
               <td><rc-status [value]="v.report.status" /></td>
               <td>{{ v.report.risk ? v.report.risk.toLowerCase() : '-' }}</td>
               <td class="text-nowrap" [class]="tone(state(v))">
-                {{ v.report.deadline ? (v.report.deadline | date: 'yyyy-MM-dd HH:mm') : '-' }}
+                {{ v.report.deadline ? (v.report.deadline | date: 'd MMM y, HH:mm') : '-' }}
                 @switch (state(v)) {
                   @case ('overdue') {
                     <div class="small">overdue</div>
