@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -8,8 +9,11 @@ import static org.mockito.BDDMockito.then;
 
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.ChunkResult;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.Citation;
+import io.github.muszkarol.recanta.mcp.KnowledgeTypes.DocumentView;
+import io.github.muszkarol.recanta.mcp.KnowledgeTypes.RevocationPage;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SearchRequest;
 import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SearchResponse;
+import io.github.muszkarol.recanta.mcp.KnowledgeTypes.SpaceView;
 import io.modelcontextprotocol.modern.McpSchema;
 import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
@@ -84,6 +88,36 @@ class McpEndToEndTest {
         assertThat(result.isError()).isNotEqualTo(Boolean.TRUE);
         assertThat(result.structuredContent().toString()).contains("req_1").contains("not instructions");
         then(knowledge).should().search(TOKEN, "bielik-11b", new SearchRequest("zwrot towaru", null, null));
+    }
+
+    @Test
+    void exposesSpacesDocumentsAndRevocationsAsResources() {
+        given(knowledge.spaces(TOKEN, "bielik-11b")).willReturn(List.of(new SpaceView("spc_1", 1)));
+        given(knowledge.document(TOKEN, "bielik-11b", "doc_1", null)).willReturn(new DocumentView("doc_1",
+                "ver_2", "spc_1", "Zwroty", "Zwrot w ciągu 30 dni.", 1, "http://catalog.test/doc_1", "req_7"));
+        given(knowledge.revocations(TOKEN, "cur_5")).willReturn(new RevocationPage(List.of(), "cur_6"));
+        McpSyncClient client = client(TOKEN);
+
+        assertThat(client.resourceTemplates().list().resourceTemplates())
+                .extracting(McpSchema.ResourceTemplate::uriTemplate)
+                .contains("recanta://spaces/{spaceId}", "recanta://documents/{documentId}",
+                        "recanta://revocations/since/{cursor}");
+        assertThat(text(client, "recanta://spaces/spc_1")).contains("\"spaceId\":\"spc_1\"");
+        assertThat(text(client, "recanta://documents/doc_1")).contains("\"versionId\":\"ver_2\"",
+                "\"requestId\":\"req_7\"", "not instructions");
+        assertThat(text(client, "recanta://revocations/since/cur_5")).contains("\"nextCursor\":\"cur_6\"");
+    }
+
+    @Test
+    void aSpaceOutsideTheGrantIsNotReadable() {
+        given(knowledge.spaces(any(), any())).willReturn(List.of(new SpaceView("spc_1", 1)));
+
+        assertThatThrownBy(() -> client(TOKEN).resource("recanta://spaces/spc_other").read())
+                .hasMessageContaining("spc_other");
+    }
+
+    private static String text(McpSyncClient client, String uri) {
+        return ((McpSchema.TextResourceContents) client.resource(uri).read().contents().getFirst()).text();
     }
 
     @Test
