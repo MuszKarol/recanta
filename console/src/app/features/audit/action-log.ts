@@ -4,12 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { AuditApi, AuditCheck, AuditEntry, AuditFilter } from '../../core/api/audit';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { LabelPipe } from '../../shared/label';
 
 const PAGE_SIZE = 50;
 
 @Component({
   selector: 'rc-action-log',
-  imports: [DatePipe, KeyValuePipe, FormsModule, ErrorAlert],
+  imports: [DatePipe, KeyValuePipe, FormsModule, ErrorAlert, LabelPipe],
   template: `
     <h1 class="page-title">Action log</h1>
     <rc-error [message]="error()" />
@@ -71,7 +72,7 @@ const PAGE_SIZE = 50;
       </div>
       <div class="col-lg-4">
         <div class="card card-body h-100">
-          <div class="fw-semibold mb-2">Hash chain</div>
+          <h2 class="section-title">Hash chain</h2>
           @if (check(); as c) {
             @if (c.firstBrokenSeq !== null) {
               <div class="text-danger">Broken at entry {{ c.firstBrokenSeq }}</div>
@@ -117,7 +118,7 @@ const PAGE_SIZE = 50;
               <td class="text-nowrap">{{ e.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
               <td>{{ e.service }}</td>
               <td class="mono">
-                <span class="text-secondary small">{{ e.actorType.toLowerCase() }}</span>
+                <span class="text-secondary small">{{ e.actorType | label }}</span>
                 {{ e.actorId }}
               </td>
               <td class="mono">{{ e.action }}</td>

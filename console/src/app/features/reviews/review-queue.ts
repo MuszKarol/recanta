@@ -16,6 +16,7 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { PersonPipe } from '../../shared/person';
 import { StatusBadge, statusLabel } from '../../shared/status-badge';
+import { LabelPipe } from '../../shared/label';
 
 const KIND_LABELS: Record<string, string> = {
   DOCUMENT_VERSION: 'Document',
@@ -26,7 +27,7 @@ const KIND_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'rc-review-queue',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, PersonPipe],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, PersonPipe, LabelPipe],
   styles: `
     .item {
       max-width: 28rem;
@@ -107,7 +108,7 @@ const KIND_LABELS: Record<string, string> = {
                     }}</span>
                   }
                   @if (r.details['suggestedClassification']; as c) {
-                    <span class="pill pill-neutral">Suggested: {{ c.toLowerCase() }}</span>
+                    <span class="pill pill-neutral">Suggested: {{ c | label }}</span>
                   }
                 </div>
               </td>
@@ -144,7 +145,7 @@ const KIND_LABELS: Record<string, string> = {
                           {{ r.details['classification']?.toLowerCase() }}
                         </option>
                         @for (c of classifications; track c; let level = $index) {
-                          <option [ngValue]="level">{{ c.toLowerCase() }}</option>
+                          <option [ngValue]="level">{{ c | label }}</option>
                         }
                       </select>
                     }

@@ -42,13 +42,23 @@ import {
   missingRoles,
   stepIndex,
 } from './recall-rules';
+import { LabelPipe } from '../../shared/label';
 
 const REFRESH_MS = 10_000;
 const PAGE_SIZE = 25;
 
 @Component({
   selector: 'rc-recall-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, StatusBadge, ErrorAlert, PersonPipe],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    StatusBadge,
+    ErrorAlert,
+    PersonPipe,
+    LabelPipe,
+  ],
   templateUrl: './recall-detail.html',
   styleUrl: './recall-detail.scss',
 })

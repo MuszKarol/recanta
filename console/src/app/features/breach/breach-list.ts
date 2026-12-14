@@ -12,10 +12,11 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { DeadlineState, deadlineState, hoursLeft } from './breach-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-breach-list',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, LabelPipe],
   template: `
     <div class="d-flex align-items-center justify-content-between mb-3">
       <h1 class="page-title mb-0">Breach reports</h1>
@@ -28,7 +29,7 @@ import { DeadlineState, deadlineState, hoursLeft } from './breach-rules';
           (ngModelChange)="show($event)"
         >
           @for (s of statuses; track s) {
-            <option [value]="s">{{ s.replaceAll('_', ' ').toLowerCase() }}</option>
+            <option [value]="s">{{ s | label }}</option>
           }
           <option value="">all</option>
         </select>
@@ -56,7 +57,7 @@ import { DeadlineState, deadlineState, hoursLeft } from './breach-rules';
                 <div class="small text-secondary">v{{ v.report.version }}</div>
               </td>
               <td><rc-status [value]="v.report.status" /></td>
-              <td>{{ v.report.risk ? v.report.risk.toLowerCase() : '-' }}</td>
+              <td>{{ v.report.risk | label }}</td>
               <td class="text-nowrap" [class]="tone(state(v))">
                 {{ v.report.deadline ? (v.report.deadline | date: 'd MMM y, HH:mm') : '-' }}
                 @switch (state(v)) {
@@ -73,9 +74,9 @@ import { DeadlineState, deadlineState, hoursLeft } from './breach-rules';
               </td>
               <td>
                 @if (v.report.decision; as d) {
-                  {{ d.decision.replaceAll('_', ' ').toLowerCase() }}
+                  {{ d.decision | label }}
                   @if (d.late) {
-                    <span class="badge text-bg-danger ms-1">late</span>
+                    <span class="badge text-bg-danger ms-1">Late</span>
                   }
                 } @else {
                   -

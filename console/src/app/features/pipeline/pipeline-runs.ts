@@ -7,10 +7,11 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { stageLabel, waiting } from './pipeline-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-pipeline-runs',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, LabelPipe],
   template: `
     <div class="d-flex align-items-center justify-content-between mb-3">
       <h1 class="page-title mb-0">Pipeline</h1>
@@ -23,7 +24,7 @@ import { stageLabel, waiting } from './pipeline-rules';
           (ngModelChange)="show($event)"
         >
           @for (s of states; track s) {
-            <option [value]="s">{{ s.toLowerCase() }}</option>
+            <option [value]="s">{{ s | label }}</option>
           }
           <option value="">all</option>
         </select>

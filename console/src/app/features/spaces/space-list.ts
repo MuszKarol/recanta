@@ -9,10 +9,12 @@ import {
 } from '../../core/api/catalog';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { LabelPipe } from '../../shared/label';
+import { StatusBadge } from '../../shared/status-badge';
 
 @Component({
   selector: 'rc-space-list',
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlert],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlert, LabelPipe, StatusBadge],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h1 class="page-title mb-0">Knowledge spaces</h1>
@@ -32,7 +34,7 @@ import { ErrorAlert } from '../../shared/error-alert';
             <label class="form-label" for="classification">Default classification</label>
             <select id="classification" class="form-select" formControlName="defaultClassification">
               @for (c of classifications; track c) {
-                <option [value]="c">{{ c.toLowerCase() }}</option>
+                <option [value]="c">{{ c | label }}</option>
               }
             </select>
           </div>
@@ -82,14 +84,14 @@ import { ErrorAlert } from '../../shared/error-alert';
               <td>
                 <a [routerLink]="['/spaces', s.id]">{{ s.name }}</a>
               </td>
-              <td>{{ s.defaultClassification.toLowerCase() }}</td>
-              <td>{{ s.reviewPolicy.reviewRequired ? 'required' : 'auto' }}</td>
+              <td>{{ s.defaultClassification | label }}</td>
+              <td>{{ s.reviewPolicy.reviewRequired ? 'Required' : 'Automatic' }}</td>
               <td>{{ s.retentionDays }} d</td>
               <td>
                 @if (s.frozen) {
-                  <span class="pill dot pill-bad">Frozen</span>
+                  <rc-status value="FROZEN" />
                 } @else {
-                  <span class="pill dot pill-ok">Active</span>
+                  <rc-status value="ACTIVE" />
                 }
               </td>
             </tr>

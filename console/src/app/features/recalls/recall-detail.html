@@ -8,7 +8,7 @@
   <div class="page-meta mb-4">
     <rc-status [value]="r.status" />
     <rc-status [value]="r.severity" />
-    <span class="pill pill-neutral">{{ label(r.type) }}</span>
+    <rc-status [value]="r.type" />
     <span
       >Opened by {{ r.openedBy | person }} &middot; {{ r.openedAt | date: 'd MMM, HH:mm' }}</span
     >
@@ -79,7 +79,7 @@
             <dt>Approvals</dt>
             <dd>
               @for (a of r.approvals; track a.actorId) {
-                <div>{{ a.actorId | person }} ({{ a.role.toLowerCase().replace('_', ' ') }})</div>
+                <div>{{ a.actorId | person }} ({{ a.role | label }})</div>
               } @empty {
                 <div class="text-secondary">none</div>
               }
@@ -191,7 +191,7 @@
         >
           <option [ngValue]="null">All levels</option>
           @for (l of levels; track l) {
-            <option [ngValue]="l">{{ l.toLowerCase() }} and above</option>
+            <option [ngValue]="l">{{ l | label }} and above</option>
           }
         </select>
         <label class="visually-hidden" for="ptype">Party type</label>
@@ -203,7 +203,7 @@
         >
           <option [ngValue]="null">All parties</option>
           @for (t of partyTypes; track t) {
-            <option [ngValue]="t">{{ t.toLowerCase().replace('_', ' ') }}</option>
+            <option [ngValue]="t">{{ t | label }}</option>
           }
         </select>
       </div>
@@ -224,8 +224,8 @@
               <td class="mono" [title]="e.partyId">
                 {{ e.type === 'USER' ? (e.partyId | person) : e.partyId }}
               </td>
-              <td>{{ e.type.toLowerCase() }}</td>
-              <td>{{ e.level.toLowerCase() }}</td>
+              <td>{{ e.type | label }}</td>
+              <td>{{ e.level | label }}</td>
               <td>{{ e.answerIds.length }}</td>
               <td class="small">{{ e.agentIds.join(', ') }}</td>
               <td class="text-nowrap">{{ e.lastAt | date: 'd MMM y, HH:mm' }}</td>
@@ -273,7 +273,7 @@
   }
 
   <div class="row g-3">
-    <div class="col-xl-6">
+    <div class="col-12">
       <div class="card">
         <div class="card-header">Agent revocations</div>
         <div class="table-responsive">
@@ -290,7 +290,7 @@
             <tbody>
               @for (v of revocations(); track v.revocationId) {
                 <tr>
-                  <td class="mono">{{ v.agentId }}</td>
+                  <td class="mono text-nowrap">{{ v.agentId }}</td>
                   <td class="mono">{{ v.documentId }}</td>
                   <td class="text-nowrap">{{ v.ackDeadline | date: 'd MMM y, HH:mm' }}</td>
                   <td><rc-status [value]="v.status" /></td>
@@ -306,7 +306,7 @@
         </div>
       </div>
     </div>
-    <div class="col-xl-6">
+    <div class="col-12">
       <div class="card">
         <div class="card-header">Notifications</div>
         <div class="table-responsive">
@@ -326,7 +326,7 @@
                   <td class="mono" [title]="n.recipientId">
                     {{ n.address ?? (n.recipientId | person) }}
                   </td>
-                  <td>{{ n.channel.toLowerCase() }}</td>
+                  <td>{{ n.channel | label }}</td>
                   <td><rc-status [value]="n.status" /></td>
                   <td class="text-nowrap">{{ n.sentAt | date: 'd MMM, HH:mm' }}</td>
                   <td class="text-nowrap">{{ n.readAt | date: 'd MMM, HH:mm' }}</td>

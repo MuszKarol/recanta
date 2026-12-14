@@ -62,7 +62,7 @@
           <span class="mono small">{{ item.answerId }}</span>
           <rc-status [value]="item.outcome" />
           @if (item.excluded) {
-            <span class="badge text-bg-secondary">left out</span>
+            <span class="badge text-bg-secondary">Left out</span>
           }
         </div>
         @if (editable() && item.outcome === 'CHANGED') {

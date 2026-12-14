@@ -13,10 +13,11 @@ import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { parseIds } from '../recalls/recall-rules';
 import { canRenew, expiresSoon, renewalExpiry } from './grant-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-grants',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, StatusBadge, ErrorAlert],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, StatusBadge, ErrorAlert, LabelPipe],
   templateUrl: './grants.html',
 })
 export class Grants {

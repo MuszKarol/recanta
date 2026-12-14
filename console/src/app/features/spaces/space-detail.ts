@@ -5,10 +5,12 @@ import { RouterLink } from '@angular/router';
 import { CatalogApi, KnowledgeDocument, KnowledgeSpace, Upload } from '../../core/api/catalog';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { LabelPipe } from '../../shared/label';
+import { StatusBadge } from '../../shared/status-badge';
 
 @Component({
   selector: 'rc-space-detail',
-  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert],
+  imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, LabelPipe, StatusBadge],
   template: `
     <div class="crumb"><a routerLink="/spaces">Spaces</a></div>
     <rc-error [message]="error()" />
@@ -16,13 +18,13 @@ import { ErrorAlert } from '../../shared/error-alert';
       <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
         <h1 class="page-title mb-0">{{ s.name }}</h1>
         @if (s.frozen) {
-          <span class="pill dot pill-bad">Frozen</span>
+          <rc-status value="FROZEN" />
         }
       </div>
       <div class="row g-3 mb-3">
         <div class="col-lg-7">
           <div class="card card-body h-100">
-            <div class="fw-semibold mb-2">Upload document</div>
+            <h2 class="section-title">Upload document</h2>
             <div class="row g-2">
               <div class="col-md-5">
                 <label class="visually-hidden" for="title">Title</label>
@@ -56,14 +58,14 @@ import { ErrorAlert } from '../../shared/error-alert';
             @if (uploaded(); as u) {
               <div class="small text-success mt-2">
                 Uploaded version {{ u.number }} of <span class="mono">{{ u.documentId }}</span>:
-                {{ u.status.toLowerCase() }}
+                {{ u.status | label }}
               </div>
             }
           </div>
         </div>
         <div class="col-lg-5">
           <div class="card card-body h-100">
-            <div class="fw-semibold mb-2">{{ s.frozen ? 'Unfreeze space' : 'Freeze space' }}</div>
+            <h2 class="section-title">{{ s.frozen ? 'Unfreeze space' : 'Freeze space' }}</h2>
             <div class="input-group input-group-sm">
               <label class="visually-hidden" for="freeze">Reason</label>
               <input

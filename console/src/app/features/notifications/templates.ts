@@ -14,10 +14,11 @@ import { ErrorAlert } from '../../shared/error-alert';
 import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 import { PLACEHOLDERS, SAMPLE_VALUES, templateProblems } from './template-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-notification-templates',
-  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge, PersonPipe],
+  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge, PersonPipe, LabelPipe],
   template: `
     <h1 class="page-title">Notification templates</h1>
     <rc-error [message]="error()" />
@@ -29,7 +30,7 @@ import { PLACEHOLDERS, SAMPLE_VALUES, templateProblems } from './template-rules'
           [attr.aria-pressed]="type() === t"
           (click)="select(t)"
         >
-          {{ t.charAt(0) + t.slice(1).toLowerCase() }}
+          {{ t | label }}
         </button>
       }
     </div>
