@@ -37,4 +37,18 @@ public interface RecallRepository {
 
     /** False when the notification already had its correction. */
     boolean markCorrected(Notification n, String runId, List<String> answerIds, Instant at);
+
+    /** An approved remediation, kept to correct notifications delivered after the approval. */
+    record ApprovedRemediation(String tenantId, String recallId, String runId, List<String> answerIds) {
+
+        public ApprovedRemediation {
+            answerIds = List.copyOf(answerIds);
+        }
+    }
+
+    /** False when the approval was already kept. */
+    boolean saveApprovedRemediation(ApprovedRemediation approval, Instant at);
+
+    /** Approvals with a delivered notification that shares an answer and has no correction yet. */
+    List<ApprovedRemediation> remediationsToSend(int limit);
 }

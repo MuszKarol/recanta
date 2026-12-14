@@ -10,6 +10,7 @@ import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.application.port.out.RecipientDirectory;
 import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
 import io.github.muszkarol.recanta.recall.domain.Notification;
+import io.github.muszkarol.recanta.recall.domain.NotificationStatus;
 import io.github.muszkarol.recanta.recall.domain.Recall;
 import io.github.muszkarol.recanta.recall.domain.RecallScope;
 import io.github.muszkarol.recanta.recall.domain.RecallStatus;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.jspecify.annotations.Nullable;
@@ -38,6 +40,7 @@ public class InMemoryRecall implements RecallRepository, ImpactClient, Recipient
     public final Map<String, Revocation> revocations = new ConcurrentHashMap<>();
     public final Map<String, Notification> notifications = new ConcurrentHashMap<>();
     public final Map<String, List<String>> corrected = new ConcurrentHashMap<>();
+    public final Map<String, ApprovedRemediation> approvals = new ConcurrentHashMap<>();
     public final Map<String, String> emails = new ConcurrentHashMap<>();
     public final List<Mail> mails = new CopyOnWriteArrayList<>();
     public final List<Published> events = new CopyOnWriteArrayList<>();
@@ -126,6 +129,22 @@ public class InMemoryRecall implements RecallRepository, ImpactClient, Recipient
     @Override
     public boolean markCorrected(Notification n, String runId, List<String> answerIds, Instant at) {
         return corrected.putIfAbsent(n.notificationId(), List.copyOf(answerIds)) == null;
+    }
+
+    @Override
+    public boolean saveApprovedRemediation(ApprovedRemediation approval, Instant at) {
+        return approvals.putIfAbsent(approval.runId(), approval) == null;
+    }
+
+    @Override
+    public List<ApprovedRemediation> remediationsToSend(int limit) {
+        Set<NotificationStatus> delivered = Set.of(NotificationStatus.QUEUED, NotificationStatus.SENT,
+                NotificationStatus.READ);
+        return approvals.values().stream()
+                .filter(a -> notifications.values().stream().anyMatch(n -> n.recallId().equals(a.recallId())
+                        && delivered.contains(n.status()) && !corrected.containsKey(n.notificationId())
+                        && n.answerIds().stream().anyMatch(a.answerIds()::contains)))
+                .sorted(Comparator.comparing(ApprovedRemediation::runId)).limit(limit).toList();
     }
 
     @Override

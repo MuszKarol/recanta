@@ -133,6 +133,29 @@ class RemediationTest {
     }
 
     @Test
+    void peopleNotifiedAfterTheApprovalAreCorrectedByTheSweep() {
+        Recall recall = recall(RecallStatus.NOTIFYING);
+        fake.save(notification("ntf_a", "anna", NotificationStatus.DRAFT, "ans_1"));
+        fake.save(notification("ntf_b", "bob", NotificationStatus.DRAFT, "ans_3"));
+        Corrections corrections = (tenant, runId) -> new Corrections.Approved(runId, "rcl_1", List.of(
+                new Corrections.Correction("ans_1", "The refund period is 30 days.")));
+        var service = new RemediationCorrections(fake, corrections,
+                new QueuedNotificationDelivery(fake, (tenant, type, values) -> null, clock), fake,
+                TransactionOperations.withoutTransaction(), clock);
+
+        assertThat(service.on(new RemediationApproved("acme", "rmd_1", recall.recallId(), List.of("ans_1"),
+                "olga", T0))).isZero();
+        assertThat(service.sweep(10)).isZero();
+
+        fake.save(notification("ntf_a", "anna", NotificationStatus.SENT, "ans_1"));
+        fake.save(notification("ntf_b", "bob", NotificationStatus.SENT, "ans_3"));
+
+        assertThat(service.sweep(10)).isEqualTo(1);
+        assertThat(service.sweep(10)).isZero();
+        assertThat(fake.corrected).containsOnlyKeys("ntf_a");
+    }
+
+    @Test
     void directCorrectionsAppendTheAnswersToTheTemplate() {
         Recall recall = recall(RecallStatus.MONITORING);
         var templates = new NotificationTemplates(type -> "Subject: Recall {{recallId}}\nRead: {{readLink}}");
