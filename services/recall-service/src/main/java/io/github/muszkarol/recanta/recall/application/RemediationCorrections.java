@@ -20,8 +20,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * Sends approved corrections to the people already told about a recall, each only the answers they received.
- * Every notification gets at most one correction; a failed send is retried when the event is redelivered.
+ * Sends approved corrections to the people told about a recall, each only the answers they received. Approvals are
+ * kept, so people told after the approval are corrected by the sweep. Every notification gets at most one correction.
  */
 public class RemediationCorrections {
 
@@ -53,9 +53,31 @@ public class RemediationCorrections {
             log.warn("Remediation {} names unknown recall {}", event.runId(), event.recallId());
             return 0;
         }
-        Corrections.Approved approved = corrections.approved(event.tenantId(), event.runId());
+        recalls.saveApprovedRemediation(new RecallRepository.ApprovedRemediation(event.tenantId(),
+                event.recallId(), event.runId(), event.answerIds()), event.approvedAt());
+        return send(recall, event.runId());
+    }
+
+    /** Corrects notifications delivered after their remediation was approved. @return corrections sent */
+    public int sweep(int limit) {
+        int sent = 0;
+        for (RecallRepository.ApprovedRemediation approval : recalls.remediationsToSend(limit)) {
+            try {
+                Recall recall = recalls.find(approval.tenantId(), approval.recallId()).orElse(null);
+                if (recall != null) {
+                    sent += send(recall, approval.runId());
+                }
+            } catch (RuntimeException e) {
+                log.warn("Corrections of remediation {} are not sent yet", approval.runId(), e);
+            }
+        }
+        return sent;
+    }
+
+    private int send(Recall recall, String runId) {
+        Corrections.Approved approved = corrections.approved(recall.tenantId(), runId);
         if (!approved.recallId().equals(recall.recallId())) {
-            throw new IllegalStateException("Remediation " + event.runId() + " belongs to another recall");
+            throw new IllegalStateException("Remediation " + runId + " belongs to another recall");
         }
         Map<String, String> texts = new LinkedHashMap<>();
         approved.corrections().forEach(c -> texts.put(c.answerId(), c.text()));
@@ -68,7 +90,7 @@ public class RemediationCorrections {
             String body = format(answers, texts);
             Instant now = clock.instant();
             Boolean done = tx.execute(status -> {
-                if (!recalls.markCorrected(n, event.runId(), answers, now)) {
+                if (!recalls.markCorrected(n, runId, answers, now)) {
                     return false;
                 }
                 delivery.correct(recall, n, body);
@@ -78,7 +100,7 @@ public class RemediationCorrections {
                 sent++;
                 audit.record(new AuditEvent(now, recall.tenantId(), "SYSTEM", "recall-service",
                         "notification.correction_sent", "notification", n.notificationId(), "OK", null,
-                        Map.of("recallId", recall.recallId(), "runId", event.runId(),
+                        Map.of("recallId", recall.recallId(), "runId", runId,
                                 "answers", Integer.toString(answers.size()))));
             }
         }

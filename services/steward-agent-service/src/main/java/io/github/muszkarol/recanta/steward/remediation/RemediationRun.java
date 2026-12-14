@@ -31,10 +31,12 @@ public record RemediationRun(
                 null, null, now, null, null);
     }
 
+    /** A run with answers that could not be asked again still goes to review, so a steward sees them. */
     public RemediationRun proposed(String replacement, List<String> spaces, int total, int changedCount,
-            boolean cut, Instant now) {
+            boolean anyFailed, boolean cut, Instant now) {
         return new RemediationRun(runId, tenantId, recallId,
-                changedCount == 0 ? RunStatus.NOTHING_TO_CORRECT : RunStatus.PROPOSED, replacement, spaces, total,
+                changedCount == 0 && !anyFailed ? RunStatus.NOTHING_TO_CORRECT : RunStatus.PROPOSED, replacement,
+                spaces, total,
                 changedCount, cut, attempts, nextAttemptAt, null, null, createdAt, now, null);
     }
 

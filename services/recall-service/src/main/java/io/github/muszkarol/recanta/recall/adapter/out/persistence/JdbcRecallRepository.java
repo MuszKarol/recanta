@@ -166,6 +166,37 @@ public class JdbcRecallRepository implements RecallRepository {
     }
 
     @Override
+    public boolean saveApprovedRemediation(ApprovedRemediation approval, Instant at) {
+        return jdbc.sql("""
+                INSERT INTO remediation_approval (run_id, tenant_id, recall_id, answer_ids, approved_at)
+                VALUES (:run, :tenant, :recall, :answers, :at)
+                ON CONFLICT (run_id) DO NOTHING
+                """)
+                .param("run", approval.runId()).param("tenant", approval.tenantId())
+                .param("recall", approval.recallId()).param("answers", approval.answerIds().toArray(String[]::new))
+                .param("at", ts(at)).update() == 1;
+    }
+
+    @Override
+    public List<ApprovedRemediation> remediationsToSend(int limit) {
+        return jdbc.sql("""
+                SELECT a.tenant_id, a.recall_id, a.run_id, a.answer_ids FROM remediation_approval a
+                WHERE EXISTS (
+                    SELECT 1 FROM notification n
+                    WHERE n.recall_id = a.recall_id AND n.tenant_id = a.tenant_id
+                      AND n.status IN ('QUEUED', 'SENT', 'READ') AND n.answer_ids && a.answer_ids
+                      AND NOT EXISTS (SELECT 1 FROM notification_correction c
+                                      WHERE c.notification_id = n.notification_id))
+                ORDER BY a.approved_at, a.run_id
+                LIMIT :limit
+                """)
+                .param("limit", limit)
+                .query((rs, i) -> new ApprovedRemediation(rs.getString("tenant_id"), rs.getString("recall_id"),
+                        rs.getString("run_id"), list(rs.getArray("answer_ids"))))
+                .list();
+    }
+
+    @Override
     public Optional<Notification> findNotification(String notificationId) {
         return jdbc.sql("SELECT * FROM notification WHERE notification_id = :id").param("id", notificationId)
                 .query(JdbcRecallRepository::notification).optional();

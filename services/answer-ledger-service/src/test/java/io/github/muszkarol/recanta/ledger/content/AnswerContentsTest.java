@@ -62,7 +62,7 @@ class AnswerContentsTest {
     void storesOnlyCiphertextAndRevealsItWithAPurpose() {
         contents.check("acme", AnswerContents.sha256(ANSWER), new AnswerContent("Ile dni urlopu?", ANSWER));
         contents.store(contents.seal("acme", "ans_1", new AnswerContent("Ile dni urlopu?", ANSWER),
-                "customer-support", NOW));
+                "customer-support", "anna", NOW));
 
         SealedContent sealed = store.rows.get("ans_1");
         assertThat(sealed.answerCiphertext()).doesNotContain("urlopu");
@@ -74,6 +74,7 @@ class AnswerContentsTest {
         assertThat(revealed.answer()).isEqualTo(ANSWER);
         assertThat(revealed.subjectId()).isEqualTo("anna");
         assertThat(revealed.agentId()).isEqualTo("support-bot");
+        assertThat(revealed.userId()).isEqualTo("anna");
         assertThat(revealed.purpose()).isEqualTo("customer-support");
         assertThat(revealed.citedChunkIds()).containsExactly("chk_1");
         assertThat(audit).singleElement().satisfies(e -> {
@@ -118,7 +119,7 @@ class AnswerContentsTest {
 
     @Test
     void contentExpiresAfterRetention() {
-        contents.store(contents.seal("acme", "ans_1", new AnswerContent(null, ANSWER), null, NOW));
+        contents.store(contents.seal("acme", "ans_1", new AnswerContent(null, ANSWER), null, null, NOW));
 
         clock.now = NOW.plus(Duration.ofDays(31));
 

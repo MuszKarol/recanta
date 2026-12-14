@@ -9,8 +9,9 @@ public final class RemediationPorts {
 
     private RemediationPorts() {}
 
+    /** {@code userId} is the user the agent acted for; null when the agent acted on its own. */
     public record Stored(@Nullable String question, String answer, String subjectId, String agentId,
-            @Nullable String purpose) {}
+            @Nullable String userId, @Nullable String purpose) {}
 
     public record Answer(String answerId, @Nullable Stored content) {}
 

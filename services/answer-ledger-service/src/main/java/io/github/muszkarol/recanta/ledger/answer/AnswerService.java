@@ -100,7 +100,8 @@ public class AnswerService {
                 receipt, now);
 
         SealedContent sealed = report.content() == null ? null
-                : contents.seal(caller.tenantId(), answerId, report.content(), caller.purpose(), now);
+                : contents.seal(caller.tenantId(), answerId, report.content(), caller.purpose(),
+                        caller.actorId() == null ? null : caller.subjectId(), now);
 
         tx.executeWithoutResult(status -> {
             answers.insert(answer);

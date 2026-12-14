@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.contracts.model.Severity;
+import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.domain.Approval;
 import io.github.muszkarol.recanta.recall.domain.ApprovalRole;
 import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
@@ -94,7 +95,12 @@ class RecallPersistenceIT {
         assertThat(repository.notifications("rcl_02")).extracting(Notification::status)
                 .containsExactly(NotificationStatus.SENT);
         assertThat(repository.findNotification("ntf_01").orElseThrow().sentAt()).isEqualTo(AT);
+        var approval = new RecallRepository.ApprovedRemediation("acme", "rcl_02", "rmd_1", List.of("ans_1", "ans_9"));
+        assertThat(repository.saveApprovedRemediation(approval, AT)).isTrue();
+        assertThat(repository.saveApprovedRemediation(approval, AT)).isFalse();
+        assertThat(repository.remediationsToSend(10)).containsExactly(approval);
         assertThat(repository.markCorrected(draft, "rmd_1", List.of("ans_1"), AT)).isTrue();
+        assertThat(repository.remediationsToSend(10)).isEmpty();
         assertThat(repository.markCorrected(draft, "rmd_1", List.of("ans_1"), AT)).isFalse();
     }
 }
