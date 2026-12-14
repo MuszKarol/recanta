@@ -82,7 +82,7 @@ class AnswerControllerTest {
         given(answers.report(any(), argThat(r -> r.content() != null && "Q".equals(r.content().question()))))
                 .willReturn(new AnswerReceipt("ans_1", "a.b.c", false, true));
         given(contents.reveal(any(), eq("ans_1"), eq("recall rec_1")))
-                .willReturn(new AnswerContents.Revealed("ans_1", "Q", "A", "anna", "support-bot",
+                .willReturn(new AnswerContents.Revealed("ans_1", "Q", "A", "anna", "support-bot", "anna",
                         "customer-support", List.of("chk_1"), Instant.EPOCH, Instant.EPOCH));
 
         mvc.perform(report("{\"requestIds\":[\"req_1\"],\"answerHash\":\"" + "f".repeat(64)
@@ -93,6 +93,7 @@ class AnswerControllerTest {
                         .with(jwt().jwt(j -> j.subject("dana").claim("tenant_id", "acme"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.question").value("Q"))
-                .andExpect(jsonPath("$.purpose").value("customer-support"));
+                .andExpect(jsonPath("$.purpose").value("customer-support"))
+                .andExpect(jsonPath("$.userId").value("anna"));
     }
 }

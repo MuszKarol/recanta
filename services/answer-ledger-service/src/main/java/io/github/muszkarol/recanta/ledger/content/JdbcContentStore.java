@@ -16,12 +16,13 @@ public class JdbcContentStore implements ContentStore {
     @Override
     public void insert(SealedContent c) {
         jdbc.sql("""
-                INSERT INTO answer_content (answer_id, tenant_id, question_ct, answer_ct, purpose, stored_at, expires_at)
-                VALUES (:id, :tenant, :question, :answer, :purpose, :stored, :expires)
+                INSERT INTO answer_content (answer_id, tenant_id, question_ct, answer_ct, purpose, on_behalf_of, stored_at,
+                    expires_at)
+                VALUES (:id, :tenant, :question, :answer, :purpose, :onBehalfOf, :stored, :expires)
                 ON CONFLICT (answer_id) DO NOTHING
                 """)
                 .param("id", c.answerId()).param("tenant", c.tenantId()).param("question", c.questionCiphertext())
-                .param("answer", c.answerCiphertext()).param("purpose", c.purpose()).param("stored", Timestamp.from(c.storedAt()))
+                .param("answer", c.answerCiphertext()).param("purpose", c.purpose()).param("onBehalfOf", c.onBehalfOf()).param("stored", Timestamp.from(c.storedAt()))
                 .param("expires", Timestamp.from(c.expiresAt())).update();
     }
 
@@ -34,6 +35,7 @@ public class JdbcContentStore implements ContentStore {
                 .param("tenant", tenantId).param("id", answerId).param("now", Timestamp.from(now))
                 .query((rs, n) -> new SealedContent(rs.getString("answer_id"), rs.getString("tenant_id"),
                         rs.getString("question_ct"), rs.getString("answer_ct"), rs.getString("purpose"),
+                        rs.getString("on_behalf_of"),
                         rs.getTimestamp("stored_at").toInstant(), rs.getTimestamp("expires_at").toInstant()))
                 .optional();
     }

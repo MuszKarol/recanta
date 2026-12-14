@@ -288,6 +288,7 @@ components:
         answer: { type: string }
         subjectId: { type: string, description: Who the agent answered }
         agentId: { type: string }
+        userId: { type: string, description: User the agent acted for; absent when it acted on its own }
         purpose: { type: string, description: Purpose claim of the reporting token }
         citedChunkIds: { type: array, items: { type: string } }
         storedAt: { type: string, format: date-time }

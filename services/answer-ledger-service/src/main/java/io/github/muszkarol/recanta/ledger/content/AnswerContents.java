@@ -45,10 +45,14 @@ public class AnswerContents {
         }
     }
 
-    /** The content with what remediation needs to ask again as the same caller. */
+    /**
+     * The content with what remediation needs to ask again as the same caller.
+     *
+     * @param userId the user the agent acted for; null when the agent acted on its own
+     */
     public record Revealed(String answerId, @Nullable String question, String answer, String subjectId,
-            String agentId, @Nullable String purpose, List<String> citedChunkIds, Instant storedAt,
-            Instant expiresAt) {}
+            String agentId, @Nullable String userId, @Nullable String purpose, List<String> citedChunkIds,
+            Instant storedAt, Instant expiresAt) {}
 
     private final ContentStore store;
     private final AnswerStore answers;
@@ -89,11 +93,11 @@ public class AnswerContents {
     }
 
     public SealedContent seal(String tenantId, String answerId, AnswerContent content, @Nullable String purpose,
-            Instant now) {
+            @Nullable String onBehalfOf, Instant now) {
         String question = content.question() == null || content.question().isBlank() ? null
                 : cipher.encrypt(tenantId, content.question());
         return new SealedContent(answerId, tenantId, question, cipher.encrypt(tenantId, content.answer()), purpose,
-                now, now.plus(settings.retention()));
+                onBehalfOf, now, now.plus(settings.retention()));
     }
 
     public void store(SealedContent sealed) {
@@ -122,7 +126,8 @@ public class AnswerContents {
         String question = sealed.questionCiphertext() == null ? null
                 : cipher.decrypt(caller.tenantId(), sealed.questionCiphertext());
         return new Revealed(answerId, question, cipher.decrypt(caller.tenantId(), sealed.answerCiphertext()),
-                answer.subjectId(), answer.agentId(), sealed.purpose(), answer.citedChunkIds(), sealed.storedAt(),
+                answer.subjectId(), answer.agentId(), sealed.onBehalfOf(), sealed.purpose(), answer.citedChunkIds(),
+                sealed.storedAt(),
                 sealed.expiresAt());
     }
 
