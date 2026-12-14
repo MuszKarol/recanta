@@ -73,6 +73,7 @@ class CatalogEventListener {
         handle(message, DocumentPiiProcessed.class, pipeline::onPiiProcessed);
     }
 
+    @Transactional
     @KafkaListener(topics = Topics.DOCUMENT_SCREENED, groupId = CONSUMER)
     void onScreened(String message) {
         handle(message, DocumentScreened.class, pipeline::onScreened);
