@@ -139,9 +139,14 @@ jobs:
         run: |
           open=$(gh pr list -R "$GITHUB_REPOSITORY" --base main --head dev --state open --json number --jq length)
           if [ "$open" -eq 0 ]; then
-            gh pr create -R "$GITHUB_REPOSITORY" --base main --head dev \
+            if ! gh pr create -R "$GITHUB_REPOSITORY" --base main --head dev \
               --title "Release dev to main" \
-              --body "Tests passed on dev at ${GITHUB_SHA::7}."
+              --body "Tests passed on dev at ${GITHUB_SHA::7}."; then
+              # Repositories that do not let Actions open PRs get a link instead of a red build.
+              url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...dev?expand=1"
+              echo "::warning::Could not open the release PR. Open it by hand: $url"
+              echo "dev is ready for release: [open the release PR]($url)" >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
 
   images:
