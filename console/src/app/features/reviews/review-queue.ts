@@ -62,6 +62,22 @@ const KIND_LABELS: Record<string, string> = {
                 <span class="badge text-bg-light border me-1">{{ kind(r) }}</span>
                 <a [routerLink]="link(r)">{{ r.title }}</a>
                 <div class="small text-secondary mono">{{ r.spaceIds.join(', ') }}</div>
+                @if (r.details['screened'] === 'false') {
+                  <span class="badge text-bg-warning me-1">Not fully screened</span>
+                }
+                @if (r.details['residualPii'] && r.details['residualPii'] !== '0') {
+                  <span class="badge text-bg-danger me-1"
+                    >Residual PII: {{ r.details['residualPii'] }}</span
+                  >
+                }
+                @if (r.details['suggestedClassification']; as c) {
+                  <span class="badge text-bg-light border me-1"
+                    >Suggested: {{ c.toLowerCase() }}</span
+                  >
+                }
+                @if (r.details['summary']; as s) {
+                  <div class="small">{{ s }}</div>
+                }
               </td>
               <td class="mono small" [title]="r.submittedBy">{{ who(r.submittedBy) }}</td>
               <td>

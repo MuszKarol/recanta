@@ -2,12 +2,18 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CatalogApi, DocumentDetails, DocumentVersion } from '../../core/api/catalog';
+import {
+  CatalogApi,
+  DocumentDetails,
+  DocumentVersion,
+  VersionScreening,
+} from '../../core/api/catalog';
 import { PipelineApi, PipelineRun } from '../../core/api/pipeline';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { PipelineTimeline } from '../pipeline/pipeline-timeline';
+import { residualTotal, screeningFor } from './screening-rules';
 
 const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 
@@ -82,6 +88,33 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                   }
                 </td>
               </tr>
+              @if (screening(d, v); as s) {
+                <tr>
+                  <td colspan="6" class="small">
+                    <span class="text-secondary me-2">Steward agent</span>
+                    @if (!s.screened) {
+                      <span class="badge text-bg-warning me-2">Not fully screened</span>
+                    }
+                    @if (residual(s); as n) {
+                      <span class="badge text-bg-danger me-2">Residual PII: {{ n }}</span>
+                    }
+                    @if (s.suggestedClassification; as c) {
+                      <span class="badge text-bg-light border me-2"
+                        >Suggested: {{ c.toLowerCase() }}</span
+                      >
+                    }
+                    @if (s.summary) {
+                      <span>{{ s.summary }}</span>
+                    }
+                    @if (s.keywords.length) {
+                      <span class="text-secondary"> &middot; {{ s.keywords.join(', ') }}</span>
+                    }
+                    @if (s.note) {
+                      <div class="text-secondary">{{ s.note }}</div>
+                    }
+                  </td>
+                </tr>
+              }
               @if (openPipeline() === v.id) {
                 <tr>
                   <td colspan="6" class="bg-body-tertiary">
@@ -121,6 +154,14 @@ export class DocumentDetail {
       const id = this.id();
       untracked(() => this.load(id));
     });
+  }
+
+  protected screening(d: DocumentDetails, v: DocumentVersion): VersionScreening | undefined {
+    return screeningFor(d, v.id);
+  }
+
+  protected residual(s: VersionScreening): number {
+    return residualTotal(s);
   }
 
   protected canWithdraw(version: DocumentVersion): boolean {
