@@ -1,24 +1,60 @@
-# Recanta
+<h1 align="center">Recanta</h1>
 
-Knowledge governance layer for AI agents: controls what knowledge agents get, records which answers used it, and recalls it when it turns out wrong, outdated or leaked.
+<p align="center">
+  Knowledge governance for AI agents.<br>
+  Control what agents may use, trace every answer to its sources, and recall knowledge that turns out wrong, outdated or leaked.
+</p>
 
-Architecture: [docs/architecture.md](docs/architecture.md), decisions: [docs/adr](docs/adr).
+<p align="center">
+  <a href="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml"><img src="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Java-25-orange" alt="Java 25">
+  <img src="https://img.shields.io/badge/Spring_Boot-4.2-6db33f" alt="Spring Boot 4.2">
+  <img src="https://img.shields.io/badge/MCP-2026--07--28-blue" alt="MCP 2026-07-28">
+  <img src="https://img.shields.io/badge/Angular-console-dd0031" alt="Angular console">
+</p>
 
-## Requirements
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Recall of an outdated document: reach, corrected answers, review queue" width="900">
+</p>
 
-- JDK 25
-- Docker
-- Node.js 22 (console)
-- Python 3.10+ (Python SDK)
+## Features
 
-## Build and test
+- **Curation pipeline** - extraction, cleaning, PII anonymization and human review before anything is indexed
+- **Agent access** - MCP and REST search on behalf of a user, checked against grants, purpose and classification
+- **Answer ledger** - which answer used which chunk, delivered to whom, with a signed receipt
+- **Recall** - reach across agents, users and external recipients, approvals, containment, notifications and agent revocations
+- **Answer remediation** - corrected answers drafted by the steward agent and approved by a person
+- **Local by default** - Restricted data never leaves models hosted in your network
 
-```bash
-./gradlew build                  # unit tests
-./gradlew build -Pintegration    # with Testcontainers tests
+## How it works
+
+```mermaid
+flowchart LR
+  docs[Documents] --> cur[Curation and review] --> idx[(Index)]
+  agent[AI agent] -- MCP / REST --> ret[Permission-aware retrieval] --> idx
+  ret --> led[Answer ledger and lineage]
+  led --> rcl[Recall and remediation]
+  rcl -. revoke, notify, correct .-> agent
 ```
 
-## Run locally
+Details in [docs/architecture.md](docs/architecture.md), decisions in [docs/adr](docs/adr).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/recall.png" alt="Recall with its reach and affected parties"><p align="center"><sub>Recall reach and affected parties</sub></p></td>
+    <td width="50%"><img src="docs/images/remediation.png" alt="Corrected answer next to the original"><p align="center"><sub>Answer remediation</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/review-queue.png" alt="Review queue with quality, duplicate and PII badges"><p align="center"><sub>Review queue</sub></p></td>
+    <td width="50%"><img src="docs/images/document.png" alt="Document version with cleaning and screening results"><p align="center"><sub>Document version checks</sub></p></td>
+  </tr>
+</table>
+
+## Quick start
+
+Requires JDK 25, Docker and Node.js 22.
 
 ```bash
 ./gradlew jibDockerBuild
@@ -26,19 +62,23 @@ cd deploy/compose && cp .env.example .env    # replace every change-me
 docker compose --profile lite --profile app up -d
 ```
 
-Details in [deploy/compose/README.md](deploy/compose/README.md).
+Open http://localhost:4200 and sign in as `anna` (steward) with `DEMO_PASSWORD`. Ports, profiles and demo users: [deploy/compose/README.md](deploy/compose/README.md).
 
-## Layout
+## Development
 
-- `services/` - Spring Boot services, `api-gateway` (port 8080) is the entry point
-- `platform-commons/` - shared security, audit, outbox and event code
-- `contracts/` - Avro, OpenAPI, AsyncAPI and gRPC contracts
-- `console/` - Angular web console
-- `sdk/` - Java and Python agent SDKs
-- `policy/` - OPA Rego policy
-- `deploy/` - Docker Compose, Helm charts, Argo CD
+```bash
+./gradlew build                  # unit tests
+./gradlew build -Pintegration    # with Testcontainers tests
+```
 
-
-## Branches
+| Path | Contents |
+| --- | --- |
+| `services/` | Spring Boot services; `api-gateway` (port 8080) is the entry point |
+| `platform-commons/` | Shared security, audit, outbox and event code |
+| `contracts/` | Avro, OpenAPI, AsyncAPI and gRPC contracts |
+| `console/` | Angular web console |
+| `sdk/` | Java and Python agent SDKs |
+| `policy/` | OPA Rego policy |
+| `deploy/` | Docker Compose, Helm charts, Argo CD |
 
 Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` opens a release PR to `main`.
