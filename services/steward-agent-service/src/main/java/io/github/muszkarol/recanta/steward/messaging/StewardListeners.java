@@ -11,6 +11,7 @@ import io.github.muszkarol.recanta.steward.proposal.ChangeReviews;
 import io.github.muszkarol.recanta.steward.proposal.Outcome;
 import io.github.muszkarol.recanta.steward.proposal.ProactiveRecall;
 import io.github.muszkarol.recanta.steward.remediation.Remediations;
+import io.github.muszkarol.recanta.steward.screening.Screener;
 import io.github.muszkarol.recanta.steward.text.VersionTexts;
 import java.net.URI;
 import org.springframework.beans.factory.ObjectProvider;
@@ -27,20 +28,23 @@ class StewardListeners {
     private final ProactiveRecall proactive;
     private final ChangeReviews reviews;
     private final ObjectProvider<Remediations> remediations;
+    private final ObjectProvider<Screener> screener;
 
     StewardListeners(EventCodec codec, VersionTexts texts, ProactiveRecall proactive, ChangeReviews reviews,
-            ObjectProvider<Remediations> remediations) {
+            ObjectProvider<Remediations> remediations, ObjectProvider<Screener> screener) {
         this.codec = codec;
         this.texts = texts;
         this.proactive = proactive;
         this.reviews = reviews;
         this.remediations = remediations;
+        this.screener = screener;
     }
 
     @KafkaListener(topics = Topics.DOCUMENT_PII_PROCESSED, groupId = GROUP)
     void onPiiProcessed(String message) {
         DocumentPiiProcessed e = codec.decode(message, DocumentPiiProcessed.class).payload();
         texts.remember(e.tenantId(), e.versionId(), e.documentId(), URI.create(e.anonymizedObjectUri()));
+        screener.ifAvailable(s -> s.on(e));
     }
 
     @KafkaListener(topics = Topics.VERSION_PUBLISHED, groupId = GROUP)

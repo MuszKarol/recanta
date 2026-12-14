@@ -1,5 +1,7 @@
 package io.github.muszkarol.recanta.steward;
 
+import io.github.muszkarol.recanta.commons.audit.AuditClient;
+import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import io.github.muszkarol.recanta.steward.classify.ChangeClassifier;
 import io.github.muszkarol.recanta.steward.classify.GatewayModelJudge;
@@ -7,8 +9,11 @@ import io.github.muszkarol.recanta.steward.proposal.ChangeReviews;
 import io.github.muszkarol.recanta.steward.proposal.LineageReachClient;
 import io.github.muszkarol.recanta.steward.proposal.ProactiveRecall;
 import io.github.muszkarol.recanta.steward.proposal.RecallServiceClient;
+import io.github.muszkarol.recanta.steward.screening.GatewayScreeningModel;
+import io.github.muszkarol.recanta.steward.screening.Screener;
 import io.github.muszkarol.recanta.steward.text.VersionTexts;
 import java.time.Clock;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -59,6 +64,21 @@ class StewardConfiguration {
                 new LineageReachClient(lineage, props.lineage()::registrationFor),
                 new RecallServiceClient(recall, props.recall()::registrationFor), reviews, props.reachWindow(),
                 clock);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "recanta.steward.screening.enabled", havingValue = "true")
+    Screener screener(ObjectStorage storage, RestClient.Builder builder, OAuth2AuthorizedClientManager manager,
+            DomainEventPublisher events, AuditClient audit, StewardProperties props, JsonMapper json, Clock clock) {
+        StewardProperties.Models models = props.models();
+        RestClient http = builder.clone().baseUrl(models.url())
+                .requestInterceptor(serviceTokens(manager))
+                .defaultRequest(r -> r.attributes(
+                        RequestAttributeClientRegistrationIdResolver.clientRegistrationId(models.clientRegistration())))
+                .build();
+        StewardProperties.Screening s = props.screening();
+        return new Screener(storage, new GatewayScreeningModel(http, models.model(), json), events, audit,
+                new Screener.Settings(s.windowChars(), s.maxWindows(), s.metadataChars(), s.maxSpans()), clock);
     }
 
     private static OAuth2ClientHttpRequestInterceptor serviceTokens(OAuth2AuthorizedClientManager manager) {

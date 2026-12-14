@@ -16,7 +16,8 @@ public record StewardProperties(
         Client lineage,
         Client recall,
         Models models,
-        @Nullable Remediation remediation) {
+        @Nullable Remediation remediation,
+        @Nullable Screening screening) {
 
     /** Tokens carry one tenant, so each tenant may map to its own client registration. */
     public record Client(String url, String clientRegistration, @Nullable Map<String, String> tenantRegistrations) {
@@ -65,6 +66,9 @@ public record StewardProperties(
         }
     }
 
+    /** Second PII pass and metadata suggestions; catalog-service must wait for them when this is on. */
+    public record Screening(boolean enabled, int windowChars, int maxWindows, int metadataChars, int maxSpans) {}
+
     public record OpenBao(@Nullable String url, @Nullable String token, @Nullable String keyPrefix) {
 
         public boolean enabled() {
@@ -77,5 +81,6 @@ public record StewardProperties(
         maxChangesForModel = maxChangesForModel <= 0 ? 20 : maxChangesForModel;
         remediation = remediation == null
                 ? new Remediation(false, null, null, null, 0, null, null, 0, null, null) : remediation;
+        screening = screening == null ? new Screening(false, 0, 0, 0, 0) : screening;
     }
 }
