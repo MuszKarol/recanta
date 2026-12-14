@@ -25,6 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Second PII pass and metadata suggestions for each anonymized version. Every outcome, failures included, ends in a
@@ -56,23 +57,25 @@ public class Screener {
     private final ScreeningModel model;
     private final DomainEventPublisher events;
     private final AuditClient audit;
+    private final TransactionOperations tx;
     private final Settings settings;
     private final Clock clock;
 
     public Screener(ObjectStorage storage, ScreeningModel model, DomainEventPublisher events, AuditClient audit,
-            Settings settings, Clock clock) {
+            TransactionOperations tx, Settings settings, Clock clock) {
         this.storage = storage;
         this.model = model;
         this.events = events;
         this.audit = audit;
+        this.tx = tx;
         this.settings = settings;
         this.clock = clock;
     }
 
     public DocumentScreened on(DocumentPiiProcessed e) {
         DocumentScreened result = screen(e);
-        events.publish(Topics.DOCUMENT_SCREENED, EventEnvelope.of("document.screened", e.tenantId(), null, result,
-                result.screenedAt()));
+        tx.executeWithoutResult(status -> events.publish(Topics.DOCUMENT_SCREENED,
+                EventEnvelope.of("document.screened", e.tenantId(), null, result, result.screenedAt())));
         Map<String, String> attributes = new TreeMap<>();
         result.residualPii().forEach((type, count) -> attributes.put("pii." + type, Integer.toString(count)));
         attributes.put("screened", Boolean.toString(result.screened()));

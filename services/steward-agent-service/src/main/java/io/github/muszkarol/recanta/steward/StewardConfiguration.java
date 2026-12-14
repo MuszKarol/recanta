@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.security.oauth2.client.web.client.RequestAttributeClientRegistrationIdResolver;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -69,7 +70,8 @@ class StewardConfiguration {
     @Bean
     @ConditionalOnProperty(name = "recanta.steward.screening.enabled", havingValue = "true")
     Screener screener(ObjectStorage storage, RestClient.Builder builder, OAuth2AuthorizedClientManager manager,
-            DomainEventPublisher events, AuditClient audit, StewardProperties props, JsonMapper json, Clock clock) {
+            DomainEventPublisher events, AuditClient audit, TransactionOperations tx, StewardProperties props,
+            JsonMapper json, Clock clock) {
         StewardProperties.Models models = props.models();
         RestClient http = builder.clone().baseUrl(models.url())
                 .requestInterceptor(serviceTokens(manager))
@@ -77,7 +79,7 @@ class StewardConfiguration {
                         RequestAttributeClientRegistrationIdResolver.clientRegistrationId(models.clientRegistration())))
                 .build();
         StewardProperties.Screening s = props.screening();
-        return new Screener(storage, new GatewayScreeningModel(http, models.model(), json), events, audit,
+        return new Screener(storage, new GatewayScreeningModel(http, models.model(), json), events, audit, tx,
                 new Screener.Settings(s.windowChars(), s.maxWindows(), s.metadataChars(), s.maxSpans()), clock);
     }
 

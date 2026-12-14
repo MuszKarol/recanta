@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 class ScreenerTest {
 
@@ -74,7 +75,7 @@ class ScreenerTest {
 
     Screener screener(int windowChars, int maxWindows) {
         return new Screener(storage, model, (topic, event) -> events.add(event), audit::add,
-                new Screener.Settings(windowChars, maxWindows, 0, 0), Clock.fixed(T0, ZoneOffset.UTC));
+                TransactionOperations.withoutTransaction(), new Screener.Settings(windowChars, maxWindows, 0, 0), Clock.fixed(T0, ZoneOffset.UTC));
     }
 
     static DocumentPiiProcessed processed() {
