@@ -24,7 +24,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** End to end over HTTP: a Restricted request never produces traffic to the external model server. */
-@SpringBootTest(properties = "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://issuer.test/realms/recanta")
+@SpringBootTest(properties = {"spring.security.oauth2.resourceserver.jwt.issuer-uri=http://issuer.test/realms/recanta",
+        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"})
 @AutoConfigureMockMvc
 class ModelGatewayApplicationTest {
 

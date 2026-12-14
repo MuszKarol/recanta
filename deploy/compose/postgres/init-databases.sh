@@ -4,7 +4,7 @@
 #   docker compose exec postgres sh /docker-entrypoint-initdb.d/10-databases.sh
 set -eu
 APP_ROLE=recanta_app
-SERVICE_DBS="catalog ingestion extraction cleaning steward privacy retrieval vectors trace ledger tracequery lineage recall agents grants access audit reviews revocations notifications compliance"
+SERVICE_DBS="catalog ingestion extraction cleaning steward privacy retrieval vectors trace ledger tracequery lineage recall agents grants access audit reviews revocations notifications compliance models"
 INFRA_DBS="keycloak openfga"
 
 # Takes the database first; sh has no local variables, so it must not reuse the loop's $db.
