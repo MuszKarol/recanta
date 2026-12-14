@@ -128,9 +128,10 @@ public class Remediations {
         }
         List<RemediationItem> items = store.items(run.runId());
         int changed = (int) items.stream().filter(i -> i.outcome() == ItemOutcome.CHANGED).count();
+        boolean failed = items.stream().anyMatch(i -> i.outcome() == ItemOutcome.FAILED);
         Instant now = clock.instant();
         RemediationRun next = run.proposed(inputs.replacementVersionId(), inputs.spaceIds(), items.size(), changed,
-                inputs.truncated(), now);
+                failed, inputs.truncated(), now);
         tx.executeWithoutResult(status -> {
             store.save(next);
             events.publish(Topics.REMEDIATION_PROPOSED, EventEnvelope.of("remediation.proposed", run.tenantId(),
@@ -174,6 +175,9 @@ public class Remediations {
         try {
             corrected = writer.answer(run.tenantId(), classification, content.question(), chunks).strip();
         } catch (RemediationPorts.ModelFailure e) {
+            if (run.attempts() + 1 < settings.retry().maxAttempts()) {
+                throw e;
+            }
             return item(run, answer, ItemOutcome.FAILED, "No new answer: " + e.getMessage(), content.question(),
                     content.answer(), null, now);
         }

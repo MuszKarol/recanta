@@ -59,6 +59,7 @@ class RemediationsTest {
 
     RuntimeException inputsFailure;
     boolean modelDown;
+    boolean writerDown;
 
     final RemediationPorts.Simulator simulator = (tenant, original, versions, reason) -> {
         searches.add(original.question() + "|" + versions + "|" + reason);
@@ -72,6 +73,9 @@ class RemediationsTest {
     final RemediationPorts.AnswerWriter writer = new RemediationPorts.AnswerWriter() {
         @Override
         public String answer(String tenantId, Classification classification, String question, List<Chunk> chunks) {
+            if (writerDown) {
+                throw new RemediationPorts.ModelFailure("gateway down", null);
+            }
             return question.startsWith("How long") ? "The refund period is 30 days."
                     : "The team lead approves refunds.";
         }
@@ -98,6 +102,28 @@ class RemediationsTest {
             new Remediations.Settings(new RetryPolicy(Duration.ofMinutes(1), Duration.ofHours(1), 3),
                     Duration.ofMinutes(10)),
             clock);
+
+    @Test
+    void aModelOutageIsRetriedAndOnlyTheLastAttemptRecordsFailedAnswersForReview() {
+        writerDown = true;
+        remediations.start("acme", "rcl_1", RecallType.OUTDATED, T0);
+        remediations.process(store.only());
+
+        assertThat(store.only().status()).isEqualTo(RunStatus.QUEUED);
+        assertThat(store.only().attempts()).isEqualTo(1);
+        assertThat(store.items(store.only().runId())).extracting(RemediationItem::outcome)
+                .doesNotContain(ItemOutcome.FAILED);
+
+        remediations.process(store.only());
+        remediations.process(store.only());
+
+        RemediationRun run = store.only();
+        assertThat(run.status()).isEqualTo(RunStatus.PROPOSED);
+        assertThat(run.changed()).isZero();
+        assertThat(store.items(run.runId())).filteredOn(i -> i.outcome() == ItemOutcome.FAILED)
+                .extracting(RemediationItem::answerId).containsExactlyInAnyOrder("ans_1", "ans_2");
+        assertThat(events).extracting(EventEnvelope::payload).hasAtLeastOneElementOfType(ReviewRequested.class);
+    }
 
     static Stored stored(String question, String answer) {
         return new Stored(question, answer, "anna", "support-bot", "anna", "support");

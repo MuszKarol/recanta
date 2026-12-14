@@ -64,7 +64,7 @@ class RemediationStoreIT {
             assertThat(i.corrects()).isFalse();
         });
 
-        RemediationRun proposed = run.proposed("ver_2", List.of("spc_1"), 1, 1, false, T0);
+        RemediationRun proposed = run.proposed("ver_2", List.of("spc_1"), 1, 1, false, false, T0);
         store.save(proposed);
         RemediationRun stored = store.find("acme", "rmd_1").orElseThrow();
         assertThat(stored.status()).isEqualTo(RunStatus.PROPOSED);
