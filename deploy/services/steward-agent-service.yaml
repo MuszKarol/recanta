@@ -13,6 +13,7 @@ env:
   MODEL_GATEWAY_URL: http://model-gateway.recanta-access.svc
   RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
   STEWARD_REMEDIATION_ENABLED: "true"
+  STEWARD_SCREENING_ENABLED: "true"
   OPENBAO_URL: http://openbao.recanta-security.svc:8200
 externalSecrets:
   enabled: true
