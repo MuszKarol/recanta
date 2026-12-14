@@ -10,6 +10,7 @@ import io.github.muszkarol.recanta.models.domain.ModelHosting;
 import io.github.muszkarol.recanta.models.domain.ModelKind;
 import io.github.muszkarol.recanta.models.domain.ModelSpec;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -42,14 +43,24 @@ public class ModelService {
     private final AuditClient audit;
     private final Clock clock;
     private final int maxBatch;
+    private final EmbeddingCache cache;
+    private final Classification maxCached;
 
     public ModelService(ModelCatalog catalog, GuardedModelInvoker invoker, AuditClient audit, Clock clock,
             int maxBatch) {
+        this(catalog, invoker, audit, clock, maxBatch, EmbeddingCache.NONE, Classification.PUBLIC);
+    }
+
+    /** {@code maxCached} is the highest classification whose vectors may be kept in {@code cache}. */
+    public ModelService(ModelCatalog catalog, GuardedModelInvoker invoker, AuditClient audit, Clock clock,
+            int maxBatch, EmbeddingCache cache, Classification maxCached) {
         this.catalog = catalog;
         this.invoker = invoker;
         this.audit = audit;
         this.clock = clock;
         this.maxBatch = maxBatch;
+        this.cache = cache;
+        this.maxCached = maxCached;
     }
 
     public List<ModelSpec> models(CallerContext caller) {
@@ -60,17 +71,59 @@ public class ModelService {
     public Embeddings embed(CallerContext caller, EmbeddingRequest request) {
         requireBatch(request.inputs().size());
         ModelSpec model = route(caller, ModelKind.EMBEDDING, request.model(), request.classification());
-        List<float[]> vectors = call(caller, model, request.classification(),
-                m -> invoker.embed(m, request.classification(), request.inputs()));
-        if (vectors.size() != request.inputs().size()) {
-            throw new IllegalStateException("Model " + model.id() + " returned " + vectors.size() + " vectors for "
-                    + request.inputs().size() + " inputs");
-        }
-        int dimensions = vectors.isEmpty() ? 0 : vectors.getFirst().length;
+        boolean cacheable = request.classification().level() <= maxCached.level();
+        List<float[]> vectors = cacheable ? embedThroughCache(caller, model, request)
+                : embedNow(caller, model, request.classification(), request.inputs());
+        requireDimensions(model, vectors);
+        return new Embeddings(model.id(), vectors.isEmpty() ? 0 : vectors.getFirst().length, vectors);
+    }
+
+    private static void requireDimensions(ModelSpec model, List<float[]> vectors) {
         if (model.dimensions() != null && vectors.stream().anyMatch(v -> v.length != model.dimensions())) {
             throw new IllegalStateException("Model " + model.id() + " returned vectors of the wrong size");
         }
-        return new Embeddings(model.id(), dimensions, vectors);
+        int first = vectors.isEmpty() ? 0 : vectors.getFirst().length;
+        if (vectors.stream().anyMatch(v -> v.length != first)) {
+            throw new IllegalStateException("Model " + model.id() + " returned vectors of different sizes");
+        }
+    }
+
+    private List<float[]> embedThroughCache(CallerContext caller, ModelSpec model, EmbeddingRequest request) {
+        List<String> inputs = request.inputs();
+        List<float @Nullable []> cached = new ArrayList<>(cache.get(caller.tenantId(), model.id(), inputs));
+        List<String> missing = new ArrayList<>();
+        for (int i = 0; i < inputs.size(); i++) {
+            float @Nullable [] hit = cached.get(i);
+            if (hit == null || model.dimensions() != null && hit.length != model.dimensions()) {
+                cached.set(i, null);
+                missing.add(inputs.get(i));
+            }
+        }
+        List<float[]> computed = missing.isEmpty() ? List.of()
+                : embedNow(caller, model, request.classification(), missing);
+        List<float[]> vectors = new ArrayList<>(inputs.size());
+        int next = 0;
+        for (float @Nullable [] hit : cached) {
+            vectors.add(hit != null ? hit : computed.get(next++));
+        }
+        if (vectors.stream().map(v -> v.length).distinct().count() > 1) {
+            // Entries from before the model changed its output size.
+            vectors = embedNow(caller, model, request.classification(), inputs);
+            cache.put(caller.tenantId(), model.id(), inputs, vectors);
+        } else if (!computed.isEmpty()) {
+            cache.put(caller.tenantId(), model.id(), missing, computed);
+        }
+        return vectors;
+    }
+
+    private List<float[]> embedNow(CallerContext caller, ModelSpec model, Classification data, List<String> inputs) {
+        List<float[]> vectors = call(caller, model, data, m -> invoker.embed(m, data, inputs));
+        if (vectors.size() != inputs.size()) {
+            throw new IllegalStateException("Model " + model.id() + " returned " + vectors.size() + " vectors for "
+                    + inputs.size() + " inputs");
+        }
+        requireDimensions(model, vectors);
+        return vectors;
     }
 
     public Ranking rerank(CallerContext caller, RerankRequest request) {
