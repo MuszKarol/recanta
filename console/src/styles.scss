@@ -1,33 +1,125 @@
-@use 'theme';
+@use 'sass:list';
+@use 'sass:map';
+@use 'theme' as t;
 @use 'bootstrap/scss/bootstrap' with (
-  $primary: theme.$primary,
-  $secondary: theme.$secondary,
-  $success: theme.$success,
-  $info: theme.$info,
-  $warning: theme.$warning,
-  $danger: theme.$danger,
-  $light: theme.$light,
-  $dark: theme.$dark,
-  $body-color: theme.$body-color,
-  $body-bg: theme.$body-bg,
-  $border-radius: theme.$border-radius,
-  $font-family-sans-serif: theme.$font-family-sans-serif
+  $primary: t.$accent,
+  $secondary: t.$muted,
+  $success: t.$ok,
+  $info: t.$info,
+  $warning: t.$warn,
+  $danger: t.$bad,
+  $light: t.$neutral-bg,
+  $dark: t.$text,
+  $body-color: t.$text,
+  $body-bg: t.$bg,
+  $body-secondary-color: t.$muted,
+  $border-color: t.$border,
+  $border-radius: t.$radius,
+  $border-radius-sm: 5px,
+  $border-radius-lg: 8px,
+  $font-family-sans-serif: t.$font-sans,
+  $font-family-monospace: t.$font-mono,
+  $font-size-base: 0.875rem,
+  $line-height-base: 1.5,
+  $headings-font-weight: 600,
+  $link-color: t.$accent,
+  $link-decoration: none,
+  $link-hover-decoration: underline,
+  $card-border-color: t.$border,
+  $card-cap-bg: t.$surface,
+  $card-cap-padding-y: 0.75rem,
+  $card-cap-padding-x: 1rem,
+  $card-spacer-x: 1rem,
+  $input-border-color: t.$border-strong,
+  $input-focus-border-color: t.$accent,
+  $input-btn-focus-color: rgba(t.$accent, 0.14),
+  $input-btn-focus-width: 3px,
+  $form-label-color: t.$muted,
+  $form-label-font-weight: 500,
+  $btn-font-weight: 500,
+  $table-cell-padding-y: 0.625rem,
+  $table-cell-padding-x: 0.75rem,
+  $table-cell-padding-y-sm: 0.4rem,
+  $table-border-color: t.$border,
+  $table-hover-bg: t.$subtle,
+  $list-group-border-color: t.$border,
+  $nav-tabs-border-color: t.$border,
+  $badge-font-weight: 500,
+  $badge-padding-y: 0.2rem,
+  $badge-padding-x: 0.55rem,
+  $badge-border-radius: 999px
 );
+
+:root {
+  --rc-surface: #{t.$surface};
+  --rc-subtle: #{t.$subtle};
+  --rc-border: #{t.$border};
+  --rc-muted: #{t.$muted};
+  --rc-faint: #{t.$faint};
+  --rc-accent: #{t.$accent};
+  --rc-accent-soft: #{t.$accent-soft};
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11';
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+// Page header: optional crumb, title, one line of meta.
+.crumb {
+  font-size: 0.8125rem;
+  color: t.$faint;
+  margin-bottom: 0.375rem;
+
+  a {
+    color: t.$muted;
+  }
+}
 
 .page-title {
   font-size: 1.375rem;
   font-weight: 600;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  color: t.$muted;
+  font-size: 0.8125rem;
+}
+
+.text-secondary {
+  color: t.$muted !important;
+}
+
+.text-faint {
+  color: t.$faint;
 }
 
 .card {
-  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);
+  --bs-card-bg: #{t.$surface};
+}
+
+.card-header {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .metric {
-  font-size: 1.5rem;
+  font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .pre-wrap {
@@ -35,11 +127,228 @@
 }
 
 .mono {
-  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: t.$font-mono;
+  font-size: 0.75rem;
+}
+
+// Tables
+.table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+  font-variant-numeric: tabular-nums;
+
+  td,
+  th {
+    vertical-align: middle;
+  }
+
+  > thead th {
+    background: t.$subtle;
+    color: t.$faint;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+  }
+
+  .card & > :not(caption) > * > :first-child {
+    padding-left: 1rem;
+  }
+
+  .card & > :not(caption) > * > :last-child {
+    padding-right: 1rem;
+  }
+}
+
+.card > .table:first-child > thead th:first-child {
+  border-top-left-radius: t.$radius;
+}
+
+.card > .table:first-child > thead th:last-child {
+  border-top-right-radius: t.$radius;
+}
+
+// Buttons: one filled accent button, everything else quiet.
+.btn {
+  --bs-btn-padding-x: 0.75rem;
+}
+
+.btn-primary {
+  --bs-btn-hover-bg: #{t.$accent-hover};
+  --bs-btn-hover-border-color: #{t.$accent-hover};
+  --bs-btn-active-bg: #{t.$accent-hover};
+  --bs-btn-active-border-color: #{t.$accent-hover};
+}
+
+@mixin quiet-button($color, $hover-bg) {
+  --bs-btn-color: #{$color};
+  --bs-btn-bg: #{t.$surface};
+  --bs-btn-border-color: #{t.$border-strong};
+  --bs-btn-hover-color: #{$color};
+  --bs-btn-hover-bg: #{$hover-bg};
+  --bs-btn-hover-border-color: #{t.$border-strong};
+  --bs-btn-active-color: #{$color};
+  --bs-btn-active-bg: #{$hover-bg};
+  --bs-btn-active-border-color: #{t.$border-strong};
+  --bs-btn-disabled-color: #{t.$faint};
+  --bs-btn-disabled-bg: #{t.$surface};
+  --bs-btn-disabled-border-color: #{t.$border};
+}
+
+.btn-outline-secondary,
+.btn-light {
+  @include quiet-button(t.$text, t.$subtle);
+}
+
+.btn-outline-primary {
+  @include quiet-button(t.$accent, t.$accent-soft);
+}
+
+.btn-outline-danger {
+  @include quiet-button(t.$bad, t.$bad-bg);
+}
+
+.btn-outline-success {
+  @include quiet-button(t.$ok, t.$ok-bg);
+}
+
+.btn-link {
+  --bs-btn-color: #{t.$accent};
+  text-decoration: none;
+}
+
+// Badges become soft pills; status pills also get a dot.
+.badge {
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  letter-spacing: 0;
+  border: 0 !important;
+}
+
+$badge-tones: (
+  'primary': 'accent',
+  'secondary': 'neutral',
+  'success': 'ok',
+  'info': 'info',
+  'warning': 'warn',
+  'danger': 'bad',
+  'light': 'neutral',
+  'dark': 'neutral',
+);
+
+@each $bs, $tone in $badge-tones {
+  .badge.text-bg-#{$bs} {
+    color: list.nth(map.get(t.$tones, $tone), 1) !important;
+    background-color: list.nth(map.get(t.$tones, $tone), 2) !important;
+  }
+}
+
+@each $tone, $pair in t.$tones {
+  .pill-#{$tone} {
+    color: list.nth($pair, 1);
+    background-color: list.nth($pair, 2);
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.1rem;
+  white-space: nowrap;
+
+  &.dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+// Alerts
+@each $name,
+  $tone
+    in (
+      'danger': 'bad',
+      'warning': 'warn',
+      'success': 'ok',
+      'info': 'info',
+      'secondary': 'neutral',
+      'light': 'neutral'
+    )
+{
+  .alert-#{$name} {
+    --bs-alert-color: #{list.nth(map.get(t.$tones, $tone), 1)};
+    --bs-alert-bg: #{list.nth(map.get(t.$tones, $tone), 2)};
+    --bs-alert-border-color: transparent;
+    --bs-alert-link-color: #{list.nth(map.get(t.$tones, $tone), 1)};
+  }
+}
+
+.alert {
   font-size: 0.8125rem;
 }
 
-.table td,
-.table th {
-  vertical-align: middle;
+// Forms
+.form-control,
+.form-select {
+  background-color: t.$surface;
+}
+
+.form-control::placeholder {
+  color: t.$faint;
+}
+
+.form-label {
+  font-size: 0.8125rem;
+}
+
+.form-text {
+  color: t.$faint;
+}
+
+// Underline tabs.
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid t.$border;
+  margin-bottom: 1rem;
+
+  button,
+  a {
+    border: 0;
+    background: none;
+    padding: 0.5rem 0.75rem;
+    color: t.$muted;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    text-decoration: none;
+
+    &:hover {
+      color: t.$text;
+    }
+
+    &.active {
+      color: t.$text;
+      font-weight: 500;
+      border-bottom-color: t.$accent;
+    }
+  }
+}
+
+.list-group-item {
+  background: t.$surface;
+}
+
+dl dt {
+  font-weight: 500;
+  color: t.$muted;
 }

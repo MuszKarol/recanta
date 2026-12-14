@@ -1,16 +1,58 @@
-// Small corporate palette shared by Bootstrap and component styles.
-$primary: #1f3a5f;
-$secondary: #6b7280;
-$success: #2e7d4f;
-$info: #2b6cb0;
-$warning: #b7791f;
-$danger: #b42318;
-$light: #f3f5f8;
-$dark: #1f2933;
-$body-color: #1f2933;
-$body-bg: #f7f8fa;
-$border-radius: 0.375rem;
-$font-family-sans-serif:
+// Calm palette: neutral surfaces, one ink-blue accent, muted status colors.
+$bg: #f6f6f4;
+$surface: #ffffff;
+$subtle: #fafaf8;
+$border: #e6e4df;
+$border-strong: #d7d4ce;
+$text: #1d2125;
+$muted: #5e656e;
+$faint: #80868e;
+$accent: #2f4a6d;
+$accent-hover: #253c59;
+$accent-soft: #eaeef3;
+
+$ok: #3d6b52;
+$ok-bg: #e9f1ec;
+$warn: #855c12;
+$warn-bg: #f6efe0;
+$bad: #9a3d35;
+$bad-bg: #f6e8e6;
+$info: #44617e;
+$info-bg: #e8eef4;
+$neutral: #5e656e;
+$neutral-bg: #efefec;
+
+// Text and background of each status tone.
+$tones: (
+  'ok': (
+    $ok,
+    $ok-bg,
+  ),
+  'warn': (
+    $warn,
+    $warn-bg,
+  ),
+  'bad': (
+    $bad,
+    $bad-bg,
+  ),
+  'info': (
+    $info,
+    $info-bg,
+  ),
+  'accent': (
+    $accent,
+    $accent-soft,
+  ),
+  'neutral': (
+    $neutral,
+    $neutral-bg,
+  ),
+);
+
+$radius: 6px;
+$font-sans:
+  'Inter Variable',
   system-ui,
   -apple-system,
   'Segoe UI',
@@ -18,3 +60,4 @@ $font-family-sans-serif:
   'Helvetica Neue',
   Arial,
   sans-serif;
+$font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
