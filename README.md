@@ -14,12 +14,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Recall of an outdated document: reach, corrected answers, review queue" width="900">
+  <img src="docs/images/demo.gif" alt="An outdated returns policy is recalled: reach, corrected answers, then the review queue" width="900">
 </p>
 
 ## Features
 
-- **Curation pipeline** - extraction, cleaning, PII anonymization and human review before anything is indexed
+- **Curation pipeline** - extraction, cleaning, duplicate and quality checks, PII anonymization and human review before anything is indexed
 - **Agent access** - MCP and REST search on behalf of a user, checked against grants, purpose and classification
 - **Answer ledger** - which answer used which chunk, delivered to whom, with a signed receipt
 - **Recall** - reach across agents, users and external recipients, approvals, containment, notifications and agent revocations
@@ -43,12 +43,12 @@ Details in [docs/architecture.md](docs/architecture.md), decisions in [docs/adr]
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/recall.png" alt="Recall with its reach and affected parties"><p align="center"><sub>Recall reach and affected parties</sub></p></td>
-    <td width="50%"><img src="docs/images/remediation.png" alt="Corrected answer next to the original"><p align="center"><sub>Answer remediation</sub></p></td>
+    <td width="50%"><img src="docs/images/recall.png" alt="Recall of an outdated returns policy with its reach and affected parties"><p align="center"><sub>Recall: reach and affected parties</sub></p></td>
+    <td width="50%"><img src="docs/images/remediation.png" alt="Corrected answers next to the originals"><p align="center"><sub>Answer remediation: corrected answers</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/review-queue.png" alt="Review queue with quality, duplicate and PII badges"><p align="center"><sub>Review queue</sub></p></td>
-    <td width="50%"><img src="docs/images/document.png" alt="Document version with cleaning and screening results"><p align="center"><sub>Document version checks</sub></p></td>
+    <td width="50%"><img src="docs/images/review-queue.png" alt="Review queue with quality, duplicate and PII signals"><p align="center"><sub>Review queue with quality, duplicate and PII signals</sub></p></td>
+    <td width="50%"><img src="docs/images/document.png" alt="Document version flagged as a duplicate"><p align="center"><sub>Document version checks</sub></p></td>
   </tr>
 </table>
 
@@ -81,4 +81,4 @@ Open http://localhost:4200 and sign in as `anna` (steward) with `DEMO_PASSWORD`.
 | `policy/` | OPA Rego policy |
 | `deploy/` | Docker Compose, Helm charts, Argo CD |
 
-Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` opens a release PR to `main`.
+Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` prepares a release PR to `main`.
