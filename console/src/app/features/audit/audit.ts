@@ -161,7 +161,9 @@ import { ErrorAlert } from '../../shared/error-alert';
             @for (row of rows; track row.seq) {
               <tr>
                 <td>{{ row.seq }}</td>
-                <td>{{ row.record.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+                <td class="text-nowrap">
+                  {{ row.record.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}
+                </td>
                 <td>
                   {{ row.record.type.toLowerCase() }} via {{ row.record.channel.toLowerCase() }}
                 </td>

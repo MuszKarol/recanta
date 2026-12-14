@@ -10,13 +10,13 @@ import { ErrorAlert } from '../../shared/error-alert';
   selector: 'rc-space-detail',
   imports: [DatePipe, FormsModule, RouterLink, ErrorAlert],
   template: `
-    <a class="small" routerLink="/spaces">&larr; Spaces</a>
+    <div class="crumb"><a routerLink="/spaces">Spaces</a></div>
     <rc-error [message]="error()" />
     @if (space(); as s) {
-      <div class="d-flex flex-wrap align-items-center gap-2 my-2">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
         <h1 class="page-title mb-0">{{ s.name }}</h1>
         @if (s.frozen) {
-          <span class="badge text-bg-danger">frozen</span>
+          <span class="pill dot pill-bad">Frozen</span>
         }
       </div>
       <div class="row g-3 mb-3">
@@ -105,7 +105,7 @@ import { ErrorAlert } from '../../shared/error-alert';
                 </td>
                 <td class="small">{{ d.source }}</td>
                 <td class="mono">{{ d.activeVersionId ?? '-' }}</td>
-                <td>{{ d.createdAt | date: 'yyyy-MM-dd' }}</td>
+                <td class="text-nowrap">{{ d.createdAt | date: 'd MMM y' }}</td>
               </tr>
             } @empty {
               <tr>

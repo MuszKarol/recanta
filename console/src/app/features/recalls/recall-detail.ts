@@ -20,6 +20,7 @@ import {
   ExposureLevel,
   ExposurePage,
   Impact,
+  ImpactSummary,
   MessagePreview,
   PartyType,
   Recall,
@@ -30,7 +31,8 @@ import {
 import { RemediationApi, RemediationRun } from '../../core/api/remediations';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
-import { StatusBadge } from '../../shared/status-badge';
+import { PersonPipe } from '../../shared/person';
+import { StatusBadge, statusLabel } from '../../shared/status-badge';
 import {
   RECALL_STEPS,
   availableActions,
@@ -46,7 +48,7 @@ const PAGE_SIZE = 25;
 
 @Component({
   selector: 'rc-recall-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, StatusBadge, ErrorAlert],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, StatusBadge, ErrorAlert, PersonPipe],
   templateUrl: './recall-detail.html',
   styleUrl: './recall-detail.scss',
 })
@@ -59,6 +61,7 @@ export class RecallDetail {
   readonly id = input.required<string>();
 
   protected readonly steps = RECALL_STEPS;
+  protected readonly label = statusLabel;
   protected readonly levels = EXPOSURE_LEVELS;
   protected readonly partyTypes: PartyType[] = [
     'AGENT',
@@ -86,6 +89,17 @@ export class RecallDetail {
   protected readonly partyType = signal<PartyType | null>(null);
   protected readonly page = signal(0);
   protected reason = '';
+
+  protected metrics(s: ImpactSummary): { label: string; value: number }[] {
+    return [
+      { label: 'Agents', value: s.agents },
+      { label: 'Users', value: s.users },
+      { label: 'External', value: s.external },
+      { label: 'Answers', value: s.answers },
+      { label: 'Artifacts', value: s.artifacts },
+      { label: 'Data subjects', value: s.dataSubjects },
+    ];
+  }
 
   protected readonly actions = computed(() => {
     const r = this.recall();

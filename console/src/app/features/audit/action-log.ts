@@ -114,7 +114,7 @@ const PAGE_SIZE = 50;
           @for (e of entries(); track e.seq) {
             <tr>
               <td>{{ e.seq }}</td>
-              <td>{{ e.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+              <td class="text-nowrap">{{ e.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
               <td>{{ e.service }}</td>
               <td class="mono">
                 <span class="text-secondary small">{{ e.actorType.toLowerCase() }}</span>

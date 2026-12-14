@@ -105,7 +105,7 @@
             }
             @if (s.lastStatus) {
               <rc-status [value]="s.lastStatus" />
-              <div class="small text-secondary">{{ s.lastRunAt | date: 'yyyy-MM-dd HH:mm' }}</div>
+              <div class="small text-secondary">{{ s.lastRunAt | date: 'd MMM y, HH:mm' }}</div>
             } @else if (s.enabled) {
               <span class="small text-secondary">waiting</span>
             }

@@ -11,25 +11,25 @@ import {
 import { AuthService } from '../../core/auth';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 import { PLACEHOLDERS, SAMPLE_VALUES, templateProblems } from './template-rules';
 
 @Component({
   selector: 'rc-notification-templates',
-  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge],
+  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge, PersonPipe],
   template: `
     <h1 class="page-title">Notification templates</h1>
     <rc-error [message]="error()" />
-    <div class="btn-group mb-3" role="group" aria-label="Recall type">
+    <div class="tabs" role="group" aria-label="Recall type">
       @for (t of types; track t) {
         <button
           type="button"
-          class="btn btn-outline-primary"
           [class.active]="type() === t"
           [attr.aria-pressed]="type() === t"
           (click)="select(t)"
         >
-          {{ t.toLowerCase() }}
+          {{ t.charAt(0) + t.slice(1).toLowerCase() }}
         </button>
       }
     </div>
@@ -46,13 +46,13 @@ import { PLACEHOLDERS, SAMPLE_VALUES, templateProblems } from './template-rules'
                     <span class="fw-semibold">v{{ t.version }}</span>
                     <rc-status class="ms-1" [value]="t.status" />
                   </span>
-                  <span class="small text-secondary">{{ t.createdAt | date: 'yyyy-MM-dd' }}</span>
+                  <span class="small text-secondary">{{ t.createdAt | date: 'd MMM y' }}</span>
                 </div>
                 <div class="small text-truncate" [title]="t.subject">{{ t.subject }}</div>
                 <div class="small text-secondary">
-                  by {{ who(t.authorId) }}
+                  by {{ t.authorId | person }}
                   @if (t.approverId) {
-                    &middot; approved by {{ who(t.approverId) }}
+                    &middot; approved by {{ t.approverId | person }}
                   }
                 </div>
                 <div class="d-flex gap-1 mt-2">
@@ -170,10 +170,6 @@ export class NotificationTemplates {
   protected select(type: RecallType): void {
     this.type.set(type);
     this.startFromCurrent();
-  }
-
-  protected who(userId: string): string {
-    return userId === this.auth.userId() ? 'you' : userId.slice(0, 8);
   }
 
   protected mine(t: NotificationTemplate): boolean {

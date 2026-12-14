@@ -1,13 +1,13 @@
-<a routerLink="/breach-reports" class="small">&larr; Breach reports</a>
+<div class="crumb"><a routerLink="/breach-reports">Breach reports</a></div>
 <rc-error [message]="error()" />
 
 @if (report(); as r) {
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
       <h1 class="page-title mb-1">Breach report v{{ r.version }}</h1>
       <div class="small text-secondary">
         Recall <a class="mono" [routerLink]="['/recalls', r.recallId]">{{ r.recallId }}</a> &middot;
-        aware since {{ r.awarenessAt ? (r.awarenessAt | date: 'yyyy-MM-dd HH:mm') : '-' }}
+        aware since {{ r.awarenessAt ? (r.awarenessAt | date: 'd MMM y, HH:mm') : '-' }}
       </div>
     </div>
     <div class="d-flex align-items-center gap-2">
@@ -29,19 +29,19 @@
     @case ('overdue') {
       <div class="alert alert-danger" role="alert">
         The 72-hour deadline passed {{ -(hoursLeft() ?? 0) }} h ago ({{
-          r.deadline | date: 'yyyy-MM-dd HH:mm'
+          r.deadline | date: 'd MMM y, HH:mm'
         }}). A notification now must state the reasons for the delay.
       </div>
     }
     @case ('urgent') {
       <div class="alert alert-warning" role="alert">
         {{ hoursLeft() }} h left to notify the supervisory authority (deadline
-        {{ r.deadline | date: 'yyyy-MM-dd HH:mm' }}).
+        {{ r.deadline | date: 'd MMM y, HH:mm' }}).
       </div>
     }
     @case ('open') {
       <div class="alert alert-info" role="status">
-        {{ hoursLeft() }} h left of 72 (deadline {{ r.deadline | date: 'yyyy-MM-dd HH:mm' }}).
+        {{ hoursLeft() }} h left of 72 (deadline {{ r.deadline | date: 'd MMM y, HH:mm' }}).
       </div>
     }
   }
@@ -62,7 +62,7 @@
   @if (r.decision; as d) {
     <div class="alert" [class]="d.late ? 'alert-warning' : 'alert-success'" role="status">
       Decided: <strong>{{ d.decision.replaceAll('_', ' ').toLowerCase() }}</strong> on
-      {{ d.decidedAt | date: 'yyyy-MM-dd HH:mm' }}
+      {{ d.decidedAt | date: 'd MMM y, HH:mm' }}
       @if (d.late) {
         (after the deadline)
       }
@@ -123,7 +123,7 @@
               <div class="small fw-semibold">Measures taken</div>
               <ul class="small mb-2">
                 @for (m of f.measures; track $index) {
-                  <li>{{ m.at | date: 'yyyy-MM-dd HH:mm' }}: {{ m.description }}</li>
+                  <li>{{ m.at | date: 'd MMM y, HH:mm' }}: {{ m.description }}</li>
                 }
               </ul>
             }
@@ -150,7 +150,7 @@
               <tr>
                 <td>v{{ v.version }}</td>
                 <td>{{ v.risk ? v.risk.toLowerCase() : '-' }}</td>
-                <td class="small">{{ v.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td class="small">{{ v.createdAt | date: 'd MMM y, HH:mm' }}</td>
                 <td class="small mono text-truncate" style="max-width: 10rem" [title]="v.hash">
                   {{ v.hash }}
                 </td>
@@ -221,7 +221,7 @@
             </button>
             @if (assessment(); as a) {
               <span class="small text-secondary ms-2">
-                saved {{ a.assessedAt | date: 'yyyy-MM-dd HH:mm' }}
+                saved {{ a.assessedAt | date: 'd MMM y, HH:mm' }}
               </span>
             }
           </div>
@@ -331,7 +331,7 @@
               <li class="list-group-item d-flex justify-content-between align-items-center">
                 <span class="small">
                   {{ e.format }} v{{ e.version }} &middot; {{ e.sizeBytes | number }} B &middot;
-                  {{ e.createdAt | date: 'yyyy-MM-dd HH:mm' }}
+                  {{ e.createdAt | date: 'd MMM y, HH:mm' }}
                   <div
                     class="mono text-secondary text-truncate"
                     style="max-width: 18rem"

@@ -50,7 +50,7 @@ import { stageLabel, waiting } from './pipeline-rules';
               <td><rc-status [value]="r.state" /></td>
               <td>{{ label(r.stage) }}</td>
               <td [class.text-danger]="r.state === 'STALLED'">{{ wait(r) ?? '-' }}</td>
-              <td class="text-nowrap">{{ r.startedAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td class="text-nowrap">{{ r.startedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
             <tr>

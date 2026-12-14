@@ -87,9 +87,9 @@ import { ErrorAlert } from '../../shared/error-alert';
               <td>{{ s.retentionDays }} d</td>
               <td>
                 @if (s.frozen) {
-                  <span class="badge text-bg-danger">frozen</span>
+                  <span class="pill dot pill-bad">Frozen</span>
                 } @else {
-                  <span class="badge text-bg-success">active</span>
+                  <span class="pill dot pill-ok">Active</span>
                 }
               </td>
             </tr>
