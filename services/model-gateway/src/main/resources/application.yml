@@ -17,6 +17,10 @@ spring:
       acks: all
       properties:
         enable.idempotence: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 200ms
   security:
     oauth2:
       resourceserver:
@@ -31,6 +35,11 @@ recanta:
   security:
     audiences: [model-gateway]
   models:
+    # Vectors of inputs up to max-classification, kept per tenant under a hash of the input.
+    embedding-cache:
+      enabled: ${EMBEDDING_CACHE_ENABLED:false}
+      ttl: ${EMBEDDING_CACHE_TTL:P7D}
+      max-classification: ${EMBEDDING_CACHE_MAX_CLASSIFICATION:INTERNAL}
     local-hosts: ${MODEL_LOCAL_HOSTS:localhost,127.0.0.1,.svc,.svc.cluster.local}
     # Preference order; deployments replace the whole list, for example through SPRING_APPLICATION_JSON.
     catalog:
@@ -46,6 +55,9 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  health:
+    redis:
+      enabled: ${EMBEDDING_CACHE_ENABLED:false}
   endpoint:
     health:
       probes:

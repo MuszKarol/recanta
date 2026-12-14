@@ -383,10 +383,15 @@ services:
     environment:
       <<: *env
       DB_URL: jdbc:postgresql://postgres:5432/models
+      REDIS_URL: redis://valkey:6379
+      EMBEDDING_CACHE_ENABLED: ${EMBEDDING_CACHE_ENABLED:-true}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       # Only these hosts may serve models marked LOCAL; add the host of OLLAMA_URL when it runs elsewhere.
       MODEL_LOCAL_HOSTS: ${MODEL_LOCAL_HOSTS:-ollama,host.docker.internal,localhost}
     extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      <<: *service-deps
+      valkey: { condition: service_healthy }
 
   usage-trace-service:
     <<: *service

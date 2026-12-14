@@ -13,6 +13,8 @@ env:
   # Models marked LOCAL must be served from these hosts.
   MODEL_LOCAL_HOSTS: .recanta-ai.svc,.recanta-ai.svc.cluster.local
   DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/models
+  # Vectors of Public and Internal inputs are kept in Valkey for a week.
+  EMBEDDING_CACHE_ENABLED: "true"
 externalSecrets:
   enabled: true
   secrets:
