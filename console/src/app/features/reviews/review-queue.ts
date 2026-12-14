@@ -70,6 +70,21 @@ const KIND_LABELS: Record<string, string> = {
                     >Residual PII: {{ r.details['residualPii'] }}</span
                   >
                 }
+                @if (r.details['qualityScore']; as q) {
+                  <span
+                    class="badge me-1"
+                    [class.text-bg-warning]="!!r.details['qualityIssues']"
+                    [class.text-bg-light]="!r.details['qualityIssues']"
+                    [class.border]="!r.details['qualityIssues']"
+                    [title]="r.details['qualityIssues'] ?? ''"
+                    >Quality {{ q }}</span
+                  >
+                }
+                @if (r.details['duplicateOf']; as dup) {
+                  <span class="badge text-bg-danger me-1" [title]="dup">{{
+                    r.details['exactDuplicate'] === 'true' ? 'Duplicate' : 'Near duplicate'
+                  }}</span>
+                }
                 @if (r.details['suggestedClassification']; as c) {
                   <span class="badge text-bg-light border me-1"
                     >Suggested: {{ c.toLowerCase() }}</span

@@ -34,6 +34,8 @@ recanta:
   catalog:
     # wait for steward-agent's second PII pass before deciding on review
     screening: ${CATALOG_SCREENING:false}
+    # versions whose cleaning quality score is lower, or that repeat another document, go to a person
+    min-quality: ${CATALOG_MIN_QUALITY:50}
   openfga:
     api-url: ${OPENFGA_URL:http://localhost:8090}
     store-id: ${OPENFGA_STORE_ID:}

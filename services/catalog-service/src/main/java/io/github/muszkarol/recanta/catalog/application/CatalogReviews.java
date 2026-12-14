@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.catalog.application;
 
 import io.github.muszkarol.recanta.catalog.domain.ReviewDecision;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionCleaning;
 import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.commons.context.Classification;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
@@ -33,7 +34,7 @@ public class CatalogReviews {
     }
 
     void requested(ReviewTask task, String documentTitle, int versionNumber, Classification classification,
-            int suspiciousInstructions, @Nullable VersionScreening screening) {
+            int suspiciousInstructions, @Nullable VersionScreening screening, @Nullable VersionCleaning cleaning) {
         Map<String, String> details = new LinkedHashMap<>();
         details.put("documentId", task.documentId());
         details.put("versionId", task.versionId());
@@ -53,6 +54,16 @@ public class CatalogReviews {
             }
             if (!screening.keywords().isEmpty()) {
                 details.put("keywords", String.join(", ", screening.keywords()));
+            }
+        }
+        if (cleaning != null) {
+            details.put("qualityScore", String.valueOf(cleaning.qualityScore()));
+            if (!cleaning.qualityIssues().isEmpty()) {
+                details.put("qualityIssues", String.join(", ", cleaning.qualityIssues()));
+            }
+            if (cleaning.duplicateOf() != null) {
+                details.put("duplicateOf", cleaning.duplicateOf());
+                details.put("exactDuplicate", String.valueOf(cleaning.exactDuplicate()));
             }
         }
         var payload = new ReviewRequested(task.tenantId(), ReviewKind.DOCUMENT_VERSION, task.id(),

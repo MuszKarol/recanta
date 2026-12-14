@@ -11,6 +11,7 @@ import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewDecision;
 import io.github.muszkarol.recanta.catalog.domain.ReviewPolicy;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionCleaning;
 import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
@@ -98,7 +99,7 @@ class JdbcRepositoriesIT {
         var pipeline = new CurationPipelineService(spaces, documents,
                 new JdbcReviewTaskRepository(jdbc, JsonMapper.builder().build()), artifacts, events,
                 Clock.fixed(T0, ZoneOffset.UTC), Duration.ofHours(72),
-                new CatalogReviews(events, Clock.systemUTC()), false);
+                new CatalogReviews(events, Clock.systemUTC()), false, 50);
         spaces.save(new KnowledgeSpace("spc_up", "acme", "Uploads", "owner-1", Classification.INTERNAL,
                 "pseudonymize", "recursive-800", "bge-m3", 365, ReviewPolicy.strict(), false, T0));
 
@@ -118,5 +119,13 @@ class JdbcRepositoriesIT {
         assertThat(documents.findScreenings("acme", List.of("ver_up"))).containsExactly(screening);
         documents.saveScreening(failed);
         assertThat(documents.findScreenings("acme", List.of("ver_up"))).containsExactly(failed);
+
+        var cleaning = new VersionCleaning("acme", "ver_up", 42, List.of("NOISY_TEXT", "TOO_SHORT"), "ver_other",
+                false, T0);
+        documents.saveCleaning(cleaning);
+        documents.saveCleaning(cleaning);
+        assertThat(documents.findCleaning("acme", "ver_up")).contains(cleaning);
+        assertThat(documents.findCleanings("acme", List.of("ver_up", "ver_none"))).containsExactly(cleaning);
+        assertThat(documents.findCleaning("globex", "ver_up")).isEmpty();
     }
 }

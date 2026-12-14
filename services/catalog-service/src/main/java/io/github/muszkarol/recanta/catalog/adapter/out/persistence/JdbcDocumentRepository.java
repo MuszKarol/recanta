@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.catalog.adapter.out.persistence;
 import io.github.muszkarol.recanta.catalog.application.port.out.DocumentRepository;
 import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
+import io.github.muszkarol.recanta.catalog.domain.VersionCleaning;
 import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
@@ -101,6 +102,41 @@ class JdbcDocumentRepository implements DocumentRepository {
         return jdbc.sql("SELECT * FROM document_version WHERE tenant_id = :tenant AND id IN (:ids) ORDER BY id")
                 .param("tenant", tenantId).param("ids", versionIds)
                 .query(JdbcDocumentRepository::mapVersion).list();
+    }
+
+    @Override
+    public void saveCleaning(VersionCleaning c) {
+        jdbc.sql("""
+                INSERT INTO version_cleaning (version_id, tenant_id, quality_score, quality_issues, duplicate_of,
+                    exact_duplicate, cleaned_at)
+                VALUES (:version, :tenant, :score, :issues, :duplicateOf, :exact, :at)
+                ON CONFLICT (version_id) DO UPDATE SET quality_score = EXCLUDED.quality_score,
+                    quality_issues = EXCLUDED.quality_issues, duplicate_of = EXCLUDED.duplicate_of,
+                    exact_duplicate = EXCLUDED.exact_duplicate, cleaned_at = EXCLUDED.cleaned_at
+                """)
+                .param("version", c.versionId()).param("tenant", c.tenantId()).param("score", c.qualityScore())
+                .param("issues", c.qualityIssues().toArray(String[]::new)).param("duplicateOf", c.duplicateOf())
+                .param("exact", c.exactDuplicate()).param("at", Timestamp.from(c.cleanedAt()))
+                .update();
+    }
+
+    @Override
+    public Optional<VersionCleaning> findCleaning(String tenantId, String versionId) {
+        return findCleanings(tenantId, List.of(versionId)).stream().findFirst();
+    }
+
+    @Override
+    public List<VersionCleaning> findCleanings(String tenantId, Collection<String> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("SELECT * FROM version_cleaning WHERE tenant_id = :tenant AND version_id IN (:ids)")
+                .param("tenant", tenantId).param("ids", versionIds)
+                .query((rs, row) -> new VersionCleaning(rs.getString("tenant_id"), rs.getString("version_id"),
+                        rs.getInt("quality_score"), Arrays.asList((String[]) rs.getArray("quality_issues").getArray()),
+                        rs.getString("duplicate_of"), rs.getBoolean("exact_duplicate"),
+                        rs.getTimestamp("cleaned_at").toInstant()))
+                .list();
     }
 
     @Override

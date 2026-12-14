@@ -56,10 +56,10 @@ class CatalogFlowTest {
     private final CatalogService catalog = new CatalogService(store, store, access, store, audit::add, clock);
     private final CurationPipelineService pipeline =
             new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue,
-                    false);
+                    false, 50);
     private final CurationPipelineService screening =
             new CurationPipelineService(store, store, store, store, store, clock, Duration.ofHours(72), reviewQueue,
-                    true);
+                    true, 50);
     private final ReviewService reviews =
             new ReviewService(store, store, store, access, store, audit::add, clock, reviewQueue);
     private final RecallContainmentService containment =
@@ -108,6 +108,36 @@ class CatalogFlowTest {
         assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.PUBLISHED);
         assertThat(store.documents.get("doc_1").activeVersionId()).isEqualTo("ver_1");
         assertThat(store.publishedTopics).endsWith(Topics.VERSION_PUBLISHED);
+    }
+
+    private void ingestCleaned(String docId, String versionId, int quality, List<String> issues,
+            String duplicateOf, boolean exact) {
+        pipeline.onUploaded(new DocumentUploaded("acme", space.id(), docId, versionId, 1, "s3://raw/" + versionId,
+                "application/pdf", "a".repeat(64), "editor-1", T0, "Pricing", List.of()));
+        pipeline.onExtracted(new DocumentExtracted("acme", space.id(), docId, versionId, "s3://text/" + versionId,
+                "pl", 1200, T0, false, 3, 0, Map.of()));
+        pipeline.onCleaned(new DocumentCleaned("acme", space.id(), docId, versionId, "s3://clean/" + versionId, "pl",
+                1180, quality, issues, duplicateOf, exact, T0));
+        pipeline.onPiiProcessed(new DocumentPiiProcessed("acme", docId, versionId, "s3://anon/" + versionId,
+                Map.of(), 0, 0, T0));
+    }
+
+    @Test
+    void poorTextAndDuplicatesGoToAPersonWithWhatCleaningFound() {
+        ingestCleaned("doc_1", "ver_1", 30, List.of("LOW_LETTER_RATIO", "TOO_SHORT"), null, false);
+        ingestCleaned("doc_2", "ver_2", 90, List.of(), "ver_0", true);
+        ingestCleaned("doc_3", "ver_3", 50, List.of("NOISY_TEXT"), null, false);
+
+        assertThat(store.versions.get("ver_1").status()).isEqualTo(VersionStatus.IN_REVIEW);
+        assertThat(store.versions.get("ver_2").status()).isEqualTo(VersionStatus.IN_REVIEW);
+        assertThat(store.versions.get("ver_3").status()).isEqualTo(VersionStatus.APPROVED);
+        List<ReviewRequested> requested = published(ReviewRequested.class);
+        assertThat(requested.get(0).details()).containsEntry("qualityScore", "30")
+                .containsEntry("qualityIssues", "LOW_LETTER_RATIO, TOO_SHORT").doesNotContainKey("duplicateOf");
+        assertThat(requested.get(1).details()).containsEntry("qualityScore", "90")
+                .containsEntry("duplicateOf", "ver_0").containsEntry("exactDuplicate", "true");
+        assertThat(catalog.document(steward, "doc_2").cleanings()).singleElement()
+                .satisfies(c -> assertThat(c.duplicateOf()).isEqualTo("ver_0"));
     }
 
     @Test

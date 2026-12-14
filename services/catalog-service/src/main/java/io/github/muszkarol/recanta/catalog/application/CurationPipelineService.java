@@ -10,6 +10,7 @@ import io.github.muszkarol.recanta.catalog.domain.Document;
 import io.github.muszkarol.recanta.catalog.domain.DocumentVersion;
 import io.github.muszkarol.recanta.catalog.domain.KnowledgeSpace;
 import io.github.muszkarol.recanta.catalog.domain.ReviewTask;
+import io.github.muszkarol.recanta.catalog.domain.VersionCleaning;
 import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import io.github.muszkarol.recanta.catalog.domain.VersionStatus;
 import io.github.muszkarol.recanta.commons.context.Classification;
@@ -42,12 +43,16 @@ public class CurationPipelineService {
     private final Clock clock;
     private final Duration reviewSla;
     private final boolean screening;
+    private final int minQuality;
     private final CatalogReviews reviewQueue;
 
-    /** @param screening wait for the steward agent's {@link DocumentScreened} before deciding on review */
+    /**
+     * @param screening  wait for the steward agent's {@link DocumentScreened} before deciding on review
+     * @param minQuality cleaning quality score below which a person reviews the version
+     */
     public CurationPipelineService(SpaceRepository spaces, DocumentRepository documents, ReviewTaskRepository reviews,
             ArtifactRepository artifacts, DomainEventPublisher events, Clock clock, Duration reviewSla,
-            CatalogReviews reviewQueue, boolean screening) {
+            CatalogReviews reviewQueue, boolean screening, int minQuality) {
         this.spaces = spaces;
         this.documents = documents;
         this.reviews = reviews;
@@ -57,6 +62,7 @@ public class CurationPipelineService {
         this.reviewSla = reviewSla;
         this.reviewQueue = reviewQueue;
         this.screening = screening;
+        this.minQuality = minQuality;
     }
 
     public void onUploaded(DocumentUploaded e) {
@@ -86,6 +92,8 @@ public class CurationPipelineService {
     public void onCleaned(DocumentCleaned e) {
         DocumentVersion version = requireVersion(e.tenantId(), e.versionId());
         artifacts.save(e.tenantId(), e.versionId(), ArtifactType.CLEAN, e.cleanObjectUri());
+        documents.saveCleaning(new VersionCleaning(e.tenantId(), e.versionId(), e.qualityScore(), e.qualityIssues(),
+                e.duplicateOf(), e.exactDuplicate(), e.cleanedAt()));
         if (version.status() == VersionStatus.EXTRACTED) {
             documents.saveVersion(version.moveTo(VersionStatus.CLEANED, clock.instant()));
         }
@@ -129,8 +137,10 @@ public class CurationPipelineService {
 
     private void decide(DocumentVersion processed, Document doc, KnowledgeSpace space, String anonymizedObjectUri,
             int suspiciousInstructions, @Nullable VersionScreening found, Instant now) {
+        VersionCleaning cleaning = documents.findCleaning(processed.tenantId(), processed.id()).orElse(null);
         boolean human = space.reviewPolicy().needsHumanReview(processed.classification(), suspiciousInstructions)
-                || (found != null && found.needsHumanReview(processed.classification()));
+                || (found != null && found.needsHumanReview(processed.classification()))
+                || (cleaning != null && cleaning.needsHumanReview(minQuality));
         if (human) {
             documents.saveVersion(processed.moveTo(VersionStatus.IN_REVIEW, now));
             var task = new ReviewTask(Ids.newId("rvw", now), processed.tenantId(), doc.spaceId(), doc.id(),
@@ -139,7 +149,7 @@ public class CurationPipelineService {
                     List.of(), now, now.plus(reviewSla));
             reviews.save(task);
             reviewQueue.requested(task, doc.title(), processed.number(), processed.classification(),
-                    suspiciousInstructions, found);
+                    suspiciousInstructions, found, cleaning);
         } else {
             documents.saveVersion(processed.moveTo(VersionStatus.APPROVED, now));
             var payload = new DocumentApproved(processed.tenantId(), doc.spaceId(), doc.id(), processed.id(), null,
