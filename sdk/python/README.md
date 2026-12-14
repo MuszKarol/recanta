@@ -45,7 +45,9 @@ Webhooks: an agent with a webhook URL gets each revocation pushed to it, signed 
 ```python
 from recanta import SIGNATURE_HEADER, verify_webhook
 
-event = verify_webhook(request.body, request.headers.get(SIGNATURE_HEADER), os.environ["RECANTA_WEBHOOK_SECRET"])
+event = verify_webhook(
+    request.body, request.headers.get(SIGNATURE_HEADER), os.environ["RECANTA_WEBHOOK_SECRET"]
+)
 removed = cache.remove_all(event.revocation.chunk_ids)
 recanta.acknowledge(event.revocation.revocation_id, removed)
 ```
