@@ -4,6 +4,7 @@ import io.github.muszkarol.recanta.commons.context.Classification;
 import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /** Calls model-gateway, which picks a model allowed to see data of the given classification. */
 public class ModelGatewayClient {
@@ -23,7 +24,7 @@ public class ModelGatewayClient {
         Embeddings result = http.post().uri("/api/models/embeddings").contentType(MediaType.APPLICATION_JSON)
                 .body(new EmbeddingRequest(model, classification, inputs)).retrieve().body(Embeddings.class);
         if (result == null || result.vectors() == null || result.vectors().size() != inputs.size()) {
-            throw new IllegalStateException("model-gateway returned no embeddings for " + inputs.size() + " inputs");
+            throw new RestClientException("model-gateway returned no embeddings for " + inputs.size() + " inputs");
         }
         return result.vectors();
     }
