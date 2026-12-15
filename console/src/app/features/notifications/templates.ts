@@ -57,16 +57,16 @@ import { LabelPipe } from '../../shared/label';
                   }
                 </div>
                 <div class="d-flex gap-1 mt-2">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="edit(t)">
+                  <button type="button" class="btn btn-outline-secondary" (click)="edit(t)">
                     Edit as new draft
                   </button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="show(t)">
+                  <button type="button" class="btn btn-outline-secondary" (click)="show(t)">
                     Preview
                   </button>
                   @if (t.status === 'DRAFT') {
                     <button
                       type="button"
-                      class="btn btn-sm btn-primary"
+                      class="btn btn-primary"
                       [disabled]="busy() || mine(t)"
                       [title]="mine(t) ? 'Another person must approve your draft' : ''"
                       (click)="approve(t)"
@@ -77,7 +77,9 @@ import { LabelPipe } from '../../shared/label';
                 </div>
               </li>
             } @empty {
-              <li class="list-group-item text-secondary">No template for this type yet</li>
+              @if (!error()) {
+                <li class="list-group-item text-secondary">No template for this type yet</li>
+              }
             }
           </ul>
         </div>
@@ -109,7 +111,7 @@ import { LabelPipe } from '../../shared/label';
           </div>
           <div class="d-flex flex-wrap gap-1 mb-3" aria-label="Insert placeholder">
             @for (p of placeholders; track p) {
-              <button type="button" class="btn btn-sm btn-light border mono" (click)="insert(p)">
+              <button type="button" class="btn btn-light border mono" (click)="insert(p)">
                 {{ '{{' + p + '}}' }}
               </button>
             }

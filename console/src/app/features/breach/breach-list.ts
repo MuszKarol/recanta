@@ -24,14 +24,14 @@ import { LabelPipe } from '../../shared/label';
         <label class="visually-hidden" for="breach-status">Status</label>
         <select
           id="breach-status"
-          class="form-select form-select-sm"
+          class="form-select"
           [ngModel]="status()"
           (ngModelChange)="show($event)"
         >
           @for (s of statuses; track s) {
             <option [value]="s">{{ s | label }}</option>
           }
-          <option value="">all</option>
+          <option value="">All statuses</option>
         </select>
       </div>
     </div>
@@ -84,9 +84,11 @@ import { LabelPipe } from '../../shared/label';
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="5" class="text-center text-secondary py-4">No breach reports</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">No breach reports</td>
+              </tr>
+            }
           }
         </tbody>
       </table>

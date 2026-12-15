@@ -68,7 +68,7 @@
         @if (editable() && item.outcome === 'CHANGED') {
           <button
             type="button"
-            class="btn btn-sm btn-outline-secondary"
+            class="btn btn-outline-secondary"
             [disabled]="busy()"
             (click)="toggle(item)"
           >
@@ -96,6 +96,8 @@
       </div>
     </div>
   } @empty {
-    <p class="text-secondary">No answers to show.</p>
+    @if (!error()) {
+      <p class="text-secondary">No answers to show.</p>
+    }
   }
 }

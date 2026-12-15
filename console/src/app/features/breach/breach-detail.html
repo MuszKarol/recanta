@@ -15,7 +15,7 @@
       @if (draft()) {
         <button
           type="button"
-          class="btn btn-sm btn-outline-secondary"
+          class="btn btn-outline-secondary"
           [disabled]="busy()"
           (click)="refresh()"
         >
@@ -116,7 +116,9 @@
               @for (c of f.dataCategories; track c) {
                 <span class="badge text-bg-light border me-1">{{ c }}</span>
               } @empty {
-                none
+                @if (!error()) {
+                  none
+                }
               }
             </div>
             @if (f.measures.length) {
@@ -301,7 +303,7 @@
             <div class="small mono text-break">{{ s.tokens.join(', ') }}</div>
           } @else {
             <div>
-              <button type="button" class="btn btn-sm btn-outline-primary" (click)="listSubjects()">
+              <button type="button" class="btn btn-outline-primary" (click)="listSubjects()">
                 List data subjects
               </button>
             </div>
@@ -340,16 +342,14 @@
                     {{ e.sha256 }}
                   </div>
                 </span>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  (click)="download(e)"
-                >
+                <button type="button" class="btn btn-outline-secondary" (click)="download(e)">
                   Download
                 </button>
               </li>
             } @empty {
-              <li class="list-group-item small text-secondary">Nothing exported yet</li>
+              @if (!error()) {
+                <li class="list-group-item small text-secondary">Nothing exported yet</li>
+              }
             }
           </ul>
         </div>

@@ -8,18 +8,31 @@ import { ErrorAlert } from '../../shared/error-alert';
 import { LabelPipe } from '../../shared/label';
 import { StatusBadge } from '../../shared/status-badge';
 
+/** Last path segment of a storage key, for display; the full key stays in the tooltip. */
+export function fileName(source: string): string {
+  return source.slice(source.lastIndexOf('/') + 1) || source;
+}
+
 @Component({
   selector: 'rc-space-detail',
   imports: [DatePipe, FormsModule, RouterLink, ErrorAlert, LabelPipe, StatusBadge],
+  styles: `
+    .title-cell {
+      min-width: 12rem;
+    }
+  `,
   template: `
     <div class="crumb"><a routerLink="/spaces">Spaces</a></div>
     <rc-error [message]="error()" />
     @if (space(); as s) {
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <h1 class="page-title mb-0">{{ s.name }}</h1>
-        @if (s.frozen) {
-          <rc-status value="FROZEN" />
-        }
+      <h1 class="page-title mb-2">{{ s.name }}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-4 text-secondary small">
+        <rc-status [value]="s.frozen ? 'FROZEN' : 'ACTIVE'" />
+        <span>{{ s.defaultClassification | label }}</span>
+        <span>·</span>
+        <span>Review {{ s.reviewPolicy.reviewRequired ? 'required' : 'automatic' }}</span>
+        <span>·</span>
+        <span>Kept {{ s.retentionDays }} d</span>
       </div>
       <div class="row g-3 mb-3">
         <div class="col-lg-7">
@@ -28,32 +41,25 @@ import { StatusBadge } from '../../shared/status-badge';
             <div class="row g-2">
               <div class="col-md-5">
                 <label class="visually-hidden" for="title">Title</label>
-                <input
-                  id="title"
-                  class="form-control form-control-sm"
-                  placeholder="Title"
-                  [(ngModel)]="title"
-                />
+                <input id="title" class="form-control" placeholder="Title" [(ngModel)]="title" />
               </div>
               <div class="col-md-5">
                 <label class="visually-hidden" for="file">File</label>
-                <input
-                  id="file"
-                  type="file"
-                  class="form-control form-control-sm"
-                  (change)="pick($event)"
-                />
+                <input id="file" type="file" class="form-control" (change)="pick($event)" />
               </div>
               <div class="col-md-2">
                 <button
                   type="button"
-                  class="btn btn-sm btn-primary w-100"
+                  class="btn btn-primary w-100"
                   [disabled]="!file || busy() || s.frozen"
                   (click)="upload(s)"
                 >
                   Upload
                 </button>
               </div>
+            </div>
+            <div class="form-text">
+              New documents are cleaned and reviewed before agents see them.
             </div>
             @if (uploaded(); as u) {
               <div class="small text-success mt-2">
@@ -66,7 +72,7 @@ import { StatusBadge } from '../../shared/status-badge';
         <div class="col-lg-5">
           <div class="card card-body h-100">
             <h2 class="section-title">{{ s.frozen ? 'Unfreeze space' : 'Freeze space' }}</h2>
-            <div class="input-group input-group-sm">
+            <div class="input-group">
               <label class="visually-hidden" for="freeze">Reason</label>
               <input
                 id="freeze"
@@ -102,17 +108,19 @@ import { StatusBadge } from '../../shared/status-badge';
           <tbody>
             @for (d of documents(); track d.id) {
               <tr>
-                <td>
+                <td class="title-cell">
                   <a [routerLink]="['/documents', d.id]">{{ d.title }}</a>
                 </td>
-                <td class="small">{{ d.source }}</td>
+                <td class="mono" [title]="d.source">{{ fileName(d.source) }}</td>
                 <td class="mono">{{ d.activeVersionId ?? '-' }}</td>
                 <td class="text-nowrap">{{ d.createdAt | date: 'd MMM y' }}</td>
               </tr>
             } @empty {
-              <tr>
-                <td colspan="4" class="text-center text-secondary py-4">No documents</td>
-              </tr>
+              @if (!error()) {
+                <tr>
+                  <td colspan="4" class="text-center text-secondary py-4">No documents</td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -121,6 +129,8 @@ import { StatusBadge } from '../../shared/status-badge';
   `,
 })
 export class SpaceDetail {
+  protected readonly fileName = fileName;
+
   private readonly api = inject(CatalogApi);
 
   readonly id = input.required<string>();
