@@ -15,7 +15,6 @@ public class ModelGatewayClient {
 
     private final RestClient http;
 
-    /** @param http a client with the gateway base URL and a service token interceptor */
     public ModelGatewayClient(RestClient http) {
         this.http = http;
     }

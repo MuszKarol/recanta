@@ -22,7 +22,6 @@ public class NotificationTemplates {
 
     private final Function<RecallType, String> source;
 
-    /** @param source template text for a recall type */
     public NotificationTemplates(Function<RecallType, String> source) {
         this.source = source;
     }

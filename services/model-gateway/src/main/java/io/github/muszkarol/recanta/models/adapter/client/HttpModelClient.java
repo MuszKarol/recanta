@@ -10,7 +10,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 
-/** Shared HTTP plumbing; subclasses map one wire protocol. */
 abstract class HttpModelClient implements ModelClient {
 
     private final RestClient http;

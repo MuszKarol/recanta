@@ -56,7 +56,6 @@ public class AuditAnchoring {
         }
     }
 
-    /** Anchors the next batch of the tenant's chain, if there is one. */
     public Optional<Anchor> anchor(String tenantId) {
         Optional<Anchor> last = store.lastAnchor(tenantId);
         long after = last.map(Anchor::lastSeq).orElse(0L);
