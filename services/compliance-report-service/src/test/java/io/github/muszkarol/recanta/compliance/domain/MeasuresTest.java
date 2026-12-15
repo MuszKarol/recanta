@@ -47,6 +47,18 @@ class MeasuresTest {
     }
 
     @Test
+    void aMalformedRemovalCountDoesNotBreakTheReport() {
+        List<TimelineEntry> timeline = List.of(
+                entry("e1", TimelineKind.REVOCATION_ISSUED, 0, "recall-workflow", Map.of("party", "agt_a")),
+                entry("e4", TimelineKind.REVOCATION_ISSUED, 0, "recall-workflow", Map.of("party", "agt_b")),
+                entry("e2", TimelineKind.REVOCATION_ACKED, 5, "agt_a", Map.of("party", "agt_a", "removed", "many")),
+                entry("e3", TimelineKind.REVOCATION_ACKED, 6, "agt_b", Map.of("party", "agt_b", "removed", " 4 ")));
+
+        assertThat(Measures.of(timeline).stream().map(Measure::description))
+                .contains("2 of 2 agents confirmed removal of 4 chunks");
+    }
+
+    @Test
     void anEmptyTimelineHasNoMeasures() {
         assertThat(Measures.of(List.of())).isEmpty();
     }
