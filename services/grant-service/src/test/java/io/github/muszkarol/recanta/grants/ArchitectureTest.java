@@ -1,5 +1,7 @@
 package io.github.muszkarol.recanta.grants;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -12,8 +14,8 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule domainIsPlain = noClasses().that().resideInAPackage("..grants.domain..")
-            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "..grants.application..",
-                    "..grants.adapter..", "..commons..");
+            .should().dependOnClassesThat(resideInAnyPackage("org.springframework..", "..grants.application..",
+                    "..grants.adapter..", "..commons..").and(resideOutsideOfPackage("..commons.error..")));
 
     @ArchTest
     static final ArchRule applicationIgnoresAdapters = noClasses().that().resideInAPackage("..grants.application..")

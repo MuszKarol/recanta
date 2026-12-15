@@ -1,8 +1,28 @@
 package io.github.muszkarol.recanta.recall.domain;
 
-public class RecallException extends RuntimeException {
+import io.github.muszkarol.recanta.commons.error.ErrorKind;
+import io.github.muszkarol.recanta.commons.error.ProblemCode;
+import io.github.muszkarol.recanta.commons.error.RecantaException;
 
-    public enum Code { FORBIDDEN, NOT_FOUND, INVALID, CONFLICT }
+public class RecallException extends RecantaException {
+
+    public enum Code implements ProblemCode {
+        FORBIDDEN(ErrorKind.FORBIDDEN),
+        NOT_FOUND(ErrorKind.NOT_FOUND),
+        INVALID(ErrorKind.INVALID),
+        CONFLICT(ErrorKind.CONFLICT);
+
+        private final ErrorKind kind;
+
+        Code(ErrorKind kind) {
+            this.kind = kind;
+        }
+
+        @Override
+        public ErrorKind kind() {
+            return kind;
+        }
+    }
 
     private final Code code;
 
@@ -11,6 +31,7 @@ public class RecallException extends RuntimeException {
         this.code = code;
     }
 
+    @Override
     public Code code() {
         return code;
     }

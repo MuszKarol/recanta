@@ -34,7 +34,7 @@ class ReviewTaskTest {
     void authorCannotReviewOwnVersion() {
         assertThatThrownBy(() -> task(1).decide(approve("author")))
                 .isInstanceOf(CatalogException.class)
-                .extracting(e -> ((CatalogException) e).code()).isEqualTo("FORBIDDEN");
+                .extracting(e -> ((CatalogException) e).code()).isEqualTo(CatalogException.Code.FORBIDDEN);
     }
 
     @Test
