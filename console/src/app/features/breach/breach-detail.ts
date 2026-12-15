@@ -18,10 +18,11 @@ import { blobProblemMessage, problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
 import { allowedDecisions, deadlineState, hoursLeft, needsDelayReason } from './breach-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-breach-detail',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, ErrorAlert, StatusBadge],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, ErrorAlert, StatusBadge, LabelPipe],
   templateUrl: './breach-detail.html',
 })
 export class BreachDetail implements OnInit {

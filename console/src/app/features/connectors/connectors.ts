@@ -16,10 +16,11 @@ import {
   scopeValid,
   stoppedBySystem,
 } from './connector-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-connectors',
-  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge],
+  imports: [DatePipe, FormsModule, ErrorAlert, StatusBadge, LabelPipe],
   templateUrl: './connectors.html',
 })
 export class Connectors {

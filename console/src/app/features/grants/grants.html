@@ -84,7 +84,7 @@
       (ngModelChange)="show($event)"
     >
       @for (s of statuses; track s) {
-        <option [value]="s">{{ s.toLowerCase() }}</option>
+        <option [value]="s">{{ s | label }}</option>
       }
       <option value="">all</option>
     </select>
@@ -129,7 +129,7 @@
           </td>
           <td class="mono small">{{ g.spaceIds.join(', ') }}</td>
           <td class="small">{{ g.purposes.join(', ') }}</td>
-          <td>{{ g.maxLevel }} &middot; {{ g.anonymization.toLowerCase() }}</td>
+          <td>{{ g.maxLevel }} &middot; {{ g.anonymization | label }}</td>
           <td class="text-nowrap" [class.text-danger]="expiresSoon(g)">
             {{ g.expiresAt | date: 'd MMM y' }}
             @if (expiresSoon(g)) {

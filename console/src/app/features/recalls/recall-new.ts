@@ -5,6 +5,7 @@ import { RECALL_TYPES, RecallApi, RecallType, SEVERITIES, Severity } from '../..
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { parseIds } from './recall-rules';
+import { LabelPipe } from '../../shared/label';
 
 const TYPE_HINTS: Record<RecallType, string> = {
   ERROR: 'Blocks the knowledge and notifies people who received answers.',
@@ -16,7 +17,7 @@ const TYPE_HINTS: Record<RecallType, string> = {
 
 @Component({
   selector: 'rc-recall-new',
-  imports: [ReactiveFormsModule, RouterLink, ErrorAlert],
+  imports: [ReactiveFormsModule, RouterLink, ErrorAlert, LabelPipe],
   templateUrl: './recall-new.html',
 })
 export class RecallNew {

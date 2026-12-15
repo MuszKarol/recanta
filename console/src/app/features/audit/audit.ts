@@ -14,7 +14,7 @@ import { ErrorAlert } from '../../shared/error-alert';
     <div class="row g-3 mb-3">
       <div class="col-lg-8">
         <form class="card card-body h-100" (ngSubmit)="lookup()">
-          <div class="fw-semibold mb-2">Usage trace</div>
+          <h2 class="section-title">Usage trace</h2>
           <div class="input-group">
             <label class="visually-hidden" for="kind">Look up by</label>
             <select
@@ -43,7 +43,7 @@ import { ErrorAlert } from '../../shared/error-alert';
       </div>
       <div class="col-lg-4">
         <div class="card card-body h-100">
-          <div class="fw-semibold mb-2">Hash chain</div>
+          <h2 class="section-title">Hash chain</h2>
           @if (check(); as c) {
             @if (c.firstBrokenSeq === null) {
               <div class="text-success">Intact: {{ c.checked }} records checked</div>

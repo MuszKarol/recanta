@@ -9,7 +9,7 @@
       <label class="form-label" for="type">Type</label>
       <select id="type" class="form-select" formControlName="type">
         @for (t of types; track t) {
-          <option [value]="t">{{ t.toLowerCase() }}</option>
+          <option [value]="t">{{ t | label }}</option>
         }
       </select>
       <div class="form-text">{{ hints[form.controls.type.value] }}</div>
@@ -18,7 +18,7 @@
       <label class="form-label" for="severity">Severity</label>
       <select id="severity" class="form-select" formControlName="severity">
         @for (s of severities; track s) {
-          <option [value]="s">{{ s.toLowerCase() }}</option>
+          <option [value]="s">{{ s | label }}</option>
         }
       </select>
       <div class="form-text">High needs a space owner, critical needs the DPO.</div>

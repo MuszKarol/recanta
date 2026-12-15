@@ -7,10 +7,11 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge, statusLabel } from '../../shared/status-badge';
 import { RECALL_STEPS } from './recall-rules';
+import { LabelPipe } from '../../shared/label';
 
 @Component({
   selector: 'rc-recall-list',
-  imports: [RouterLink, FormsModule, DatePipe, StatusBadge, ErrorAlert],
+  imports: [RouterLink, FormsModule, DatePipe, StatusBadge, ErrorAlert, LabelPipe],
   template: `
     <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
       <h1 class="page-title mb-0 me-auto">Recalls</h1>
@@ -47,10 +48,12 @@ import { RECALL_STEPS } from './recall-rules';
               <td>
                 <a class="mono" [routerLink]="['/recalls', r.recallId]">{{ r.recallId }}</a>
               </td>
-              <td>{{ r.type.toLowerCase() }}</td>
+              <td>{{ r.type | label }}</td>
               <td><rc-status [value]="r.severity" /></td>
               <td><rc-status [value]="r.status" /></td>
-              <td class="text-truncate" style="max-width: 24rem">{{ r.reason }}</td>
+              <td class="text-truncate" style="max-width: 20rem" [title]="r.reason">
+                {{ r.reason }}
+              </td>
               <td class="text-nowrap">{{ r.openedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {

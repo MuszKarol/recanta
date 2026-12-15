@@ -1,62 +1,84 @@
 import { Component, computed, input } from '@angular/core';
 
-const TONES: Record<string, string> = {
-  OPENED: 'neutral',
+export type Tone = 'ok' | 'info' | 'accent' | 'warn' | 'orange' | 'bad' | 'neutral';
+
+const TONES: Record<string, Tone> = {
+  ACTIVE: 'ok',
+  ACCEPTED: 'ok',
+  ACKED: 'ok',
+  CLOSED: 'ok',
+  DECIDED: 'ok',
+  PUBLISHED: 'ok',
+  READ: 'ok',
+  SUCCEEDED: 'ok',
+  UNCHANGED: 'ok',
+  NOTHING_TO_CORRECT: 'ok',
+  INDEXED: 'ok',
+  DELIVERED: 'ok',
   ASSESSED: 'info',
+  MONITORING: 'info',
+  IN_REVIEW: 'info',
+  QUEUED: 'info',
+  EXPORTED: 'info',
+  RUNNING: 'info',
+  UPLOADED: 'info',
+  EXTRACTED: 'info',
+  CLEANED: 'info',
+  PII_PROCESSED: 'info',
+  RETRIEVED: 'info',
   APPROVED: 'accent',
   CONTAINED: 'accent',
+  SENT: 'accent',
+  CITED: 'accent',
   NOTIFYING: 'warn',
-  MONITORING: 'warn',
-  CLOSED: 'ok',
-  CANCELLED: 'neutral',
-  ACTIVE: 'ok',
   PENDING: 'warn',
+  PAUSED: 'warn',
+  OPEN: 'warn',
+  ISSUED: 'warn',
+  PARTIAL: 'warn',
+  PROPOSED: 'warn',
+  CHANGED: 'warn',
+  MEDIUM: 'warn',
+  PROPAGATED: 'warn',
+  HIGH: 'orange',
   SUSPENDED: 'bad',
+  FROZEN: 'bad',
+  REJECTED: 'bad',
+  RECALLED: 'bad',
+  OVERDUE: 'bad',
+  FAILED: 'bad',
+  STALLED: 'bad',
+  CRITICAL: 'bad',
+  REFUSED: 'bad',
+  OPENED: 'neutral',
+  CANCELLED: 'neutral',
   REVOKED: 'neutral',
   EXPIRED: 'neutral',
-  OPEN: 'warn',
-  REJECTED: 'bad',
-  PUBLISHED: 'ok',
-  RECALLED: 'bad',
   WITHDRAWN: 'neutral',
-  ISSUED: 'warn',
-  OVERDUE: 'bad',
-  ACKED: 'ok',
   DRAFT: 'neutral',
-  DECIDED: 'ok',
   NOT_APPLICABLE: 'neutral',
-  QUEUED: 'info',
-  SENT: 'accent',
-  READ: 'ok',
-  EXPORTED: 'info',
-  FAILED: 'bad',
-  SUCCEEDED: 'ok',
-  RUNNING: 'info',
-  STALLED: 'bad',
   ABANDONED: 'neutral',
-  PARTIAL: 'warn',
   LOW: 'neutral',
-  MEDIUM: 'info',
-  HIGH: 'warn',
-  CRITICAL: 'bad',
-  PROPOSED: 'warn',
-  NOTHING_TO_CORRECT: 'ok',
   SKIPPED: 'neutral',
-  CHANGED: 'warn',
-  UNCHANGED: 'ok',
   NO_REPLACEMENT: 'neutral',
   NO_CONTENT: 'neutral',
   DENIED: 'neutral',
+  RETIRED: 'neutral',
 };
 
+/** Coloured status chip; every status has the same size so tables line up. */
 @Component({
   selector: 'rc-status',
-  template: `<span class="pill dot" [class]="'pill-' + tone()">{{ label() }}</span>`,
+  template: `<span class="status" [class]="'tone-' + tone()">{{ label() }}</span>`,
 })
 export class StatusBadge {
   readonly value = input.required<string>();
-  protected readonly tone = computed(() => TONES[this.value()] ?? 'neutral');
+  protected readonly tone = computed(() => toneOf(this.value()));
   protected readonly label = computed(() => statusLabel(this.value()));
+}
+
+export function toneOf(value: string): Tone {
+  return TONES[value] ?? 'neutral';
 }
 
 export function statusLabel(value: string): string {

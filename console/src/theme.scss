@@ -1,4 +1,4 @@
-// Calm palette: neutral surfaces, one ink-blue accent, muted status colors.
+// Calm palette: neutral surfaces, one ink-blue accent, clear status colours.
 $bg: #f6f6f4;
 $surface: #ffffff;
 $subtle: #fafaf8;
@@ -11,18 +11,23 @@ $accent: #2f4a6d;
 $accent-hover: #253c59;
 $accent-soft: #eaeef3;
 
-$ok: #3d6b52;
-$ok-bg: #e9f1ec;
-$warn: #855c12;
-$warn-bg: #f6efe0;
-$bad: #9a3d35;
-$bad-bg: #f6e8e6;
-$info: #44617e;
-$info-bg: #e8eef4;
-$neutral: #5e656e;
-$neutral-bg: #efefec;
+// Status colours: distinct hues, light fill, dark text for AA contrast.
+$ok: #22744a;
+$ok-bg: #e3f3ea;
+$warn: #8a5300;
+$warn-bg: #fcf0d4;
+$orange: #ac4610;
+$orange-bg: #fde8d8;
+$bad: #b42318;
+$bad-bg: #fde7e5;
+$info: #1d5f9e;
+$info-bg: #e3edf9;
+$violet: #5a46b8;
+$violet-bg: #ede9fb;
+$neutral: #4a5361;
+$neutral-bg: #eceef1;
 
-// Text and background of each status tone.
+// Text and background of each tone.
 $tones: (
   'ok': (
     $ok,
@@ -31,6 +36,10 @@ $tones: (
   'warn': (
     $warn,
     $warn-bg,
+  ),
+  'orange': (
+    $orange,
+    $orange-bg,
   ),
   'bad': (
     $bad,
@@ -41,14 +50,21 @@ $tones: (
     $info-bg,
   ),
   'accent': (
-    $accent,
-    $accent-soft,
+    $violet,
+    $violet-bg,
   ),
   'neutral': (
     $neutral,
     $neutral-bg,
   ),
 );
+
+// One size scale for the whole console.
+$control-height: 2rem;
+$chip-height: 1.5rem;
+$status-width: 6.75rem;
+$text-sm: 0.8125rem;
+$text-xs: 0.75rem;
 
 $radius: 6px;
 $font-sans:

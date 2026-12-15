@@ -16,6 +16,7 @@ import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 import { PipelineTimeline } from '../pipeline/pipeline-timeline';
 import { cleaningFor, issueLabel, residualTotal, screeningFor } from './screening-rules';
+import { LabelPipe } from '../../shared/label';
 
 const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
 
@@ -29,6 +30,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
     ErrorAlert,
     PipelineTimeline,
     PersonPipe,
+    LabelPipe,
   ],
   template: `
     <rc-error [message]="error()" />
@@ -72,7 +74,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                   </button>
                 </td>
                 <td><rc-status [value]="v.status" /></td>
-                <td>{{ v.classification.toLowerCase() }}</td>
+                <td>{{ v.classification | label }}</td>
                 <td>
                   <span class="text-nowrap">{{ v.createdAt | date: 'd MMM y, HH:mm' }}</span>
                   <div class="small text-secondary">by {{ v.createdBy | person }}</div>
@@ -139,7 +141,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                     }
                     @if (s.suggestedClassification; as c) {
                       <span class="badge text-bg-light border me-2"
-                        >Suggested: {{ c.toLowerCase() }}</span
+                        >Suggested: {{ c | label }}</span
                       >
                     }
                     @if (s.summary) {

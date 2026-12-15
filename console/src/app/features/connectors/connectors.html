@@ -28,7 +28,7 @@
           [(ngModel)]="draft.connection"
         >
           @for (c of connections(); track c.name) {
-            <option [value]="c.name">{{ c.name }} ({{ c.kind.toLowerCase() }})</option>
+            <option [value]="c.name">{{ c.name }} ({{ c.kind | label }})</option>
           }
         </select>
       </div>
@@ -101,7 +101,7 @@
           <td>{{ spaceNames().get(s.spaceId) ?? s.spaceId }}</td>
           <td>
             @if (!s.enabled) {
-              <span class="badge text-bg-secondary">paused</span>
+              <rc-status value="PAUSED" />
             }
             @if (s.lastStatus) {
               <rc-status [value]="s.lastStatus" />

@@ -61,7 +61,7 @@
   }
   @if (r.decision; as d) {
     <div class="alert" [class]="d.late ? 'alert-warning' : 'alert-success'" role="status">
-      Decided: <strong>{{ d.decision.replaceAll('_', ' ').toLowerCase() }}</strong> on
+      Decided: <strong>{{ d.decision | label }}</strong> on
       {{ d.decidedAt | date: 'd MMM y, HH:mm' }}
       @if (d.late) {
         (after the deadline)
@@ -77,32 +77,32 @@
           <div class="card-header fw-semibold">Facts</div>
           <div class="card-body">
             <div class="small text-secondary mb-2">
-              {{ f.recallType.toLowerCase() }} &middot; {{ f.severity.toLowerCase() }} &middot;
+              {{ f.recallType | label }} &middot; {{ f.severity | label }} &middot;
               {{ f.reason }}
             </div>
             <div class="row row-cols-3 g-2 text-center mb-3">
               <div>
-                <div class="fs-4 fw-semibold">{{ f.dataSubjects | number }}</div>
+                <div class="metric">{{ f.dataSubjects | number }}</div>
                 <div class="small text-secondary">data subjects</div>
               </div>
               <div>
-                <div class="fs-4 fw-semibold">{{ f.records | number }}</div>
+                <div class="metric">{{ f.records | number }}</div>
                 <div class="small text-secondary">records</div>
               </div>
               <div>
-                <div class="fs-4 fw-semibold">{{ f.external | number }}</div>
+                <div class="metric">{{ f.external | number }}</div>
                 <div class="small text-secondary">external recipients</div>
               </div>
               <div>
-                <div class="fs-5">{{ f.agents | number }}</div>
+                <div class="metric">{{ f.agents | number }}</div>
                 <div class="small text-secondary">agents</div>
               </div>
               <div>
-                <div class="fs-5">{{ f.users | number }}</div>
+                <div class="metric">{{ f.users | number }}</div>
                 <div class="small text-secondary">users</div>
               </div>
               <div>
-                <div class="fs-5">{{ f.citedAnswers | number }} / {{ f.answers | number }}</div>
+                <div class="metric">{{ f.citedAnswers | number }} / {{ f.answers | number }}</div>
                 <div class="small text-secondary">cited / answers</div>
               </div>
             </div>
@@ -149,7 +149,7 @@
             @for (v of view()?.versions ?? []; track v.version) {
               <tr>
                 <td>v{{ v.version }}</td>
-                <td>{{ v.risk ? v.risk.toLowerCase() : '-' }}</td>
+                <td>{{ v.risk | label }}</td>
                 <td class="small">{{ v.createdAt | date: 'd MMM y, HH:mm' }}</td>
                 <td class="small mono text-truncate" style="max-width: 10rem" [title]="v.hash">
                   {{ v.hash }}
@@ -164,7 +164,7 @@
     <div class="col-lg-6">
       @if (draft()) {
         <form class="card card-body mb-3" (ngSubmit)="assess()">
-          <h2 class="h6">Risk assessment</h2>
+          <h2 class="section-title">Risk assessment</h2>
           <fieldset class="mb-2">
             <legend class="form-label fs-6">Risk to people</legend>
             @for (k of risks; track k) {
@@ -177,7 +177,7 @@
                   [value]="k"
                   [(ngModel)]="risk"
                 />
-                <label class="form-check-label" [for]="'risk-' + k">{{ k.toLowerCase() }}</label>
+                <label class="form-check-label" [for]="'risk-' + k">{{ k | label }}</label>
               </div>
             }
           </fieldset>
@@ -228,7 +228,7 @@
         </form>
 
         <form class="card card-body mb-3" (ngSubmit)="decide()">
-          <h2 class="h6">Decision</h2>
+          <h2 class="section-title">Decision</h2>
           @if (!assessment()) {
             <p class="small text-secondary mb-0">Save the risk assessment first.</p>
           } @else {
@@ -275,10 +275,10 @@
         </form>
       } @else if (assessment(); as a) {
         <div class="card card-body mb-3">
-          <h2 class="h6">Risk assessment</h2>
+          <h2 class="section-title">Risk assessment</h2>
           <dl class="small mb-0">
             <dt>Risk</dt>
-            <dd>{{ a.risk.toLowerCase() }}</dd>
+            <dd>{{ a.risk | label }}</dd>
             <dt>Likely consequences</dt>
             <dd>{{ a.consequences }}</dd>
             <dt>Measures proposed</dt>
@@ -295,7 +295,7 @@
 
       @if (assessment()?.risk === 'HIGH') {
         <div class="card card-body mb-3">
-          <h2 class="h6">People to inform (Art. 34)</h2>
+          <h2 class="section-title">People to inform (Art. 34)</h2>
           @if (subjects(); as s) {
             <p class="small mb-1">{{ s.tokens.length }} pseudonymous data subjects</p>
             <div class="small mono text-break">{{ s.tokens.join(', ') }}</div>
