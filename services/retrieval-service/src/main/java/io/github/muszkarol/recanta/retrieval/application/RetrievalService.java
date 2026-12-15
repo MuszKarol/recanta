@@ -271,7 +271,7 @@ public class RetrievalService {
         try {
             usage.publish(event, failClosed);
         } catch (UsageNotRecordedException e) {
-            throw new RetrievalDenied(DenialReason.TRACE_UNAVAILABLE, "Usage trace unavailable; no trace, no answer");
+            throw new RetrievalDenied(DenialReason.TRACE_UNAVAILABLE, "Usage trace unavailable; no trace, no answer", e);
         }
     }
 

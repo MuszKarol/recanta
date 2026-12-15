@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.ledger;
 import io.github.muszkarol.recanta.commons.error.ErrorKind;
 import io.github.muszkarol.recanta.commons.error.ProblemCode;
 import io.github.muszkarol.recanta.commons.error.RecantaException;
+import org.jspecify.annotations.Nullable;
 
 public class LedgerException extends RecantaException {
 
@@ -30,7 +31,11 @@ public class LedgerException extends RecantaException {
     private final Code code;
 
     public LedgerException(Code code, String message) {
-        super(message);
+        this(code, message, null);
+    }
+
+    public LedgerException(Code code, String message, @Nullable Throwable cause) {
+        super(message, cause);
         this.code = code;
     }
 

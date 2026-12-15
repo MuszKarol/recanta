@@ -40,7 +40,7 @@ public class NotificationServiceClient implements TemplatePreviews {
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
                 throw new RecallException(RecallException.Code.CONFLICT,
-                        "No approved notification template for " + type + "; a steward has to approve one first");
+                        "No approved notification template for " + type + "; a steward has to approve one first", e);
             }
             throw e;
         }

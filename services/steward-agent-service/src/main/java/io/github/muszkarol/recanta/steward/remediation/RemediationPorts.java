@@ -38,6 +38,10 @@ public final class RemediationPorts {
         public Denied(String message) {
             super(message);
         }
+
+        public Denied(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     public interface RecallInputs {

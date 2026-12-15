@@ -26,7 +26,7 @@ public record WebhookPolicy(List<String> allowedHosts, List<String> insecureHost
         try {
             uri = URI.create(url.trim());
         } catch (IllegalArgumentException e) {
-            throw invalid("Webhook URL is not a valid URI");
+            throw new AgentException(AgentException.Code.INVALID, "Webhook URL is not a valid URI", e);
         }
         String host = uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
         if (host == null || uri.getUserInfo() != null || uri.getFragment() != null) {

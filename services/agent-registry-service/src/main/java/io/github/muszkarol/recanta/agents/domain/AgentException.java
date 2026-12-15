@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.agents.domain;
 import io.github.muszkarol.recanta.commons.error.ErrorKind;
 import io.github.muszkarol.recanta.commons.error.ProblemCode;
 import io.github.muszkarol.recanta.commons.error.RecantaException;
+import org.jspecify.annotations.Nullable;
 
 public class AgentException extends RecantaException {
 
@@ -27,7 +28,11 @@ public class AgentException extends RecantaException {
     private final Code code;
 
     public AgentException(Code code, String message) {
-        super(message);
+        this(code, message, null);
+    }
+
+    public AgentException(Code code, String message, @Nullable Throwable cause) {
+        super(message, cause);
         this.code = code;
     }
 
