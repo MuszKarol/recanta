@@ -16,10 +16,20 @@ describe('problemMessage', () => {
     );
   });
 
-  it('falls back to the status line', () => {
-    expect(problemMessage(new HttpErrorResponse({ status: 502, statusText: 'Bad Gateway' }))).toBe(
-      '502 Bad Gateway',
-    );
+  it('explains a service that is down', () => {
+    expect(
+      problemMessage(new HttpErrorResponse({ status: 503, statusText: 'Unknown Error' })),
+    ).toBe('The service is not reachable right now. Try again in a few seconds.');
+  });
+
+  it('names the status of a server error without a problem body', () => {
+    expect(
+      problemMessage(new HttpErrorResponse({ status: 500, statusText: 'Unknown Error' })),
+    ).toBe('Something went wrong on the server (500)');
+  });
+
+  it('names the status of a rejected request without a problem body', () => {
+    expect(problemMessage(new HttpErrorResponse({ status: 422 }))).toBe('Request failed (422)');
   });
 });
 
@@ -38,6 +48,8 @@ describe('blobProblemMessage', () => {
       statusText: 'Bad Gateway',
       error: new Blob(['<html>']),
     });
-    expect(await blobProblemMessage(error)).toBe('502 Bad Gateway');
+    expect(await blobProblemMessage(error)).toBe(
+      'The service is not reachable right now. Try again in a few seconds.',
+    );
   });
 });
