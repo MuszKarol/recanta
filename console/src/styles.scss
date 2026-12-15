@@ -30,6 +30,12 @@
   $card-cap-padding-y: 0.75rem,
   $card-cap-padding-x: 1rem,
   $card-spacer-x: 1rem,
+  $input-btn-font-size: t.$text-sm,
+  $input-btn-font-size-sm: t.$text-sm,
+  $input-btn-padding-y: t.$control-padding-y,
+  $input-btn-padding-y-sm: t.$control-padding-y,
+  $input-btn-padding-x: 0.75rem,
+  $input-btn-padding-x-sm: 0.75rem,
   $input-border-color: t.$border-strong,
   $input-focus-border-color: t.$accent,
   $input-btn-focus-color: rgba(t.$accent, 0.14),
@@ -183,50 +189,27 @@ h3 {
   border-top-right-radius: t.$radius;
 }
 
-// Buttons, inputs and selects: one height and text size everywhere.
-.btn,
-.btn-sm,
-.form-control,
-.form-control-sm,
-.form-select,
-.form-select-sm,
-.input-group-text {
-  min-height: t.$control-height;
-  font-size: t.$text-sm;
-  border-radius: t.$radius;
-}
-
-.btn,
-.btn-sm {
-  --bs-btn-padding-x: 0.75rem;
-  --bs-btn-padding-y: 0.25rem;
-  --bs-btn-font-size: #{t.$text-sm};
+// Buttons, inputs and selects share one height through the Bootstrap size variables.
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
 }
 
-.btn-link {
-  min-height: 0;
+.btn,
+.form-control,
+.form-select,
+.input-group-text {
+  border-radius: t.$radius;
 }
 
-.form-control,
-.form-control-sm,
-.form-select,
-.form-select-sm {
-  padding-top: 0.3rem;
-  padding-bottom: 0.3rem;
+.form-control.mono::placeholder {
+  font-family: t.$font-sans;
 }
 
 textarea.form-control {
   min-height: 4.5rem;
-}
-
-.input-group > .form-control,
-.input-group > .form-select,
-.input-group > .btn {
-  min-height: t.$control-height;
 }
 
 .btn-primary {
