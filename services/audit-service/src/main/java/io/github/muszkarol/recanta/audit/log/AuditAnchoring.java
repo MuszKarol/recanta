@@ -4,7 +4,6 @@ import io.github.muszkarol.recanta.commons.hash.HashChain;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;

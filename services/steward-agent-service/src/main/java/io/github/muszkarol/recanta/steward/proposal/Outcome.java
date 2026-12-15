@@ -14,9 +14,5 @@ public enum Outcome {
     /** No text changed. */
     UNCHANGED,
     /** The text of one of the versions is not known. */
-    SKIPPED;
-
-    public boolean decidedByReviewer() {
-        return this == ACCEPTED || this == REJECTED;
-    }
+    SKIPPED
 }
