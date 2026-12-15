@@ -41,6 +41,11 @@ class GatewayConfiguration {
         return registration;
     }
 
+    @Bean
+    UpstreamUnavailableResolver upstreamUnavailableResolver() {
+        return new UpstreamUnavailableResolver();
+    }
+
     /** MCP clients discover the authorization server here when the gateway answers 401. */
     @Bean
     ResourceMetadataCustomizer edgeResourceMetadata(EdgeProperties edge) {
