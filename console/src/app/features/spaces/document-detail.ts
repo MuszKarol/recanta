@@ -66,7 +66,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                   <div class="mono small text-secondary">{{ v.id }}</div>
                   <button
                     type="button"
-                    class="btn btn-link btn-sm p-0"
+                    class="btn btn-link p-0"
                     [attr.aria-expanded]="openPipeline() === v.id"
                     (click)="togglePipeline(v)"
                   >
@@ -86,7 +86,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
                 </td>
                 <td>
                   @if (canWithdraw(v)) {
-                    <div class="input-group input-group-sm">
+                    <div class="input-group">
                       <label class="visually-hidden" [for]="'w-' + v.id">Reason</label>
                       <input
                         [id]="'w-' + v.id"

@@ -7,11 +7,30 @@ export function problemMessage(error: unknown): string {
     if (body && typeof body === 'object' && (body.detail || body.title)) {
       return body.detail ?? body.title ?? '';
     }
-    return error.status === 0
-      ? 'The server is not reachable'
-      : `${error.status} ${error.statusText}`;
+    return statusMessage(error.status);
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+function statusMessage(status: number): string {
+  switch (status) {
+    case 0:
+      return 'The server is not reachable';
+    case 401:
+      return 'Your session has expired. Sign in again.';
+    case 403:
+      return 'You do not have permission to do this';
+    case 404:
+      return 'Not found';
+    case 502:
+    case 503:
+    case 504:
+      return 'The service is not reachable right now. Try again in a few seconds.';
+    default:
+      return status >= 500
+        ? `Something went wrong on the server (${status})`
+        : `Request failed (${status})`;
+  }
 }
 
 /** Like {@link problemMessage} for requests that expect a blob, whose error body arrives as a Blob too. */

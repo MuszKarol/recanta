@@ -19,14 +19,14 @@ import { LabelPipe } from '../../shared/label';
         <label class="visually-hidden" for="run-state">State</label>
         <select
           id="run-state"
-          class="form-select form-select-sm"
+          class="form-select"
           [ngModel]="state()"
           (ngModelChange)="show($event)"
         >
           @for (s of states; track s) {
             <option [value]="s">{{ s | label }}</option>
           }
-          <option value="">all</option>
+          <option value="">All states</option>
         </select>
       </div>
     </div>
@@ -54,9 +54,11 @@ import { LabelPipe } from '../../shared/label';
               <td class="text-nowrap">{{ r.startedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="5" class="text-center text-secondary py-4">No runs</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">No runs</td>
+              </tr>
+            }
           }
         </tbody>
       </table>
