@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/** The terms of a grant as grant-service published them. */
 public record GrantView(
         String id,
         String tenantId,

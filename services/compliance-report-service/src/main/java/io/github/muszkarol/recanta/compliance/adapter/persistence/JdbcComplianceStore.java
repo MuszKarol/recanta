@@ -46,8 +46,6 @@ public class JdbcComplianceStore implements CompliancePorts.ReportStore, Complia
         this.json = json;
     }
 
-    // Reports
-
     @Override
     public boolean createIfAbsent(BreachReport r) {
         return jdbc.sql("INSERT INTO breach_report (" + REPORT + ") VALUES (" + "?, ".repeat(17) + "?) "
@@ -123,8 +121,6 @@ public class JdbcComplianceStore implements CompliancePorts.ReportStore, Complia
                 .params(reportId).query(this::version).list();
     }
 
-    // Exports
-
     @Override
     public void save(ExportRecord e) {
         jdbc.sql("INSERT INTO breach_export (" + EXPORT + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -146,8 +142,6 @@ public class JdbcComplianceStore implements CompliancePorts.ReportStore, Complia
                         + "AND export_id = ?")
                 .params(tenantId, reportId, exportId).query(JdbcComplianceStore::export).optional();
     }
-
-    // Timeline
 
     @Override
     public void append(TimelineEntry e) {

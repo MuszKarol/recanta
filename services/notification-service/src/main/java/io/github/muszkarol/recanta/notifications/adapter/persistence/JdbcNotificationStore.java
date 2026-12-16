@@ -39,8 +39,6 @@ public class JdbcNotificationStore implements NotificationPorts.TemplateStore, N
         this.json = json;
     }
 
-    // Templates
-
     @Override
     public void save(Template t) {
         jdbc.sql("""
@@ -84,8 +82,6 @@ public class JdbcNotificationStore implements NotificationPorts.TemplateStore, N
                 """)
                 .params(tenantId, type.name()).query(Integer.class).single();
     }
-
-    // Dispatches
 
     @Override
     public boolean insert(Dispatch d) {
@@ -141,8 +137,6 @@ public class JdbcNotificationStore implements NotificationPorts.TemplateStore, N
                         + "ORDER BY created_at, dispatch_id")
                 .params(tenantId, recallId).query(this::dispatch).list();
     }
-
-    // Reads
 
     @Override
     public boolean markRead(String tenantId, String notificationId, Instant at) {

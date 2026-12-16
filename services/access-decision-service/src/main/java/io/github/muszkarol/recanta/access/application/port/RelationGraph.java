@@ -3,7 +3,6 @@ package io.github.muszkarol.recanta.access.application.port;
 import java.util.Optional;
 import java.util.Set;
 
-/** Relationships kept in OpenFGA. */
 public interface RelationGraph {
 
     /** Spaces where the agent is {@code consumer} through a grant that has not expired. */

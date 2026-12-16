@@ -22,7 +22,6 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The review queue as reviewers use it. */
 @Transactional
 public class Reviews {
 

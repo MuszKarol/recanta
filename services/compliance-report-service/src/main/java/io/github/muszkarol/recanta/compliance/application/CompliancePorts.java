@@ -87,7 +87,6 @@ public final class CompliancePorts {
 
     public interface Renderer {
 
-        /** DOCX or PDF of one report version. */
         byte[] render(BreachReport report, ReportVersion version, ExportFormat format);
     }
 
