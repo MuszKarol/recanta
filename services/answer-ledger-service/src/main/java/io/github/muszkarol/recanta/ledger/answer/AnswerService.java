@@ -149,7 +149,7 @@ public class AnswerService {
                 Thread.sleep(POLL);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new LedgerException(Code.UNKNOWN_REQUEST, "Interrupted while waiting for retrievals");
+                throw new LedgerException(Code.UNKNOWN_REQUEST, "Interrupted while waiting for retrievals", e);
             }
         }
     }

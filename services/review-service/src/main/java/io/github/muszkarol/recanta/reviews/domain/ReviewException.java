@@ -1,12 +1,27 @@
 package io.github.muszkarol.recanta.reviews.domain;
 
-public class ReviewException extends RuntimeException {
+import io.github.muszkarol.recanta.commons.error.ErrorKind;
+import io.github.muszkarol.recanta.commons.error.ProblemCode;
+import io.github.muszkarol.recanta.commons.error.RecantaException;
 
-    public enum Code {
-        NOT_FOUND,
-        FORBIDDEN,
-        CONFLICT,
-        INVALID
+public class ReviewException extends RecantaException {
+
+    public enum Code implements ProblemCode {
+        NOT_FOUND(ErrorKind.NOT_FOUND),
+        FORBIDDEN(ErrorKind.FORBIDDEN),
+        CONFLICT(ErrorKind.CONFLICT),
+        INVALID(ErrorKind.INVALID);
+
+        private final ErrorKind kind;
+
+        Code(ErrorKind kind) {
+            this.kind = kind;
+        }
+
+        @Override
+        public ErrorKind kind() {
+            return kind;
+        }
     }
 
     private final Code code;
@@ -16,6 +31,7 @@ public class ReviewException extends RuntimeException {
         this.code = code;
     }
 
+    @Override
     public Code code() {
         return code;
     }

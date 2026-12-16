@@ -60,6 +60,15 @@ class NotificationTextTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void subjectOnlyTemplateHasEmptyBody() {
+        var templates = new NotificationTemplates(type -> "Subject: Recall {{recallId}}");
+        NotificationTemplates.Message m = templates.render(recall(RecallType.ERROR), notification(), "x");
+
+        assertThat(m.subject()).isEqualTo("Recall rcl_1");
+        assertThat(m.body()).isEmpty();
+    }
+
     private static Recall recall(RecallType type) {
         return Recall.open("rcl_1", "acme", type, Severity.HIGH, "Wrong refund period",
                 new RecallScope(List.of("ver_1"), List.of(), List.of(), List.of(), null, null), "ver_2", "olga", AT,

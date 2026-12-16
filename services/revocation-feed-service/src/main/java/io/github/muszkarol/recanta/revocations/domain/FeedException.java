@@ -1,8 +1,27 @@
 package io.github.muszkarol.recanta.revocations.domain;
 
-public class FeedException extends RuntimeException {
+import io.github.muszkarol.recanta.commons.error.ErrorKind;
+import io.github.muszkarol.recanta.commons.error.ProblemCode;
+import io.github.muszkarol.recanta.commons.error.RecantaException;
 
-    public enum Code { FORBIDDEN, NOT_FOUND, INVALID }
+public class FeedException extends RecantaException {
+
+    public enum Code implements ProblemCode {
+        FORBIDDEN(ErrorKind.FORBIDDEN),
+        NOT_FOUND(ErrorKind.NOT_FOUND),
+        INVALID(ErrorKind.INVALID);
+
+        private final ErrorKind kind;
+
+        Code(ErrorKind kind) {
+            this.kind = kind;
+        }
+
+        @Override
+        public ErrorKind kind() {
+            return kind;
+        }
+    }
 
     private final Code code;
 
@@ -11,6 +30,7 @@ public class FeedException extends RuntimeException {
         this.code = code;
     }
 
+    @Override
     public Code code() {
         return code;
     }

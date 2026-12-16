@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 class ModelGatewayClientTest {
 
@@ -60,6 +61,6 @@ class ModelGatewayClientTest {
         response.set("{\"model\":\"bge-m3\",\"dimensions\":2,\"vectors\":[[1,0]]}");
 
         assertThatThrownBy(() -> client().embed("bge-m3", Classification.PUBLIC, List.of("a", "b")))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(RestClientException.class);
     }
 }

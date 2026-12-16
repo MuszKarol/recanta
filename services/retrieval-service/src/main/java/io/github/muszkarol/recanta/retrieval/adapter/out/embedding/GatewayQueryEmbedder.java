@@ -30,7 +30,7 @@ public class GatewayQueryEmbedder implements QueryEmbedder {
         try {
             vector = gateway.embed(model, Classification.RESTRICTED, List.of(text)).getFirst();
         } catch (RestClientException e) {
-            throw new RetrievalDenied(DenialReason.EMBEDDING_UNAVAILABLE, "Embedding model unavailable");
+            throw new RetrievalDenied(DenialReason.EMBEDDING_UNAVAILABLE, "Embedding model unavailable", e);
         }
         if (vector.length != dimensions) {
             throw new IllegalStateException("Embedding has " + vector.length + " dimensions, index expects "

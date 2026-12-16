@@ -65,6 +65,19 @@ class SpaceControllerTest {
     }
 
     @Test
+    void rejectsUnknownChunkingStrategy() throws Exception {
+        mvc.perform(post("/api/spaces")
+                        .with(jwt().jwt(j -> j.subject("owner-1").claim("tenant_id", "acme")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Product docs","defaultClassification":"INTERNAL","retentionDays":365,
+                                 "reviewRequired":true,"chunkingStrategy":"recursive-lots"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("chunkingStrategy"));
+    }
+
+    @Test
     void mapsForbiddenDomainErrorTo403() throws Exception {
         given(catalog.space(any(), eq("spc_1"))).willThrow(CatalogException.forbidden("Role viewer required"));
 

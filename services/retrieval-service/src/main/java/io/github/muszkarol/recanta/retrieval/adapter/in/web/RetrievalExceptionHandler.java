@@ -1,6 +1,5 @@
 package io.github.muszkarol.recanta.retrieval.adapter.in.web;
 
-import io.github.muszkarol.recanta.retrieval.domain.GrantException;
 import io.github.muszkarol.recanta.retrieval.domain.RetrievalDenied;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -19,19 +18,6 @@ class RetrievalExceptionHandler {
         };
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
         problem.setProperty("reason", e.reason().name());
-        return problem;
-    }
-
-    @ExceptionHandler(GrantException.class)
-    ProblemDetail grant(GrantException e) {
-        HttpStatus status = switch (e.code()) {
-            case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case CONFLICT -> HttpStatus.CONFLICT;
-            case INVALID -> HttpStatus.BAD_REQUEST;
-        };
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
-        problem.setProperty("code", e.code().name());
         return problem;
     }
 }

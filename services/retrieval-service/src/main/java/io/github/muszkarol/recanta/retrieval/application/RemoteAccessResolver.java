@@ -48,7 +48,7 @@ public class RemoteAccessResolver implements AccessScopes {
         try {
             decision = ask.get();
         } catch (DecisionUnavailableException e) {
-            throw new RetrievalDenied(DenialReason.DECISION_UNAVAILABLE, "Access decision unavailable");
+            throw new RetrievalDenied(DenialReason.DECISION_UNAVAILABLE, "Access decision unavailable", e);
         }
         if (decision.spaces().isEmpty()) {
             throw new RetrievalDenied(reason(decision.denialReason()), "No active grant allows this request");

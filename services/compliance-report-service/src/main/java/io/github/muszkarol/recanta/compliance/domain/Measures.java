@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Summarizes a recall timeline into the measures of a report: one line per kind of step, with counts, so a report
@@ -40,7 +41,7 @@ public final class Measures {
         }
         List<TimelineEntry> acks = of(sorted, TimelineKind.REVOCATION_ACKED);
         if (!acks.isEmpty()) {
-            long removed = acks.stream().mapToLong(e -> Long.parseLong(e.details().getOrDefault("removed", "0")))
+            long removed = acks.stream().mapToLong(e -> count(e.details().get("removed")))
                     .sum();
             out.add(new Measure(acks.getLast().at(), parties(acks) + " of "
                     + parties(issued) + " agents confirmed removal of " + removed + " chunks"));
@@ -68,6 +69,18 @@ public final class Measures {
 
     private static Optional<TimelineEntry> first(List<TimelineEntry> sorted, TimelineKind kind) {
         return sorted.stream().filter(e -> e.kind() == kind).findFirst();
+    }
+
+    /** Malformed counts in event details count as zero rather than failing the whole report. */
+    private static long count(@Nullable String value) {
+        if (value == null) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Long.parseLong(value.strip()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** Agents for revocations, recipients for notifications: the party is kept in the entry's details. */

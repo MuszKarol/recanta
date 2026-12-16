@@ -94,7 +94,7 @@ public class KnowledgeClient {
                 reason = extract(body, "code");
             }
             throw new ToolFailure(reason == null ? "HTTP_" + e.getStatusCode().value() : reason,
-                    "request refused with status " + e.getStatusCode().value());
+                    "request refused with status " + e.getStatusCode().value(), e);
         }
     }
 

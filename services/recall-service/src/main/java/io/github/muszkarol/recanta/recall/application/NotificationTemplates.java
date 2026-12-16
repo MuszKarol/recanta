@@ -69,6 +69,7 @@ public class NotificationTemplates {
         if (!first.startsWith("Subject:")) {
             throw new IllegalStateException("Template for " + recall.type() + " has no subject line");
         }
-        return new Message(first.substring("Subject:".length()).trim(), text.substring(newline + 1).strip());
+        String body = newline < 0 ? "" : text.substring(newline + 1).strip();
+        return new Message(first.substring("Subject:".length()).trim(), body);
     }
 }

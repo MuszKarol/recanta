@@ -1,8 +1,30 @@
 package io.github.muszkarol.recanta.models.domain;
 
-public class ModelAccessException extends RuntimeException {
+import io.github.muszkarol.recanta.commons.error.ErrorKind;
+import io.github.muszkarol.recanta.commons.error.ProblemCode;
+import io.github.muszkarol.recanta.commons.error.RecantaException;
 
-    public enum Code { FORBIDDEN, UNKNOWN_MODEL, WRONG_KIND, MODEL_NOT_ALLOWED, NO_ELIGIBLE_MODEL, INVALID }
+public class ModelAccessException extends RecantaException {
+
+    public enum Code implements ProblemCode {
+        FORBIDDEN(ErrorKind.FORBIDDEN),
+        UNKNOWN_MODEL(ErrorKind.NOT_FOUND),
+        WRONG_KIND(ErrorKind.INVALID),
+        MODEL_NOT_ALLOWED(ErrorKind.FORBIDDEN),
+        NO_ELIGIBLE_MODEL(ErrorKind.FORBIDDEN),
+        INVALID(ErrorKind.INVALID);
+
+        private final ErrorKind kind;
+
+        Code(ErrorKind kind) {
+            this.kind = kind;
+        }
+
+        @Override
+        public ErrorKind kind() {
+            return kind;
+        }
+    }
 
     private final Code code;
 
@@ -11,6 +33,7 @@ public class ModelAccessException extends RuntimeException {
         this.code = code;
     }
 
+    @Override
     public Code code() {
         return code;
     }

@@ -43,7 +43,7 @@ public class RetrievalSimulator implements RemediationPorts.Simulator {
                     .retrieve().body(Results.class);
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().value() == HttpStatus.FORBIDDEN.value()) {
-                throw new RemediationPorts.Denied("The original caller may no longer read the replacement");
+                throw new RemediationPorts.Denied("The original caller may no longer read the replacement", e);
             }
             throw e;
         }

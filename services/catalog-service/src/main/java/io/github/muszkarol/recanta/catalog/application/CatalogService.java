@@ -78,7 +78,7 @@ public class CatalogService {
 
     public void assignRole(CallerContext caller, String spaceId, String userId, String role) {
         if (!ROLES.contains(role)) {
-            throw new CatalogException("INVALID_ROLE", "Unknown role: " + role);
+            throw new CatalogException(CatalogException.Code.INVALID_ROLE, "Unknown role: " + role);
         }
         requireRole(caller, "owner", spaceId);
         requireSpace(caller.tenantId(), spaceId);

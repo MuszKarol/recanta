@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -40,9 +41,9 @@ class SpaceController {
     record CreateSpaceRequest(
             @NotBlank @Size(max = 200) String name,
             @NotNull Classification defaultClassification,
-            @Nullable String anonymizationProfile,
-            @Nullable String chunkingStrategy,
-            @Nullable String embeddingModel,
+            @Nullable @Size(max = 64) String anonymizationProfile,
+            @Nullable @Pattern(regexp = "recursive-[1-9][0-9]{2,4}") String chunkingStrategy,
+            @Nullable @Size(max = 64) String embeddingModel,
             @Min(1) @Max(36500) int retentionDays,
             boolean reviewRequired,
             @Nullable Classification autoApproveMax) {}
