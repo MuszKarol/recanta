@@ -12,7 +12,6 @@ import io.github.muszkarol.recanta.contracts.model.PiiSpan;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
