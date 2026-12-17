@@ -10,6 +10,15 @@ describe('problemMessage', () => {
     expect(problemMessage(error)).toBe('Already approved by stefan');
   });
 
+  it('ignores a detail that is not text', () => {
+    const error = new HttpErrorResponse({
+      status: 500,
+      statusText: 'Error',
+      error: { detail: 42 },
+    });
+    expect(problemMessage(error)).toBe('500 Error');
+  });
+
   it('explains an unreachable server', () => {
     expect(problemMessage(new HttpErrorResponse({ status: 0 }))).toBe(
       'The server is not reachable',
