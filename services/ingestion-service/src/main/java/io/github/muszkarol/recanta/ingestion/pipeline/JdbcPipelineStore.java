@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -97,14 +98,20 @@ class JdbcPipelineStore implements PipelineStore {
     }
 
     @Override
-    public List<PipelineRun> list(String tenantId, @Nullable RunState state, int limit) {
+    public List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
+            int limit) {
+        if (spaceIds.isEmpty()) {
+            return List.of();
+        }
         return jdbc.sql("""
-                SELECT * FROM pipeline_run WHERE tenant_id = :tenant
-                    AND (CAST(:state AS VARCHAR) IS NULL OR state = :state)
-                ORDER BY updated_at DESC LIMIT :limit
+                SELECT p.* FROM pipeline_run p
+                JOIN upload u ON u.version_id = p.version_id AND u.tenant_id = p.tenant_id
+                WHERE p.tenant_id = :tenant AND u.space_id IN (:spaces)
+                    AND (CAST(:state AS VARCHAR) IS NULL OR p.state = :state)
+                ORDER BY p.updated_at DESC LIMIT :limit
                 """)
                 .param("tenant", tenantId).param("state", state == null ? null : state.name())
-                .param("limit", limit)
+                .param("spaces", List.copyOf(spaceIds)).param("limit", limit)
                 .query((rs, row) -> run(rs, List.of())).list();
     }
 

@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.ingestion.pipeline;
 
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -22,5 +23,6 @@ public interface PipelineStore {
 
     Optional<PipelineRun> find(String tenantId, String versionId);
 
-    List<PipelineRun> list(String tenantId, @Nullable RunState state, int limit);
+    /** Newest first, only versions uploaded to one of {@code spaceIds}. */
+    List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds, int limit);
 }

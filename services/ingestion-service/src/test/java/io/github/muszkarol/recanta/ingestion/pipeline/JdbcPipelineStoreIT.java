@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
 import java.time.Instant;
+import java.util.Set;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -24,6 +25,7 @@ class JdbcPipelineStoreIT {
     private static final Instant T0 = Instant.parse("2026-12-12T08:00:00Z");
 
     static JdbcPipelineStore store;
+    static JdbcClient jdbc;
 
     @BeforeAll
     static void migrate() {
@@ -32,7 +34,19 @@ class JdbcPipelineStoreIT {
         ds.setUser(POSTGRES.getUsername());
         ds.setPassword(POSTGRES.getPassword());
         Flyway.configure().dataSource(ds).locations("classpath:db/commons", "classpath:db/migration").load().migrate();
-        store = new JdbcPipelineStore(JdbcClient.create(ds));
+        jdbc = JdbcClient.create(ds);
+        store = new JdbcPipelineStore(jdbc);
+    }
+
+    private static void upload(String tenant, String space, String document, String version) {
+        jdbc.sql("""
+                INSERT INTO upload (version_id, tenant_id, space_id, document_id, number, title, filename,
+                    content_type, size_bytes, sha256, raw_uri, status, uploaded_by, uploaded_at)
+                VALUES (:version, :tenant, :space, :document, 1, 't', 'f.txt', 'text/plain', 1, :sha,
+                    'mem://raw', 'EXTRACTED', 'u', now())
+                """)
+                .param("version", version).param("tenant", tenant).param("space", space).param("document", document)
+                .param("sha", "0".repeat(64)).update();
     }
 
     private static StageReached step(Stage stage, int minute) {
@@ -76,8 +90,12 @@ class JdbcPipelineStoreIT {
         PipelineRun rejected = store.find("acme", "ver_2").orElseThrow();
         assertThat(rejected.state()).isEqualTo(RunState.REJECTED);
         assertThat(rejected.finishedAt()).isEqualTo(T0.plusSeconds(600));
-        assertThat(store.list("acme", RunState.REJECTED, 10)).extracting(PipelineRun::versionId)
+        upload("acme", "spc_1", "doc_2", "ver_2");
+        assertThat(store.list("acme", RunState.REJECTED, Set.of("spc_1"), 10)).extracting(PipelineRun::versionId)
                 .containsExactly("ver_2");
+        assertThat(store.list("acme", RunState.REJECTED, Set.of("spc_2"), 10)).isEmpty();
+        assertThat(store.list("acme", RunState.REJECTED, Set.of(), 10)).isEmpty();
+        assertThat(store.list("globex", RunState.REJECTED, Set.of("spc_1"), 10)).isEmpty();
         store.markStalled("ver_2", Stage.IN_REVIEW, T0, T0);
         assertThat(store.find("acme", "ver_2").orElseThrow().state()).isEqualTo(RunState.REJECTED);
     }

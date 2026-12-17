@@ -74,6 +74,23 @@ class UploadServiceTest {
     }
 
     @Test
+    void showsAnUploadOnlyToViewersOfItsSpace() {
+        Upload upload = service.newDocument(editor, "spc_1", text("Return policy: 30 days.", "returns.txt"));
+        relations.write(List.of(RelationTuple.of(user("viewer-1"), "viewer", space("spc_1"))));
+        var viewer = new CallerContext("acme", "viewer-1", null, "console", null, null, null, Set.of());
+        var outsider = new CallerContext("acme", "outsider", null, "console", null, null, null, Set.of());
+        var otherTenant = new CallerContext("globex", "editor-1", null, "console", null, null, null, Set.of());
+
+        assertThat(service.visible(editor, upload.versionId())).contains(upload);
+        assertThat(service.visible(viewer, upload.versionId())).contains(upload);
+        assertThat(service.visible(outsider, upload.versionId())).isEmpty();
+        assertThat(service.visible(otherTenant, upload.versionId())).isEmpty();
+        assertThat(service.visible(editor, "ver_missing")).isEmpty();
+        assertThat(service.viewableSpaces(viewer)).containsExactly("spc_1");
+        assertThat(service.viewableSpaces(outsider)).isEmpty();
+    }
+
+    @Test
     void viewerCannotUpload() {
         var viewer = new CallerContext("acme", "viewer-1", null, "console", null, null, null, Set.of());
 

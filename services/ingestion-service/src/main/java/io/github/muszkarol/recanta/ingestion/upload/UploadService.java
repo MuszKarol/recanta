@@ -21,6 +21,8 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -154,6 +156,17 @@ public class UploadService {
         } catch (RuntimeException e) {
             log.warn("Could not delete the raw object {} of a failed upload", raw, e);
         }
+    }
+
+    /** Empty when the version does not exist or lies in a space the caller cannot view. */
+    @Transactional(readOnly = true)
+    public Optional<Upload> visible(CallerContext caller, String versionId) {
+        return uploads.find(caller.tenantId(), versionId)
+                .filter(u -> relations.check(user(caller.subjectId()), "viewer", space(u.spaceId())));
+    }
+
+    public Set<String> viewableSpaces(CallerContext caller) {
+        return relations.listObjects(user(caller.subjectId()), "viewer", "space");
     }
 
     private void requireEditor(CallerContext caller, String spaceId) {
