@@ -18,6 +18,7 @@ dependencies {
 
     testImplementation("org.springframework:spring-tx")
     testImplementation("org.springframework.boot:spring-boot-starter-validation")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-jdbc")
     testImplementation("org.springframework.kafka:spring-kafka")
     testImplementation("org.testcontainers:testcontainers-postgresql")
