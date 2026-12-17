@@ -76,7 +76,7 @@ public class RecallService {
 
     public Recall open(CallerContext caller, OpenRecall r) {
         require(caller, WRITE_SCOPE);
-        if (r.scope() == null || r.scope().isEmpty()) {
+        if (r.scope() == null || r.scope().targetsNothing()) {
             throw new RecallException(Code.INVALID, "Scope needs at least one version, document or space");
         }
         if (r.reason() == null || r.reason().isBlank() || r.type() == null || r.severity() == null) {
