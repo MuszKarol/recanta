@@ -169,6 +169,14 @@ def test_session_refuses_citations_it_did_not_retrieve(server, client):
     assert server.bodies("POST", "/api/knowledge/answers") == []
 
 
+@pytest.mark.parametrize("revocation_id", ["", ".", ".."])
+def test_refuses_identifiers_that_are_dot_segments(server, client, revocation_id):
+    with pytest.raises(ValueError):
+        client.acknowledge(revocation_id, 1)
+
+    assert not server.calls
+
+
 def test_hash_is_lowercase_hex_sha256():
     assert sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 

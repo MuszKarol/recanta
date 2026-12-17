@@ -92,9 +92,7 @@ class RecantaClient:
         return AnswerReceipt.from_json(self._call("POST", "/api/knowledge/answers", body))
 
     def add_delivery(self, answer_id: str, delivery: Delivery) -> None:
-        self._call(
-            "POST", f"/api/knowledge/answers/{quote(answer_id, safe='')}/deliveries", delivery.to_json()
-        )
+        self._call("POST", f"/api/knowledge/answers/{_segment(answer_id)}/deliveries", delivery.to_json())
 
     def revocations(self, cursor: str | None = None) -> RevocationPage:
         params = {} if cursor is None else {"since": cursor}
@@ -104,7 +102,7 @@ class RecantaClient:
         )
 
     def acknowledge(self, revocation_id: str, removed_count: int) -> Revocation:
-        path = f"/api/knowledge/revocations/{quote(revocation_id, safe='')}/ack"
+        path = f"/api/knowledge/revocations/{_segment(revocation_id)}/ack"
         return Revocation.from_json(self._call("POST", path, {"removedCount": removed_count}))
 
     def session(self) -> AnswerSession:
@@ -129,6 +127,13 @@ class RecantaClient:
             )
         except httpx.HTTPError as e:
             raise RecantaError(f"Recanta not reachable at {self._base_url}") from e
+
+
+def _segment(value: str) -> str:
+    """Quotes an identifier for one path segment; dot segments would be collapsed into another path."""
+    if value in ("", ".", ".."):
+        raise ValueError(f"Invalid identifier: {value!r}")
+    return quote(value, safe="")
 
 
 def _problem(response: httpx.Response) -> RecantaError:
