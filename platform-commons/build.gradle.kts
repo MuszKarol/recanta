@@ -19,6 +19,7 @@ dependencies {
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-test")
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
+    testFixturesImplementation("org.yaml:snakeyaml")
 
     testImplementation("org.springframework:spring-tx")
     testImplementation("org.springframework.boot:spring-boot-starter-validation")
