@@ -143,6 +143,10 @@ def _problem(response: httpx.Response) -> RecantaError:
     except ValueError:
         data = None
     if isinstance(data, dict):
-        detail = data.get("detail") or data.get("title") or detail
-        code = data.get("code") or data.get("reason")
+        detail = _text(data.get("detail")) or _text(data.get("title")) or detail
+        code = _text(data.get("code")) or _text(data.get("reason"))
     return RecantaError(detail, response.status_code, code)
+
+
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None

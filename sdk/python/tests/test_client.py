@@ -169,6 +169,16 @@ def test_session_refuses_citations_it_did_not_retrieve(server, client):
     assert server.bodies("POST", "/api/knowledge/answers") == []
 
 
+def test_problem_fields_that_are_not_text_are_ignored(server, client):
+    server.on("POST", "/api/knowledge/search", 400, {"detail": {"field": "query"}, "code": 7})
+
+    with pytest.raises(RecantaError) as error:
+        client.search("refund period")
+
+    assert str(error.value) == "HTTP 400"
+    assert error.value.code is None
+
+
 def test_redirects_are_errors_and_not_followed(server, client):
     server.on(
         "POST",
