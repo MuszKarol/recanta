@@ -24,6 +24,8 @@ class HostileTextTest {
                 " ".repeat(300_000) + "x",
                 " ".repeat(300_000) + "\t",
                 "\t".repeat(300_000) + "\n",
+                "\t".repeat(300_000) + "x",
+                " \t".repeat(150_000) + "x",
                 "\n".repeat(300_000),
                 "a-\n".repeat(100_000),
                 "\u200B".repeat(300_000),
