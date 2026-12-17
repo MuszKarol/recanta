@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.recall.application;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.recall.application.port.out.RecallRepository;
 import io.github.muszkarol.recanta.recall.domain.Notification;
 import io.github.muszkarol.recanta.recall.domain.NotificationStatus;

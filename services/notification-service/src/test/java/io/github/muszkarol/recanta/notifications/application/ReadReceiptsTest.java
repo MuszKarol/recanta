@@ -3,13 +3,13 @@ package io.github.muszkarol.recanta.notifications.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.contracts.events.NotificationRead;
 import io.github.muszkarol.recanta.contracts.events.NotificationRequested;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.contracts.model.Severity;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;

@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.recall.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.contracts.model.Severity;
 import io.github.muszkarol.recanta.recall.domain.ExposureLevel;
