@@ -53,7 +53,7 @@ public class ReceiptIssuer {
 
     /** Returns the claims if the signature is valid for the given raw public key. */
     public ReceiptClaims verify(String receipt, byte[] rawPublicKey) {
-        String[] parts = receipt.split("\\.");
+        String[] parts = receipt.split("\\.", -1);
         if (parts.length != 3) {
             throw new IllegalArgumentException("Not a compact JWS");
         }
