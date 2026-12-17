@@ -29,6 +29,11 @@ class WebhookVerifierTest {
     }
 
     @Test
+    void refusesEmptySecrets() {
+        assertThatThrownBy(() -> verifier(SECRET, "")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void verifiesAndParsesTheRevocation() {
         WebhookEvent event = verifier(SECRET).verify("t=1765000000,v1=" + V1, BODY);
 
