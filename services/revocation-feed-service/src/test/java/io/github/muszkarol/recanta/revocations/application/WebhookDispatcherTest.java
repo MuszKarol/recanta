@@ -100,6 +100,30 @@ class WebhookDispatcherTest {
     }
 
     @Test
+    void signsWithASecretSealedUnderTheLegacyFormatAndMovesItToTheCurrentOne() throws Exception {
+        var stored = store.secrets.getFirst();
+        byte[] legacy = cipher.encrypt(secret.getBytes(StandardCharsets.UTF_8),
+                WebhookDispatcher.legacyAad("acme", "support-bot"));
+        store.reseal("acme", "support-bot", stored.createdAt(), legacy);
+
+        dispatcher.dispatchDue();
+
+        Sent s = sent.getFirst();
+        assertThat(s.headers().get(WebhookSignature.HEADER))
+                .isEqualTo("t=" + T0.getEpochSecond() + ",v1=" + hmac(secret, T0.getEpochSecond() + "." + s.body()));
+        byte[] resealed = store.secrets.getFirst().sealed();
+        assertThat(resealed).isNotEqualTo(legacy);
+        assertThat(cipher.decrypt(resealed, WebhookDispatcher.aad("acme", "support-bot")))
+                .asString(StandardCharsets.UTF_8).isEqualTo(secret);
+    }
+
+    @Test
+    void keepsAmbiguousTenantAndAgentPairsApart() {
+        assertThat(WebhookDispatcher.aad("a/b", "c")).isNotEqualTo(WebhookDispatcher.aad("a", "b/c"));
+        assertThat(WebhookDispatcher.legacyAad("a/b", "c")).isEqualTo(WebhookDispatcher.legacyAad("a", "b/c"));
+    }
+
+    @Test
     void retriesWithBackoffThenEscalates() {
         responses.add(new FeedPorts.WebhookTransport.Response(503, null));
         responses.add(new FeedPorts.WebhookTransport.Response(null, "ConnectException: refused"));

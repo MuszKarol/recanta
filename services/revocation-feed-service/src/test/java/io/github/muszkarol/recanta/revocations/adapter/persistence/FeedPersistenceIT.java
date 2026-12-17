@@ -6,6 +6,7 @@ import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import io.github.muszkarol.recanta.revocations.domain.Delivery;
 import io.github.muszkarol.recanta.revocations.domain.DeliveryStatus;
 import io.github.muszkarol.recanta.revocations.domain.Endpoint;
+import io.github.muszkarol.recanta.revocations.application.FeedPorts;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -80,8 +81,20 @@ class FeedPersistenceIT {
         store.add("acme", "bot-b", new byte[] {2}, T0.plusSeconds(60));
         store.expireOthers("acme", "bot-b", T0.plusSeconds(60), T0.plusSeconds(3600));
 
-        assertThat(store.valid("acme", "bot-b", T0.plusSeconds(120))).hasSize(2).first()
-                .isEqualTo(new byte[] {2});
-        assertThat(store.valid("acme", "bot-b", T0.plusSeconds(3600))).containsExactly(new byte[] {2});
+        assertThat(store.valid("acme", "bot-b", T0.plusSeconds(120))).extracting(FeedPorts.StoredSecret::sealed)
+                .containsExactly(new byte[] {2}, new byte[] {1});
+        assertThat(store.valid("acme", "bot-b", T0.plusSeconds(3600))).extracting(FeedPorts.StoredSecret::sealed)
+                .containsExactly(new byte[] {2});
+    }
+
+    @Test
+    void resealReplacesOnlyTheNamedSecret() {
+        store.add("acme", "bot-c", new byte[] {1}, T0);
+        store.add("acme", "bot-c", new byte[] {2}, T0.plusSeconds(60));
+
+        store.reseal("acme", "bot-c", T0, new byte[] {9});
+
+        assertThat(store.valid("acme", "bot-c", T0.plusSeconds(120))).extracting(FeedPorts.StoredSecret::sealed)
+                .containsExactly(new byte[] {2}, new byte[] {9});
     }
 }

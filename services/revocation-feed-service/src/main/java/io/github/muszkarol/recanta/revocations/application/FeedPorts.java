@@ -47,8 +47,13 @@ public final class FeedPorts {
         /** Lets every other unexpired secret of the agent run out at {@code expiresAt}. */
         void expireOthers(String tenantId, String agentId, Instant newestCreatedAt, Instant expiresAt);
 
-        List<byte[]> valid(String tenantId, String agentId, Instant now);
+        List<StoredSecret> valid(String tenantId, String agentId, Instant now);
+
+        /** Replaces the sealed value of one secret, keeping its validity. */
+        void reseal(String tenantId, String agentId, Instant createdAt, byte[] sealed);
     }
+
+    public record StoredSecret(Instant createdAt, byte[] sealed) {}
 
     public interface WebhookTransport {
 
