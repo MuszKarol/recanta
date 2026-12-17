@@ -118,7 +118,7 @@ public final class RecantaClient {
             tokens.invalidate();
             response = execute(method, path, body);
         }
-        if (response.statusCode() >= 400) {
+        if (response.statusCode() >= 300) {
             throw problem(response);
         }
         return response.body();
