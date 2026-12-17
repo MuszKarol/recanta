@@ -19,6 +19,8 @@ public record TemplateText(String subject, String body) {
             "openedAt", "severity", CORRECTIONS, READ_LINK);
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{\\s*([A-Za-z]+)\\s*}}");
+    /** A value with a line break must not add a header line to an email subject. */
+    private static final Pattern LINE_BREAKS = Pattern.compile("[\\p{Cc}\\u2028\\u2029]+");
     private static final int MAX_SUBJECT = 200;
     private static final int MAX_BODY = 10_000;
 
@@ -55,7 +57,7 @@ public record TemplateText(String subject, String body) {
             case REMINDER -> "Reminder: ";
             case CORRECTION -> "Correction: ";
         };
-        return new Message(prefix + subjectLine, text, readLink);
+        return new Message(LINE_BREAKS.matcher(prefix + subjectLine).replaceAll(" "), text, readLink);
     }
 
     private static boolean uses(String text, String placeholder) {
