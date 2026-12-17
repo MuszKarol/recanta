@@ -113,7 +113,7 @@ class RecantaClient:
         if response.status_code == 401:
             self._tokens.invalidate()
             response = self._send(method, path, body, params)
-        if response.status_code >= 400:
+        if response.status_code >= 300:
             raise _problem(response)
         if response.status_code == 204 or not response.content:
             return None

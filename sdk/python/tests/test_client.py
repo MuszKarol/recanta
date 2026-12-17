@@ -169,6 +169,20 @@ def test_session_refuses_citations_it_did_not_retrieve(server, client):
     assert server.bodies("POST", "/api/knowledge/answers") == []
 
 
+def test_redirects_are_errors_and_not_followed(server, client):
+    server.on(
+        "POST",
+        "/api/knowledge/search",
+        responder=lambda _: httpx.Response(302, headers={"Location": "https://evil.test/"}),
+    )
+
+    with pytest.raises(RecantaError) as error:
+        client.search("refund period")
+
+    assert error.value.status == 302
+    assert len(server.calls) == 1
+
+
 @pytest.mark.parametrize("revocation_id", ["", ".", ".."])
 def test_refuses_identifiers_that_are_dot_segments(server, client, revocation_id):
     with pytest.raises(ValueError):
