@@ -22,10 +22,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Stores the raw file, records the version and starts the pipeline with {@code document.uploaded}. */
 public class UploadService {
+
+    private static final Logger log = LoggerFactory.getLogger(UploadService.class);
 
     /** @param origin the connector source a file was mirrored from, null for direct uploads */
     public record UploadRequest(String filename, byte[] content, String title, List<String> tags,
@@ -97,6 +103,19 @@ public class UploadService {
         String versionId = Ids.newId("ver", now);
         String key = caller.tenantId() + "/" + documentId + "/" + versionId + "/" + safe(r.filename());
         URI raw = storage.put(props.rawBucket(), key, r.content(), type);
+        discardOnRollback(raw);
+        try {
+            return record(caller, spaceId, documentId, number, r, versionId, type, raw, now);
+        } catch (RuntimeException e) {
+            if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+                discard(raw);
+            }
+            throw e;
+        }
+    }
+
+    private Upload record(CallerContext caller, String spaceId, String documentId, int number, UploadRequest r,
+            String versionId, String type, URI raw, Instant now) {
         String sha = HashChain.sha256Hex(r.content());
         Upload upload = new Upload(versionId, caller.tenantId(), spaceId, documentId, number, title(r), r.filename(),
                 type, r.content().length, sha, raw, null, null, UploadStatus.STORED, null, caller.subjectId(), now);
@@ -113,6 +132,28 @@ public class UploadService {
         audit.record(new AuditEvent(now, caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
                 caller.subjectId(), "document.uploaded", "version", versionId, "OK", null, attributes));
         return upload;
+    }
+
+    /** The raw object is written before the transaction commits; a rollback must not leave it behind. */
+    private void discardOnRollback(URI raw) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        discard(raw);
+                    }
+                }
+            });
+        }
+    }
+
+    private void discard(URI raw) {
+        try {
+            storage.delete(raw);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete the raw object {} of a failed upload", raw, e);
+        }
     }
 
     private void requireEditor(CallerContext caller, String spaceId) {

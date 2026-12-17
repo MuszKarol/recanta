@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class UploadServiceTest {
 
@@ -94,5 +96,52 @@ class UploadServiceTest {
         assertThat(UploadService.safe("C:\\Users\\me\\Raport Q3.pdf")).isEqualTo("Raport_Q3.pdf");
         assertThat(UploadService.safe(".env")).isEqualTo("upload.bin");
         assertThat(UploadService.safe("zażółć.txt")).isEqualTo("za____.txt");
+    }
+
+    @Test
+    void deletesTheRawFileWhenRecordingTheUploadFails() {
+        UploadStore failing = new InMemoryUploadStore() {
+            @Override
+            public void save(Upload upload) {
+                throw new IllegalStateException("database down");
+            }
+        };
+        UploadService broken = new UploadService(failing, storage, relations, new ContentInspector(),
+                (topic, e) -> events.add(e), e -> { }, new IngestionProperties(null, null), clock);
+
+        assertThatThrownBy(() -> broken.newDocument(editor, "spc_1", text("Hello", "a.txt")))
+                .hasMessage("database down");
+        assertThat(storage.size()).isZero();
+    }
+
+    @Test
+    void deletesTheRawFileWhenTheTransactionRollsBack() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            Upload upload = service.newDocument(editor, "spc_1", text("Hello", "a.txt"));
+            assertThat(storage.contains(upload.rawUri())).isTrue();
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+            assertThat(storage.contains(upload.rawUri())).isFalse();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void keepsTheRawFileWhenTheTransactionCommits() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            Upload upload = service.newDocument(editor, "spc_1", text("Hello", "a.txt"));
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+
+            assertThat(storage.contains(upload.rawUri())).isTrue();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }
