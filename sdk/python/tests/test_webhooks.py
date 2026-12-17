@@ -38,6 +38,7 @@ def test_accepts_any_matching_secret_during_rotation():
         (BODY, f"v1={V1}", SECRET, 300),
         (BODY, "t=x,v1=zz", SECRET, 300),
         (BODY, None, SECRET, 300),
+        (BODY, "t=" + "9" * 5000 + f",v1={V1}", SECRET, 300),
     ],
 )
 def test_rejects_tampering_wrong_secrets_and_replays(body, header, secret, tolerance):
