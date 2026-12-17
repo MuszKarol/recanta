@@ -20,8 +20,6 @@ public final class QualityScorer {
     private static final int MIN_LINES_FOR_REPETITION = 10;
     /** UTF-8 Polish and common Latin letters decoded as Windows-1250/1252. */
     private static final Pattern MOJIBAKE = Pattern.compile("Ã[\\u0080-\\u00BF]|Ä[\\u0080-\\u00BF\\u2018-\\u2122]|Å[\\u0080-\\u00BF\\u201A-\\u203A]");
-    private static final Pattern EDGE_PUNCTUATION = Pattern.compile("^[\\p{P}\\p{S}]+|[\\p{P}\\p{S}]+$");
-    private static final Pattern NOISY = Pattern.compile(".*\\p{L}.*[^\\p{L}\\p{N}\\-'.].*|.*[^\\p{L}\\p{N}\\-'.].*\\p{L}.*");
 
     private QualityScorer() {}
 
@@ -46,9 +44,8 @@ public final class QualityScorer {
             score -= 30;
         }
         List<String> tokens = List.of(text.split("\\s+"));
-        long noisy = tokens.stream()
-                .map(t -> EDGE_PUNCTUATION.matcher(t).replaceAll(""))
-                .filter(t -> t.length() > 1 && NOISY.matcher(t).matches())
+        long noisy = tokens.stream().map(QualityScorer::stripEdgePunctuation)
+                .filter(t -> t.length() > 1 && noisy(t))
                 .count();
         if (!tokens.isEmpty() && (double) noisy / tokens.size() > MAX_NOISY_TOKENS) {
             issues.add(QualityIssue.NOISY_TEXT);
@@ -65,5 +62,48 @@ public final class QualityScorer {
             score -= 5;
         }
         return new Quality(Math.max(0, score), issues);
+    }
+
+    private static String stripEdgePunctuation(String token) {
+        int start = 0;
+        int end = token.length();
+        while (start < end && punctuationOrSymbol(token.codePointAt(start))) {
+            start += Character.charCount(token.codePointAt(start));
+        }
+        while (end > start && punctuationOrSymbol(token.codePointBefore(end))) {
+            end -= Character.charCount(token.codePointBefore(end));
+        }
+        return token.substring(start, end);
+    }
+
+    /** A letter together with a character that is neither a letter, a number nor one of - ' . */
+    private static boolean noisy(String token) {
+        boolean letter = false;
+        boolean other = false;
+        for (int i = 0; i < token.length(); i += Character.charCount(token.codePointAt(i))) {
+            int c = token.codePointAt(i);
+            if (Character.isLetter(c)) {
+                letter = true;
+            } else if (!number(c) && c != '-' && c != '\'' && c != '.') {
+                other = true;
+            }
+        }
+        return letter && other;
+    }
+
+    private static boolean number(int c) {
+        int type = Character.getType(c);
+        return type == Character.DECIMAL_DIGIT_NUMBER || type == Character.LETTER_NUMBER
+                || type == Character.OTHER_NUMBER;
+    }
+
+    private static boolean punctuationOrSymbol(int c) {
+        return switch (Character.getType(c)) {
+            case Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION,
+                    Character.END_PUNCTUATION, Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION,
+                    Character.OTHER_PUNCTUATION, Character.MATH_SYMBOL, Character.CURRENCY_SYMBOL,
+                    Character.MODIFIER_SYMBOL, Character.OTHER_SYMBOL -> true;
+            default -> false;
+        };
     }
 }
