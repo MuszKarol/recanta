@@ -4,3 +4,5 @@
 /.angular/cache
 /coverage
 npm-debug.log
+/test-results
+/playwright-report
