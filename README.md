@@ -71,6 +71,14 @@ Open http://localhost:4200 and sign in as `anna` (steward) with `DEMO_PASSWORD`.
 ./gradlew build -Pintegration    # with Testcontainers tests
 ```
 
+Security, integration and many-case tests are tagged `extended` and stay out of the build and CI. Run them on demand (Docker is needed for the Testcontainers ones):
+
+```bash
+./gradlew extendedTest                   # services, platform-commons, Java SDK
+(cd console && npm run test:extended)    # console
+(cd sdk/python && pytest -m extended)    # Python SDK
+```
+
 | Path | Contents |
 | --- | --- |
 | `services/` | Spring Boot services; `api-gateway` (port 8080) is the entry point |
