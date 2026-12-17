@@ -88,7 +88,7 @@ public final class RecantaClient {
 
     /** Records that an answer reached another place after it was reported, such as an email. */
     public void addDelivery(String answerId, Delivery delivery) {
-        call("POST", "/api/knowledge/answers/" + encode(answerId) + "/deliveries", delivery);
+        call("POST", "/api/knowledge/answers/" + segment(answerId) + "/deliveries", delivery);
     }
 
     /** Revocations for this agent after the cursor, oldest first; pass null to start from the beginning. */
@@ -99,7 +99,7 @@ public final class RecantaClient {
 
     /** Confirms that the agent removed the revoked knowledge; {@code removedCount} is what it deleted. */
     public Revocation acknowledge(String revocationId, int removedCount) {
-        return send("POST", "/api/knowledge/revocations/" + encode(revocationId) + "/ack",
+        return send("POST", "/api/knowledge/revocations/" + segment(revocationId) + "/ack",
                 Map.of("removedCount", removedCount), Revocation.class);
     }
 
@@ -164,6 +164,14 @@ public final class RecantaClient {
 
     private static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /** Encodes an identifier as one path segment; a dot segment would resolve to another path. */
+    private static String segment(String value) {
+        if (value.isEmpty() || value.equals(".") || value.equals("..")) {
+            throw new IllegalArgumentException("Invalid identifier: " + value);
+        }
+        return encode(value).replace("+", "%20");
     }
 
     public static final class Builder {

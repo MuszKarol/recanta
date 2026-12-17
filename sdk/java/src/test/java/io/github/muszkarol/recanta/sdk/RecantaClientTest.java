@@ -60,6 +60,14 @@ class RecantaClientTest {
     }
 
     @Test
+    void refusesIdentifiersThatAreDotSegments() {
+        for (String id : List.of("", ".", "..")) {
+            assertThatThrownBy(() -> client.acknowledge(id, 1)).isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(server.calls).isEmpty();
+    }
+
+    @Test
     void retriesOnceWithAFreshTokenAfter401() {
         AtomicInteger issued = new AtomicInteger();
         TokenProvider tokens = new TokenProvider() {
