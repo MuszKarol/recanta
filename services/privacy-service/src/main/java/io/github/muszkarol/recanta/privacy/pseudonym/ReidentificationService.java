@@ -59,7 +59,7 @@ public class ReidentificationService {
     }
 
     private void record(CallerContext caller, String action, String token, Map<String, String> attrs) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
                 caller.subjectId(), action, "pseudonym", token, "ALLOW", null, attrs));
     }
 }

@@ -28,7 +28,8 @@ public class ChainAudit {
             throw new TraceException(Code.FORBIDDEN, "Token lacks scope " + VERIFY_SCOPE);
         }
         ChainVerifier.Result result = verifier.verify(caller.tenantId());
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(), "trace.verified",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
+                caller.subjectId(), "trace.verified",
                 "tenant", caller.tenantId(), "OK", null, Map.of("rows", String.valueOf(result.checked()))));
         return result;
     }

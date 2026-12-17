@@ -77,7 +77,7 @@ public class AuditQueries {
 
     private void record(CallerContext caller, String action, String type, String id, Map<String, String> attrs) {
         Instant now = clock.instant();
-        log.append(new AuditEntry(caller.tenantId(), Ids.newId("aud", now), now, SERVICE, "USER",
+        log.append(new AuditEntry(caller.tenantId(), Ids.newId("aud", now), now, SERVICE, caller.actorType(),
                 caller.subjectId(), action, type, id, "ALLOW", null, attrs));
     }
 

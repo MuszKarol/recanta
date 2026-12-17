@@ -93,7 +93,7 @@ public class TemplateService {
     }
 
     private void record(CallerContext caller, String action, Template t, Instant now) {
-        audit.record(new AuditEvent(now, caller.tenantId(), "USER", caller.subjectId(), action,
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(), caller.subjectId(), action,
                 "notification_template", t.templateId(), "OK", null,
                 Map.of("recallType", t.recallType().name(), "version", Integer.toString(t.version()))));
     }

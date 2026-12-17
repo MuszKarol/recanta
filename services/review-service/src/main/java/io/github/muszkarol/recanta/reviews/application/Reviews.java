@@ -85,7 +85,7 @@ public class Reviews {
                 caller.subjectId(), approve, comment, classification, scopes, now);
         events.publish(Topics.REVIEW_DECISION_MADE,
                 EventEnvelope.of("review.decision_made", item.tenantId(), null, payload, now));
-        audit.record(new AuditEvent(now, item.tenantId(), "USER", caller.subjectId(),
+        audit.record(new AuditEvent(now, item.tenantId(), caller.actorType(), caller.subjectId(),
                 approve ? "review.approved" : "review.rejected", "review", item.id(), "OK", null,
                 Map.of("kind", item.kind().name(), "subjectId", item.subjectId(), "roles",
                         String.join(",", roles.stream().map(ReviewerRole::name).toList()))));

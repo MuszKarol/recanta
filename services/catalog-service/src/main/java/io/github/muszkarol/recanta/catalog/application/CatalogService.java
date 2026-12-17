@@ -179,7 +179,7 @@ public class CatalogService {
 
     void record(CallerContext caller, String action, String type, String id, String decision,
             Map<String, String> attrs) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
                 caller.subjectId(), action, type, id, decision, null, attrs));
     }
 }

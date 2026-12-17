@@ -129,7 +129,7 @@ public class AccessDecisions {
         details.put("agent", subject.agentId());
         details.put("space", target.spaceId());
         details.put("allowed", String.valueOf(explanation.allowed()));
-        audit.record(new AuditEvent(clock.instant(), person.tenantId(), "USER", person.subjectId(),
+        audit.record(new AuditEvent(clock.instant(), person.tenantId(), person.actorType(), person.subjectId(),
                 "access.explained", documentId != null ? "document" : "space",
                 documentId != null ? documentId : target.spaceId(), "OK", null, details));
         return explanation;

@@ -129,7 +129,7 @@ public class UploadService {
         if (r.origin() != null) {
             attributes.put("origin", r.origin());
         }
-        audit.record(new AuditEvent(now, caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(),
                 caller.subjectId(), "document.uploaded", "version", versionId, "OK", null, attributes));
         return upload;
     }

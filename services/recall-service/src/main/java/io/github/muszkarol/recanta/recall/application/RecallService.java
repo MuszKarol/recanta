@@ -303,7 +303,8 @@ public class RecallService {
     }
 
     private void record(CallerContext caller, String action, Recall recall, Map<String, String> details) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(), action, "recall",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
+                caller.subjectId(), action, "recall",
                 recall.recallId(), "OK", null, details));
     }
 }
