@@ -61,7 +61,7 @@ public final class TextNormalizer {
             }
             s = kept.toString();
         }
-        s = s.replaceAll("\t+\n", "\n").replaceAll("\n{3,}", "\n\n").strip();
+        s = s.replaceAll("(?<!\t)\t++\n", "\n").replaceAll("\n{3,}", "\n\n").strip();
         return new Normalized(s, removed);
     }
 
