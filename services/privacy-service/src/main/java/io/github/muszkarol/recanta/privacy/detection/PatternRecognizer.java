@@ -26,7 +26,7 @@ public final class PatternRecognizer implements Recognizer {
         List<PiiFinding> findings = new ArrayList<>();
         Matcher m = pattern.matcher(text);
         while (m.find()) {
-            String normalized = m.group().replaceAll("[\\s-]", "");
+            String normalized = Digits.ascii(m.group()).replaceAll("[\\s-]", "");
             if (validator.test(normalized)) {
                 findings.add(new PiiFinding(type, m.start(), m.end(), confidence, "pattern:" + type));
             }

@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.privacy.pseudonym;
 
+import io.github.muszkarol.recanta.privacy.detection.Digits;
 import io.github.muszkarol.recanta.privacy.detection.EntityType;
 import java.util.Locale;
 
@@ -8,7 +9,8 @@ public final class Normalizer {
 
     private Normalizer() {}
 
-    public static String normalize(EntityType type, String raw) {
+    public static String normalize(EntityType type, String value) {
+        String raw = Digits.ascii(value);
         return switch (type) {
             case PESEL, NIP, REGON -> raw.replaceAll("\\D", "");
             case IBAN, ID_CARD -> raw.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
