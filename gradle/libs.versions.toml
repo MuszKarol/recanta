@@ -12,6 +12,7 @@ tika = "4.3.0"
 bouncycastle = "1.87"
 docx4j = "17.3.8"
 jib = "3.5.5"
+cyclonedx = "3.6.1"
 awssdk = "2.60.3"
 jackson = "3.1.8"
 jspecify = "1.0.1"
@@ -44,3 +45,4 @@ docx4j-export-fo = { module = "org.docx4j:docx4j-export-fo", version.ref = "docx
 
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 jib-gradle-plugin = { module = "com.google.cloud.tools:jib-gradle-plugin", version.ref = "jib" }
+cyclonedx-gradle-plugin = { module = "org.cyclonedx:cyclonedx-gradle-plugin", version.ref = "cyclonedx" }
