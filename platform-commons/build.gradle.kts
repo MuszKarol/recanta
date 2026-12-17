@@ -16,6 +16,10 @@ dependencies {
     compileOnly("software.amazon.awssdk:s3")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
+    testFixturesImplementation("org.springframework.boot:spring-boot-starter-test")
+    testFixturesImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testFixturesImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
+
     testImplementation("org.springframework:spring-tx")
     testImplementation("org.springframework.boot:spring-boot-starter-validation")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
