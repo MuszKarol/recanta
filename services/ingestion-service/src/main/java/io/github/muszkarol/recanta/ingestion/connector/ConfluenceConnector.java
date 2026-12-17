@@ -147,7 +147,12 @@ public class ConfluenceConnector implements SourceConnector {
         if (link == null || link.isBlank()) {
             return null;
         }
-        URI next = c.url().resolve(link);
+        URI next;
+        try {
+            next = c.url().resolve(link);
+        } catch (IllegalArgumentException e) {
+            throw new ConnectorException(Reason.REMOTE, "Confluence sent a malformed pagination link", e);
+        }
         if (!Objects.equals(next.getScheme(), c.url().getScheme())
                 || !Objects.equals(next.getAuthority(), c.url().getAuthority())) {
             throw new ConnectorException(Reason.REMOTE, "Pagination link leaves the Confluence site");
