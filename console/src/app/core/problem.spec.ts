@@ -16,7 +16,7 @@ describe('problemMessage', () => {
       statusText: 'Error',
       error: { detail: 42 },
     });
-    expect(problemMessage(error)).toBe('500 Error');
+    expect(problemMessage(error)).toBe('Something went wrong on the server (500)');
   });
 
   it('explains an unreachable server', () => {
