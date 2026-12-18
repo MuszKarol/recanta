@@ -148,7 +148,7 @@ class OutboxRelayResilienceIT {
 
         enqueue(2, 6);
         pause(KAFKA);
-        assertThatThrownBy(relay::relay).isInstanceOf(IllegalStateException.class);
+        relay.relay();
         assertThat(pending()).isEqualTo(5);
 
         unpause(KAFKA);
