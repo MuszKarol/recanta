@@ -1,6 +1,5 @@
 package io.github.muszkarol.recanta.gateway;
 
-/** Admission check for one request of a client. */
 public interface RateLimiter {
 
     Decision tryAcquire(String clientId, RateLimitProperties.Limit limit);

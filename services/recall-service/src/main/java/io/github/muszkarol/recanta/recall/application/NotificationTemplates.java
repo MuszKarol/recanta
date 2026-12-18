@@ -27,7 +27,6 @@ public class NotificationTemplates {
 
     private final Function<RecallType, String> source;
 
-    /** @param source template text for a recall type */
     public NotificationTemplates(Function<RecallType, String> source) {
         this.source = source;
     }
@@ -51,18 +50,18 @@ public class NotificationTemplates {
     }
 
     public Message render(Recall recall, Notification n, String readLink) {
-        return render(recall, n, readLink, values(recall, n));
+        return render(recall, readLink, values(recall, n));
     }
 
     /** A correction: the corrected answers follow the body unless the template places them. */
     public Message correction(Recall recall, Notification n, String readLink, String corrections) {
-        Message m = render(recall, n, readLink, values(recall, n, corrections));
+        Message m = render(recall, readLink, values(recall, n, corrections));
         String body = source.apply(recall.type()).contains("{{" + CORRECTIONS + "}}") ? m.body()
                 : m.body() + "\n\nCorrected answers:\n" + corrections;
         return new Message("Correction: " + m.subject(), body);
     }
 
-    private Message render(Recall recall, Notification n, String readLink, Map<String, String> templateValues) {
+    private Message render(Recall recall, String readLink, Map<String, String> templateValues) {
         Map<String, String> values = new HashMap<>(templateValues);
         values.put("readLink", readLink);
         String text = source.apply(recall.type());

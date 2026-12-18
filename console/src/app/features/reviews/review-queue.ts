@@ -124,7 +124,7 @@ const KIND_LABELS: Record<string, string> = {
               </td>
               <td>
                 @if (r.canDecide) {
-                  <div class="input-group input-group-sm">
+                  <div class="input-group">
                     <label class="visually-hidden" [for]="'note-' + r.id">Comment or reason</label>
                     <input
                       [id]="'note-' + r.id"
@@ -178,9 +178,11 @@ const KIND_LABELS: Record<string, string> = {
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="5" class="text-center text-secondary py-4">Nothing to review</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">Nothing to review</td>
+              </tr>
+            }
           }
         </tbody>
       </table>

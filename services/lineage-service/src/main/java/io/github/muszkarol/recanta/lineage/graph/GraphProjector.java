@@ -9,7 +9,6 @@ import io.github.muszkarol.recanta.contracts.model.Caller;
 import io.github.muszkarol.recanta.contracts.model.UsageType;
 import java.util.List;
 
-/** Turns integration events into graph edges. */
 public class GraphProjector {
 
     private final GraphWriter graph;

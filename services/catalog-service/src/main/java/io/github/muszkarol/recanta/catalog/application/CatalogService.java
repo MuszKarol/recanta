@@ -29,7 +29,6 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Spaces, documents and version publication. Pipeline events move versions through their lifecycle. */
 @Transactional
 public class CatalogService {
 

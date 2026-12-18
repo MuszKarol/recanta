@@ -1,5 +1,28 @@
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="page-title mb-0">Agent grants</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="page-title mb-0 me-auto">Agent grants</h1>
+  <label class="visually-hidden" for="grant-status">Status</label>
+  <select
+    id="grant-status"
+    class="form-select w-auto"
+    [ngModel]="status()"
+    (ngModelChange)="show($event)"
+  >
+    @for (s of statuses; track s) {
+      <option [value]="s">{{ s | label }}</option>
+    }
+    <option value="">All statuses</option>
+  </select>
+  <form class="input-group w-auto" (ngSubmit)="search()">
+    <label class="visually-hidden" for="agent">Agent id</label>
+    <input
+      id="agent"
+      name="agent"
+      class="form-control mono"
+      placeholder="Any agent"
+      [(ngModel)]="agentQuery"
+    />
+    <button type="submit" class="btn btn-outline-secondary">Filter</button>
+  </form>
   <button type="button" class="btn btn-primary" (click)="requesting.set(!requesting())">
     Request grant
   </button>
@@ -74,34 +97,6 @@
   </form>
 }
 
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-  <div>
-    <label class="visually-hidden" for="grant-status">Status</label>
-    <select
-      id="grant-status"
-      class="form-select"
-      [ngModel]="status()"
-      (ngModelChange)="show($event)"
-    >
-      @for (s of statuses; track s) {
-        <option [value]="s">{{ s | label }}</option>
-      }
-      <option value="">all</option>
-    </select>
-  </div>
-  <form class="input-group" style="max-width: 24rem" (ngSubmit)="search()">
-    <label class="visually-hidden" for="agent">Agent id</label>
-    <input
-      id="agent"
-      name="agent"
-      class="form-control mono"
-      placeholder="Any agent"
-      [(ngModel)]="agentQuery"
-    />
-    <button type="submit" class="btn btn-outline-primary">Filter</button>
-  </form>
-</div>
-
 <div class="card">
   <table class="table mb-0">
     <thead>
@@ -145,7 +140,7 @@
           <td>
             <div class="d-flex flex-column gap-1">
               @if (g.status === 'PENDING') {
-                <div class="input-group input-group-sm">
+                <div class="input-group">
                   <button
                     type="button"
                     class="btn btn-primary"
@@ -172,7 +167,7 @@
                 </div>
               }
               @if (g.status === 'ACTIVE' || g.status === 'SUSPENDED') {
-                <div class="input-group input-group-sm">
+                <div class="input-group">
                   @if (g.status === 'SUSPENDED') {
                     <button
                       type="button"
@@ -211,7 +206,7 @@
                 </div>
               }
               @if (canRenew(g)) {
-                <div class="input-group input-group-sm" style="max-width: 16rem">
+                <div class="input-group" style="max-width: 16rem">
                   <label class="input-group-text" [for]="'d-' + g.id">Days</label>
                   <input
                     [id]="'d-' + g.id"
@@ -236,9 +231,11 @@
           </td>
         </tr>
       } @empty {
-        <tr>
-          <td colspan="7" class="text-center text-secondary py-4">No grants</td>
-        </tr>
+        @if (!error()) {
+          <tr>
+            <td colspan="7" class="text-center text-secondary py-4">No grants</td>
+          </tr>
+        }
       }
     </tbody>
   </table>

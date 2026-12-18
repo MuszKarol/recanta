@@ -5,7 +5,6 @@ import io.github.muszkarol.recanta.compliance.domain.Facts;
 import io.github.muszkarol.recanta.compliance.domain.Measures;
 import java.util.function.Function;
 
-/** Computes the facts of a report from the recall, its reach snapshot and its timeline. */
 public class FactsBuilder {
 
     public sealed interface Outcome {}

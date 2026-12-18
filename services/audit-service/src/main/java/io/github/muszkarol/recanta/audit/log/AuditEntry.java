@@ -10,7 +10,6 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
-/** One action as the service that performed it reported it. */
 public record AuditEntry(
         String tenantId,
         String eventId,

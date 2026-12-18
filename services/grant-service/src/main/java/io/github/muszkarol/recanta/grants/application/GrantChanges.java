@@ -94,7 +94,6 @@ public class GrantChanges {
                 grant.id(), "OK", null, details));
     }
 
-    /** Who made a change, as the audit log names it. */
     public record Actor(String type, String id) {
 
         public static Actor user(String subjectId) {

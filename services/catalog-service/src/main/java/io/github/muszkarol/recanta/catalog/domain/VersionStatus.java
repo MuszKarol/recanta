@@ -39,7 +39,6 @@ public enum VersionStatus {
         return next().contains(target);
     }
 
-    /** Whether retrieval may return chunks of a version in this status. */
     public boolean isRetrievable() {
         return this == PUBLISHED;
     }

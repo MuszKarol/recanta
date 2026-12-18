@@ -1,7 +1,7 @@
 <div class="d-flex align-items-center justify-content-between mb-3">
   <h1 class="page-title mb-0">Connectors</h1>
   @if (connections().length > 0) {
-    <button type="button" class="btn btn-primary btn-sm" (click)="adding.set(!adding())">
+    <button type="button" class="btn btn-primary" (click)="adding.set(!adding())">
       {{ adding() ? 'Cancel' : 'Add source' }}
     </button>
   }
@@ -120,7 +120,7 @@
               >Interval of {{ s.name }}</label
             >
             <select
-              class="form-select form-select-sm"
+              class="form-select"
               [id]="'interval-' + s.id"
               [ngModel]="s.intervalMinutes"
               (ngModelChange)="setInterval(s, $event)"
@@ -140,7 +140,7 @@
             @if (s.enabled) {
               <button
                 type="button"
-                class="btn btn-outline-primary btn-sm me-1"
+                class="btn btn-outline-primary me-1"
                 [disabled]="busy()"
                 (click)="syncNow(s)"
               >
@@ -148,7 +148,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-outline-secondary btn-sm me-1"
+                class="btn btn-outline-secondary me-1"
                 [disabled]="busy()"
                 (click)="setEnabled(s, false)"
               >
@@ -157,7 +157,7 @@
             } @else {
               <button
                 type="button"
-                class="btn btn-outline-success btn-sm me-1"
+                class="btn btn-outline-success me-1"
                 [disabled]="busy()"
                 [title]="stoppedBySystem(s) ? 'Resuming makes you the owner' : ''"
                 (click)="setEnabled(s, true)"
@@ -167,7 +167,7 @@
             }
             <button
               type="button"
-              class="btn btn-link btn-sm"
+              class="btn btn-link"
               [attr.aria-expanded]="open() === s.id"
               (click)="toggleRuns(s)"
             >
@@ -192,22 +192,26 @@
                     }
                   </li>
                 } @empty {
-                  <li class="text-secondary">No runs yet</li>
+                  @if (!error()) {
+                    <li class="text-secondary">No runs yet</li>
+                  }
                 }
               </ul>
             </td>
           </tr>
         }
       } @empty {
-        <tr>
-          <td colspan="5" class="text-center text-secondary py-4">
-            @if (connections().length === 0) {
-              No connections are configured for this tenant
-            } @else {
-              No sources
-            }
-          </td>
-        </tr>
+        @if (!error()) {
+          <tr>
+            <td colspan="5" class="text-center text-secondary py-4">
+              @if (connections().length === 0) {
+                No connections are configured for this tenant
+              } @else {
+                No sources
+              }
+            </td>
+          </tr>
+        }
       }
     </tbody>
   </table>

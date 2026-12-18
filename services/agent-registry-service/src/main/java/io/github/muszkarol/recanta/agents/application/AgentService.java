@@ -18,7 +18,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Registers agents and keeps their owners, purposes and webhook endpoints; every change is published. */
 @Transactional
 public class AgentService {
 

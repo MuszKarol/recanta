@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/** Outbound ports of the feed. */
 public final class FeedPorts {
 
     private FeedPorts() {}

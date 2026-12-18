@@ -97,7 +97,6 @@ public class Grants {
         return approved;
     }
 
-    /** Turns down a pending grant; it can no longer be approved. */
     public Grant reject(CallerContext caller, String grantId, String reason) {
         Grant grant = require(caller, grantId);
         requireSteward(caller, grant.spaceIds());
