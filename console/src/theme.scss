@@ -60,7 +60,8 @@ $tones: (
 );
 
 // One size scale for the whole console.
-$control-height: 2rem;
+// Padding that makes a one-line control 2rem tall with 13px text and 1px borders.
+$control-padding-y: 0.328125rem;
 $chip-height: 1.5rem;
 $status-width: 6.75rem;
 $text-sm: 0.8125rem;

@@ -8,8 +8,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A recall: type, scope, reach and lifecycle.
- *
  * @param awarenessAt when the problem was identified; the GDPR 72 hours run from it for LEAK recalls
  * @param spaceIds    spaces affected by the reach, known after the dry run; approvers need roles on all of them
  */

@@ -13,6 +13,5 @@ public interface ContainmentStore {
 
     void markRecalled(String tenantId, String recallId, Collection<String> itemIds, Instant at);
 
-    /** Which of the given version or chunk ids were recalled. */
     Set<String> recalled(String tenantId, Collection<String> itemIds);
 }

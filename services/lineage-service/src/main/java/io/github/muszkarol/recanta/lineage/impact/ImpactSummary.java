@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Aggregates of an impact report.
- *
  * @param exposureCounts parties per highest exposure level
  * @param truncated      true when derived versions beyond the depth limit were not followed
  */

@@ -96,9 +96,11 @@ import { StatusBadge } from '../../shared/status-badge';
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="5" class="text-center text-secondary py-4">No spaces</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">No spaces</td>
+              </tr>
+            }
           }
         </tbody>
       </table>

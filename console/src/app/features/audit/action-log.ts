@@ -23,7 +23,7 @@ const PAGE_SIZE = 50;
               <input
                 id="actor"
                 name="actor"
-                class="form-control form-control-sm mono"
+                class="form-control mono"
                 [(ngModel)]="filter.actorId"
               />
             </div>
@@ -32,7 +32,7 @@ const PAGE_SIZE = 50;
               <input
                 id="action"
                 name="action"
-                class="form-control form-control-sm mono"
+                class="form-control mono"
                 placeholder="grant."
                 [(ngModel)]="filter.action"
               />
@@ -42,7 +42,7 @@ const PAGE_SIZE = 50;
               <input
                 id="service"
                 name="service"
-                class="form-control form-control-sm mono"
+                class="form-control mono"
                 [(ngModel)]="filter.service"
               />
             </div>
@@ -51,7 +51,7 @@ const PAGE_SIZE = 50;
               <input
                 id="resourceType"
                 name="resourceType"
-                class="form-control form-control-sm mono"
+                class="form-control mono"
                 [(ngModel)]="filter.resourceType"
               />
             </div>
@@ -60,12 +60,12 @@ const PAGE_SIZE = 50;
               <input
                 id="resourceId"
                 name="resourceId"
-                class="form-control form-control-sm mono"
+                class="form-control mono"
                 [(ngModel)]="filter.resourceId"
               />
             </div>
             <div class="col-md-3 d-flex align-items-end">
-              <button type="submit" class="btn btn-primary btn-sm w-100">Search</button>
+              <button type="submit" class="btn btn-primary w-100">Search</button>
             </div>
           </div>
         </form>
@@ -89,7 +89,7 @@ const PAGE_SIZE = 50;
           }
           <button
             type="button"
-            class="btn btn-sm btn-outline-primary mt-2 align-self-start"
+            class="btn btn-outline-primary mt-2 align-self-start"
             (click)="verify()"
           >
             Verify now
@@ -133,17 +133,17 @@ const PAGE_SIZE = 50;
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="8" class="text-center text-secondary py-4">No actions recorded</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="8" class="text-center text-secondary py-4">No actions recorded</td>
+              </tr>
+            }
           }
         </tbody>
       </table>
     </div>
     @if (next() !== null) {
-      <button type="button" class="btn btn-outline-secondary btn-sm mt-3" (click)="more()">
-        Older
-      </button>
+      <button type="button" class="btn btn-outline-secondary mt-3" (click)="more()">Older</button>
     }
   `,
 })

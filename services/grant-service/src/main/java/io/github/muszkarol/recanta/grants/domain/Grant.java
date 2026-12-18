@@ -135,7 +135,6 @@ public record Grant(
         return status == GrantStatus.ACTIVE && now.isBefore(expiresAt);
     }
 
-    /** Whether the agent currently holds the OpenFGA consumer relation through this grant. */
     public boolean holdsConsumerRelation() {
         return status == GrantStatus.ACTIVE || status == GrantStatus.SUSPENDED;
     }

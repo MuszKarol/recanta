@@ -24,11 +24,6 @@ public record RetrievalSettings(
         models = Map.copyOf(models);
     }
 
-    public static RetrievalSettings defaults() {
-        return new RetrievalSettings(50, 60, 2, Duration.ofSeconds(30),
-                "https://recanta.local/catalog/documents/{documentId}?version={versionId}", Map.of());
-    }
-
     public ModelUse model(@Nullable String modelId) {
         ModelHosting hosting = modelId == null ? ModelHosting.EXTERNAL
                 : models.getOrDefault(modelId, ModelHosting.EXTERNAL);

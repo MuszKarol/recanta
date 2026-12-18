@@ -56,7 +56,6 @@ public class AccessProjection {
                 e.classification(), e.publishedAt()));
     }
 
-    /** OpenFGA results may be stale after a grant or an agent changed. */
     public void clearCache() {
         cache.invalidateAll();
     }

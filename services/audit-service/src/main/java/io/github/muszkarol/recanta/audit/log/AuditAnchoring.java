@@ -4,7 +4,6 @@ import io.github.muszkarol.recanta.commons.hash.HashChain;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -56,7 +55,6 @@ public class AuditAnchoring {
         }
     }
 
-    /** Anchors the next batch of the tenant's chain, if there is one. */
     public Optional<Anchor> anchor(String tenantId) {
         Optional<Anchor> last = store.lastAnchor(tenantId);
         long after = last.map(Anchor::lastSeq).orElse(0L);

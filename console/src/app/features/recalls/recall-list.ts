@@ -18,7 +18,7 @@ import { LabelPipe } from '../../shared/label';
       <label class="visually-hidden" for="status">Status</label>
       <select
         id="status"
-        class="form-select form-select-sm w-auto"
+        class="form-select w-auto"
         [ngModel]="status()"
         (ngModelChange)="filter($event)"
       >
@@ -27,7 +27,7 @@ import { LabelPipe } from '../../shared/label';
           <option [ngValue]="s">{{ label(s) }}</option>
         }
       </select>
-      <a class="btn btn-primary btn-sm" routerLink="/recalls/new">New recall</a>
+      <a class="btn btn-primary" routerLink="/recalls/new">New recall</a>
     </div>
     <rc-error [message]="error()" />
     <div class="card">
@@ -57,11 +57,13 @@ import { LabelPipe } from '../../shared/label';
               <td class="text-nowrap">{{ r.openedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="6" class="text-center text-secondary py-4">
-                {{ loading() ? 'Loading...' : 'No recalls' }}
-              </td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="6" class="text-center text-secondary py-4">
+                  {{ loading() ? 'Loading...' : 'No recalls' }}
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

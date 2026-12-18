@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Review queue item for a document version (MVP module of the future review-service). */
 public record ReviewTask(
         String id,
         String tenantId,

@@ -81,7 +81,9 @@
               @for (a of r.approvals; track a.actorId) {
                 <div>{{ a.actorId | person }} ({{ a.role | label }})</div>
               } @empty {
-                <div class="text-secondary">none</div>
+                @if (!error()) {
+                  <div class="text-secondary">none</div>
+                }
               }
               @if (missing().length && (r.status === 'OPENED' || r.status === 'ASSESSED')) {
                 <div class="text-secondary">
@@ -103,13 +105,13 @@
           @if (actions(); as a) {
             @if (a.cancel || a.close) {
               <label class="form-label small" for="reason">Reason</label>
-              <input id="reason" class="form-control form-control-sm mb-2" [(ngModel)]="reason" />
+              <input id="reason" class="form-control mb-2" [(ngModel)]="reason" />
             }
             <div class="d-flex flex-wrap gap-2">
               @if (a.approve) {
                 <button
                   type="button"
-                  class="btn btn-primary btn-sm"
+                  class="btn btn-primary"
                   [disabled]="busy()"
                   (click)="approve()"
                 >
@@ -119,7 +121,7 @@
               @if (a.cancel) {
                 <button
                   type="button"
-                  class="btn btn-outline-danger btn-sm"
+                  class="btn btn-outline-danger"
                   [disabled]="busy()"
                   (click)="cancel()"
                 >
@@ -129,7 +131,7 @@
               @if (a.close) {
                 <button
                   type="button"
-                  class="btn btn-outline-secondary btn-sm"
+                  class="btn btn-outline-secondary"
                   [disabled]="busy()"
                   (click)="close()"
                 >
@@ -154,12 +156,12 @@
             <div class="small text-secondary">Review a rendered email before anything is sent.</div>
           </div>
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-primary btn-sm" (click)="preview()">
+            <button type="button" class="btn btn-outline-primary" (click)="preview()">
               Preview email
             </button>
             <button
               type="button"
-              class="btn btn-primary btn-sm"
+              class="btn btn-primary"
               [disabled]="busy() || !sample()"
               (click)="approveNotifications()"
             >
@@ -185,7 +187,7 @@
         <label class="visually-hidden" for="level">Minimum level</label>
         <select
           id="level"
-          class="form-select form-select-sm w-auto"
+          class="form-select w-auto"
           [ngModel]="minLevel()"
           (ngModelChange)="minLevel.set($event); filterExposures()"
         >
@@ -197,7 +199,7 @@
         <label class="visually-hidden" for="ptype">Party type</label>
         <select
           id="ptype"
-          class="form-select form-select-sm w-auto"
+          class="form-select w-auto"
           [ngModel]="partyType()"
           (ngModelChange)="partyType.set($event); filterExposures()"
         >
@@ -231,9 +233,13 @@
               <td class="text-nowrap">{{ e.lastAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="6" class="text-center text-secondary py-3">No parties at this level</td>
-            </tr>
+            @if (!error()) {
+              <tr>
+                <td colspan="6" class="text-center text-secondary py-3">
+                  No parties at this level
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
@@ -241,7 +247,7 @@
         <div class="card-footer d-flex justify-content-end gap-2 align-items-center small">
           <button
             type="button"
-            class="btn btn-sm btn-outline-secondary"
+            class="btn btn-outline-secondary"
             [disabled]="page() === 0"
             (click)="goTo(page() - 1)"
           >
@@ -250,7 +256,7 @@
           <span>{{ page() + 1 }} / {{ pages() }}</span>
           <button
             type="button"
-            class="btn btn-sm btn-outline-secondary"
+            class="btn btn-outline-secondary"
             [disabled]="page() + 1 >= pages()"
             (click)="goTo(page() + 1)"
           >
@@ -297,9 +303,11 @@
                   <td>{{ v.removedCount ?? '-' }}</td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="5" class="text-center text-secondary py-3">None issued</td>
-                </tr>
+                @if (!error()) {
+                  <tr>
+                    <td colspan="5" class="text-center text-secondary py-3">None issued</td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -332,9 +340,11 @@
                   <td class="text-nowrap">{{ n.readAt | date: 'd MMM, HH:mm' }}</td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="5" class="text-center text-secondary py-3">None drafted</td>
-                </tr>
+                @if (!error()) {
+                  <tr>
+                    <td colspan="5" class="text-center text-secondary py-3">None drafted</td>
+                  </tr>
+                }
               }
             </tbody>
           </table>

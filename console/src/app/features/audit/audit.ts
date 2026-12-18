@@ -54,7 +54,7 @@ import { ErrorAlert } from '../../shared/error-alert';
           }
           <button
             type="button"
-            class="btn btn-sm btn-outline-primary mt-2 align-self-start"
+            class="btn btn-outline-primary mt-2 align-self-start"
             (click)="verify()"
           >
             Verify now
@@ -100,9 +100,11 @@ import { ErrorAlert } from '../../shared/error-alert';
                     <td class="text-end">{{ a.cited }}</td>
                   </tr>
                 } @empty {
-                  <tr>
-                    <td colspan="4" class="text-secondary">No usage in your spaces</td>
-                  </tr>
+                  @if (!error()) {
+                    <tr>
+                      <td colspan="4" class="text-secondary">No usage in your spaces</td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -132,9 +134,11 @@ import { ErrorAlert } from '../../shared/error-alert';
                     <td class="text-end">{{ d.cited }}</td>
                   </tr>
                 } @empty {
-                  <tr>
-                    <td colspan="3" class="text-secondary">No documents used</td>
-                  </tr>
+                  @if (!error()) {
+                    <tr>
+                      <td colspan="3" class="text-secondary">No documents used</td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -174,9 +178,11 @@ import { ErrorAlert } from '../../shared/error-alert';
                 <td>{{ row.record.denialReason ?? 'served' }}</td>
               </tr>
             } @empty {
-              <tr>
-                <td colspan="8" class="text-center text-secondary py-4">No usage recorded</td>
-              </tr>
+              @if (!error()) {
+                <tr>
+                  <td colspan="8" class="text-center text-secondary py-4">No usage recorded</td>
+                </tr>
+              }
             }
           </tbody>
         </table>

@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/** Relationships kept in OpenFGA. */
 public interface AccessGraph {
 
     /** Spaces where the agent is {@code consumer} through a grant that has not expired. */

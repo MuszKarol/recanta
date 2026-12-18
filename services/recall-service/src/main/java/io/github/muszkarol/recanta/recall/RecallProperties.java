@@ -83,14 +83,6 @@ public record RecallProperties(
         public String registrationFor(String tenantId) {
             return tenantRegistrations.getOrDefault(tenantId, clientRegistration);
         }
-
-        public boolean inputsEnabled() {
-            return ledgerUrl != null && !ledgerUrl.isBlank();
-        }
-
-        public boolean correctionsEnabled() {
-            return stewardUrl != null && !stewardUrl.isBlank();
-        }
     }
 
     /** @param url Keycloak base URL; without it every person is notified through export */

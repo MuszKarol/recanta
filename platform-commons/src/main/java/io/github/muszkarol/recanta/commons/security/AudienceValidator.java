@@ -7,7 +7,6 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
-/** Rejects tokens whose audience does not include any of the configured audiences. */
 public final class AudienceValidator implements OAuth2TokenValidator<Jwt> {
 
     private final List<String> accepted;

@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.Map;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read confirmations from the link in a notification email. */
 @Transactional
 public class NotificationReads {
 
