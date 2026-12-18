@@ -146,4 +146,31 @@ class OutboxRelayIT {
 
         assertThat(unpublished()).containsExactly("a");
     }
+
+    @Test
+    void purgesOldPublishedRowsAndInboxEntriesInBatches() {
+        for (int i = 0; i < 5; i++) {
+            row("old" + i, NOW.minus(Duration.ofDays(8)));
+        }
+        row("recent", NOW.minus(Duration.ofDays(1)));
+        pending("pending");
+        for (int i = 0; i < 5; i++) {
+            inbox("old" + i, NOW.minus(Duration.ofDays(15)));
+        }
+        inbox("recent", NOW.minus(Duration.ofDays(13)));
+
+        new OutboxRetention(jdbc, CLOCK, Duration.ofDays(7), Duration.ofDays(14), 2).purge();
+
+        assertThat(jdbc.sql("SELECT message_key FROM outbox_event ORDER BY id").query(String.class).list())
+                .containsExactly("recent", "pending");
+        assertThat(jdbc.sql("SELECT event_id FROM inbox_event").query(String.class).list())
+                .containsExactly("recent");
+    }
+
+    private static void inbox(String eventId, Instant processedAt) {
+        jdbc.sql("INSERT INTO inbox_event (consumer, event_id, processed_at) VALUES ('c', :id, :at)")
+                .param("id", eventId)
+                .param("at", Timestamp.from(processedAt))
+                .update();
+    }
 }

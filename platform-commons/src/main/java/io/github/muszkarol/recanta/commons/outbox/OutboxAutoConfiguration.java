@@ -58,6 +58,23 @@ public class OutboxAutoConfiguration {
     }
 
     @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(JdbcClient.class)
+    @ConditionalOnBean(JdbcClient.class)
+    @ConditionalOnProperty(name = "recanta.outbox.retention.enabled", matchIfMissing = true)
+    @EnableScheduling
+    static class OutboxRetentionConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        OutboxRetention outboxRetention(JdbcClient jdbc, Clock clock,
+                @Value("${recanta.outbox.retention.published:7d}") Duration keepPublished,
+                @Value("${recanta.outbox.retention.inbox:14d}") Duration keepInbox,
+                @Value("${recanta.outbox.retention.batch-size:1000}") int batchSize) {
+            return new OutboxRetention(jdbc, clock, keepPublished, keepInbox, batchSize);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass({JdbcClient.class, KafkaTemplate.class})
     @ConditionalOnBean({JdbcClient.class, KafkaTemplate.class})
     @ConditionalOnProperty(name = "recanta.outbox.relay-enabled", matchIfMissing = true)
