@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.privacy.detection;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.TreeMap;
 
 /** Runs all recognizers and resolves overlaps: higher confidence wins, then the longer span. */
 public class PiiAnalyzer {
@@ -21,13 +22,17 @@ public class PiiAnalyzer {
         all.sort(Comparator.comparingDouble(PiiFinding::confidence).reversed()
                 .thenComparing(Comparator.comparingInt(PiiFinding::length).reversed())
                 .thenComparingInt(PiiFinding::start));
-        List<PiiFinding> kept = new ArrayList<>();
+        // Kept findings never overlap each other, so only the neighbours by start can overlap a candidate.
+        TreeMap<Integer, PiiFinding> kept = new TreeMap<>();
         for (PiiFinding f : all) {
-            if (kept.stream().noneMatch(f::overlaps)) {
-                kept.add(f);
+            var before = kept.floorEntry(f.start());
+            var after = kept.ceilingEntry(f.start());
+            boolean free = (before == null || !before.getValue().overlaps(f))
+                    && (after == null || !after.getValue().overlaps(f));
+            if (free) {
+                kept.put(f.start(), f);
             }
         }
-        kept.sort(Comparator.comparingInt(PiiFinding::start));
-        return kept;
+        return List.copyOf(kept.values());
     }
 }

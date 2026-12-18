@@ -8,6 +8,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Notification text per recall type. A template's first line is {@code Subject: ...}; placeholders are written
@@ -16,6 +18,9 @@ import java.util.function.Function;
 public class NotificationTemplates {
 
     public record Message(String subject, String body) {}
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([A-Za-z]+)}}");
+    private static final Pattern LINE_BREAKS = Pattern.compile("[\\p{Cc}\\u2028\\u2029]+");
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")
             .withZone(ZoneOffset.UTC);
@@ -60,15 +65,19 @@ public class NotificationTemplates {
         Map<String, String> values = new HashMap<>(templateValues);
         values.put("readLink", readLink);
         String text = source.apply(recall.type());
-        for (var e : values.entrySet()) {
-            text = text.replace("{{" + e.getKey() + "}}", e.getValue());
-        }
         int newline = text.indexOf('\n');
         String first = newline < 0 ? text : text.substring(0, newline);
         if (!first.startsWith("Subject:")) {
             throw new IllegalStateException("Template for " + recall.type() + " has no subject line");
         }
-        String body = newline < 0 ? "" : text.substring(newline + 1).strip();
-        return new Message(first.substring("Subject:".length()).trim(), body);
+        String subject = fill(first.substring("Subject:".length()), values);
+        String body = newline < 0 ? "" : fill(text.substring(newline + 1), values).strip();
+        return new Message(LINE_BREAKS.matcher(subject).replaceAll(" ").trim(), body);
+    }
+
+    /** One pass, so a value that looks like a placeholder is never expanded. */
+    private static String fill(String text, Map<String, String> values) {
+        return PLACEHOLDER.matcher(text).replaceAll(m -> Matcher.quoteReplacement(
+                values.getOrDefault(m.group(1), m.group())));
     }
 }

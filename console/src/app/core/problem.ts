@@ -3,9 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 /** Message from an RFC 9457 problem response, or a generic one. */
 export function problemMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    const body = error.error as { detail?: string; title?: string } | null;
-    if (body && typeof body === 'object' && (body.detail || body.title)) {
-      return body.detail ?? body.title ?? '';
+    const body = error.error as { detail?: unknown; title?: unknown } | null;
+    if (body && typeof body === 'object') {
+      const text = [body.detail, body.title].find((v) => typeof v === 'string' && v !== '');
+      if (typeof text === 'string') {
+        return text;
+      }
     }
     return statusMessage(error.status);
   }

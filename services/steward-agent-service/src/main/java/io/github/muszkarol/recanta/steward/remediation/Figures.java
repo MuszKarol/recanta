@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** Numbers, amounts and percentages: a corrected answer that states other figures has changed, whatever the model says. */
 final class Figures {
 
-    private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*\\s?%?");
+    private static final Pattern NUMBER = Pattern.compile("\\d++(?:[.,]\\d++)*+\\s?+%?");
 
     private Figures() {}
 

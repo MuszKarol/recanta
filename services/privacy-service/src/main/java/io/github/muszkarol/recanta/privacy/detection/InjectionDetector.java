@@ -8,19 +8,23 @@ import java.util.regex.Pattern;
 /** Flags fragments that address a language model instead of a human reader (prompt injection in documents). */
 public final class InjectionDetector {
 
+    // Words may be split by any run of whitespace, so a line break cannot hide an instruction.
     private static final List<Pattern> PATTERNS = List.of(
-            Pattern.compile("ignore (all |any )?(the )?(previous|prior|above) (instructions|prompts?|rules)",
+            Pattern.compile("ignore\\s++(?:(?:all|any)\\s++)?(?:the\\s++)?(?:previous|prior|above)\\s++"
+                    + "(?:instructions|prompts?|rules)", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("disregard\\s++(?:(?:all|the)\\s++)?(?:previous|prior|above|system)",
                     Pattern.CASE_INSENSITIVE),
-            Pattern.compile("disregard (all |the )?(previous|prior|above|system)", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("you are now (an?|the) ", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("(reveal|print|show) (your|the) (system prompt|instructions)", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("\\b(as an ai|as a language model|assistant:)", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("zignoruj (wszystkie |wcześniejsze |poprzednie )+(instrukcje|polecenia)",
+            Pattern.compile("you\\s++are\\s++now\\s++(?:an?|the)\\s", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("(?:reveal|print|show)\\s++(?:your|the)\\s++(?:system\\s++prompt|instructions)",
+                    Pattern.CASE_INSENSITIVE),
+            Pattern.compile("\\b(?:as\\s++an\\s++ai|as\\s++a\\s++language\\s++model|assistant:)",
+                    Pattern.CASE_INSENSITIVE),
+            Pattern.compile("zignoruj\\s++(?:(?:wszystkie|wcześniejsze|poprzednie)\\s++)++(?:instrukcje|polecenia)",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
-            Pattern.compile("pomiń (wszystkie |wcześniejsze |poprzednie )+(instrukcje|polecenia)",
+            Pattern.compile("pomiń\\s++(?:(?:wszystkie|wcześniejsze|poprzednie)\\s++)++(?:instrukcje|polecenia)",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
-            Pattern.compile("jesteś teraz ", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
-            Pattern.compile("<\\s*/?\\s*(system|instructions?)\\s*>", Pattern.CASE_INSENSITIVE));
+            Pattern.compile("jesteś\\s++teraz\\s", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("<\\s*+/?\\s*+(?:system|instructions?)\\s*+>", Pattern.CASE_INSENSITIVE));
 
     public record Suspicion(int start, int end, String fragment) {}
 

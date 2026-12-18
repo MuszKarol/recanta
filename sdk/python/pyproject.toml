@@ -19,6 +19,8 @@ packages = ["src/recanta"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not extended'"
+markers = ["extended: slow or many-case tests, run with pytest -m extended"]
 
 [tool.ruff]
 line-length = 110

@@ -13,4 +13,6 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation(testFixtures(project(":platform-commons")))
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
 }

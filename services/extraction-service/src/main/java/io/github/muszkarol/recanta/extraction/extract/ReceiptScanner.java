@@ -17,7 +17,9 @@ import tools.jackson.databind.json.JsonMapper;
 public class ReceiptScanner {
 
     static final String RECEIPT_TYPE = "recanta-receipt+jws";
-    private static final Pattern COMPACT_JWS = Pattern.compile("eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{20,}");
+    // Starts only at a token boundary, so a long run of "eyJ" cannot make the scan quadratic.
+    private static final Pattern COMPACT_JWS = Pattern.compile(
+            "(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}+\\.eyJ[A-Za-z0-9_-]{10,}+\\.[A-Za-z0-9_-]{20,}+");
     private static final int MAX_RECEIPTS = 100;
 
     private final JsonMapper json;

@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.commons.web;
 
+import io.github.muszkarol.recanta.commons.context.MissingClaimException;
 import io.github.muszkarol.recanta.commons.error.ErrorKind;
 import io.github.muszkarol.recanta.commons.error.RecantaException;
 import java.util.List;
@@ -47,6 +48,16 @@ public class RecantaProblemHandler extends ResponseEntityExceptionHandler {
                 "A service this request depends on is not reachable right now. Try again in a few seconds.");
         problem.setProperty("code", "UPSTREAM_UNAVAILABLE");
         return problem;
+    }
+
+    @ExceptionHandler(MissingClaimException.class)
+    ResponseEntity<ProblemDetail> invalidToken(MissingClaimException e) {
+        log.warn("Refused a token: {}", e.getMessage());
+        ProblemDetail problem = Problems.of(HttpStatus.UNAUTHORIZED, "The access token lacks a required claim");
+        problem.setProperty("code", "INVALID_TOKEN");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"")
+                .body(problem);
     }
 
     @Override

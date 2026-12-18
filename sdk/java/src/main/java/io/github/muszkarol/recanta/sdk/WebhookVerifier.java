@@ -43,7 +43,12 @@ public final class WebhookVerifier {
             throw new IllegalArgumentException("At least one webhook secret is needed");
         }
         List<byte[]> keys = new ArrayList<>();
-        secrets.forEach(s -> keys.add(Objects.requireNonNull(s).getBytes(StandardCharsets.UTF_8)));
+        for (String secret : secrets) {
+            if (Objects.requireNonNull(secret).isEmpty()) {
+                throw new IllegalArgumentException("Webhook secrets must not be empty");
+            }
+            keys.add(secret.getBytes(StandardCharsets.UTF_8));
+        }
         this.secrets = List.copyOf(keys);
         this.tolerance = tolerance;
         this.clock = clock;

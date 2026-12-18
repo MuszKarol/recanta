@@ -17,7 +17,7 @@ public final class SentenceDiff {
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?;:])\\s+|\\n+");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+");
     private static final double PAIRING_SIMILARITY = 0.5;
-    /** Above this many cells the quadratic alignment gives way to set difference. */
+    /** Above this many cells the quadratic alignment and pairing give way to set difference. */
     private static final long MAX_CELLS = 4_000_000L;
 
     private SentenceDiff() {}
@@ -66,10 +66,12 @@ public final class SentenceDiff {
         }
         int n = a.size();
         int m = b.size();
+        String[] ka = a.stream().map(SentenceDiff::key).toArray(String[]::new);
+        String[] kb = b.stream().map(SentenceDiff::key).toArray(String[]::new);
         int[][] lcs = new int[n + 1][m + 1];
         for (int i = n - 1; i >= 0; i--) {
             for (int j = m - 1; j >= 0; j--) {
-                lcs[i][j] = key(a.get(i)).equals(key(b.get(j)))
+                lcs[i][j] = ka[i].equals(kb[j])
                         ? lcs[i + 1][j + 1] + 1
                         : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
             }
@@ -77,7 +79,7 @@ public final class SentenceDiff {
         int i = 0;
         int j = 0;
         while (i < n && j < m) {
-            if (key(a.get(i)).equals(key(b.get(j)))) {
+            if (ka[i].equals(kb[j])) {
                 i++;
                 j++;
             } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
@@ -94,14 +96,18 @@ public final class SentenceDiff {
         }
     }
 
+    /** Pairs similar removed and added sentences as modifications; a rewrite too large to compare is left as is. */
     private static List<Change> pair(List<String> removed, List<String> added) {
         List<Change> changes = new ArrayList<>();
         boolean[] used = new boolean[added.size()];
+        boolean compare = (long) removed.size() * added.size() <= MAX_CELLS;
+        List<Set<String>> addedWords = compare ? added.stream().map(SentenceDiff::words).toList() : List.of();
         for (String before : removed) {
             int best = -1;
             double bestScore = PAIRING_SIMILARITY;
-            for (int k = 0; k < added.size(); k++) {
-                double score = used[k] ? -1 : similarity(before, added.get(k));
+            Set<String> beforeWords = compare ? words(before) : Set.of();
+            for (int k = 0; compare && k < added.size(); k++) {
+                double score = used[k] ? -1 : jaccard(beforeWords, addedWords.get(k));
                 if (score >= bestScore) {
                     best = k;
                     bestScore = score;
@@ -123,15 +129,20 @@ public final class SentenceDiff {
     }
 
     static double similarity(String x, String y) {
-        Set<String> a = words(x);
-        Set<String> b = words(y);
+        return jaccard(words(x), words(y));
+    }
+
+    private static double jaccard(Set<String> a, Set<String> b) {
         if (a.isEmpty() && b.isEmpty()) {
             return 1;
         }
-        Set<String> union = new HashSet<>(a);
-        union.addAll(b);
-        a.retainAll(b);
-        return (double) a.size() / union.size();
+        int common = 0;
+        for (String word : a) {
+            if (b.contains(word)) {
+                common++;
+            }
+        }
+        return (double) common / (a.size() + b.size() - common);
     }
 
     static Set<String> words(String s) {
