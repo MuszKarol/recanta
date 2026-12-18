@@ -39,19 +39,6 @@ flowchart LR
 
 Details in [docs/architecture.md](docs/architecture.md), decisions in [docs/adr](docs/adr).
 
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/recall.png" alt="Recall of an outdated returns policy with its reach and affected parties"><p align="center"><sub>Recall: reach and affected parties</sub></p></td>
-    <td width="50%"><img src="docs/images/remediation.png" alt="Corrected answers next to the originals"><p align="center"><sub>Answer remediation: corrected answers</sub></p></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/review-queue.png" alt="Review queue with quality, duplicate and PII signals"><p align="center"><sub>Review queue with quality, duplicate and PII signals</sub></p></td>
-    <td width="50%"><img src="docs/images/document.png" alt="Document version flagged as a duplicate"><p align="center"><sub>Document version checks</sub></p></td>
-  </tr>
-</table>
-
 ## Quick start
 
 Requires JDK 25, Docker and Node.js 22.
