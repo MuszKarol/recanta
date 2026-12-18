@@ -44,7 +44,8 @@ public class RecursiveChunker {
         for (String piece : pieces) {
             if (!current.isEmpty() && current.length() + 1 + piece.length() > maxChars) {
                 chunks.add(chunk(chunks.size(), current.toString()));
-                current = new StringBuilder(overlapTail(current.toString()));
+                String overlap = overlapTail(current.toString());
+                current = new StringBuilder(overlap.length() + 1 + piece.length() > maxChars ? "" : overlap);
             }
             if (!current.isEmpty()) {
                 current.append(' ');
@@ -66,7 +67,7 @@ public class RecursiveChunker {
                 out.add(text);
             } else {
                 for (String word : WORD.split(text)) {
-                    out.add(word);
+                    slice(word, out);
                 }
             }
             return;
@@ -74,6 +75,19 @@ public class RecursiveChunker {
         Pattern splitter = level == 0 ? SENTENCE : WORD;
         for (String part : splitter.split(text)) {
             explode(part.strip(), level + 1, out);
+        }
+    }
+
+    /** Cuts a word longer than a chunk into chunk-sized pieces, never between the halves of a surrogate pair. */
+    private void slice(String word, List<String> out) {
+        int start = 0;
+        while (start < word.length()) {
+            int end = Math.min(word.length(), start + maxChars);
+            if (end < word.length() && Character.isHighSurrogate(word.charAt(end - 1))) {
+                end--;
+            }
+            out.add(word.substring(start, end));
+            start = end;
         }
     }
 

@@ -52,12 +52,28 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial,-this-escape", "-Werror"))
 }
 
-tasks.withType<Test>().configureEach {
+tasks.named<Test>("test") {
     useJUnitPlatform {
+        excludeTags("extended")
         if (!providers.gradleProperty("integration").isPresent) {
             excludeTags("integration")
         }
     }
+}
+
+// Security, integration and many-case tests: run on demand with ./gradlew extendedTest, never by check or CI.
+val extendedTest by tasks.registering(Test::class) {
+    description = "Runs the tests tagged extended."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("extended")
+    }
+    shouldRunAfter(tasks.named("test"))
+}
+
+tasks.withType<Test>().configureEach {
     jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")
     testLogging {
         events("failed")

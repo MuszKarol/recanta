@@ -12,6 +12,7 @@ from .models import Revocation
 
 SIGNATURE_HEADER = "Recanta-Signature"
 INVALID_SIGNATURE = "INVALID_SIGNATURE"
+_MAX_TIMESTAMP_DIGITS = 12
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,7 @@ def verify_webhook(
         key, sep, value = part.strip().partition("=")
         if not sep:
             continue
-        if key == "t" and value.isdigit():
+        if key == "t" and value.isascii() and value.isdigit() and len(value) <= _MAX_TIMESTAMP_DIGITS:
             timestamp = int(value)
         elif key == "v1":
             signatures.append(value)

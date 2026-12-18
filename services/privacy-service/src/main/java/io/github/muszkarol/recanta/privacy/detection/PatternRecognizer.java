@@ -26,7 +26,7 @@ public final class PatternRecognizer implements Recognizer {
         List<PiiFinding> findings = new ArrayList<>();
         Matcher m = pattern.matcher(text);
         while (m.find()) {
-            String normalized = m.group().replaceAll("[\\s-]", "");
+            String normalized = Digits.ascii(m.group()).replaceAll("[\\s-]", "");
             if (validator.test(normalized)) {
                 findings.add(new PiiFinding(type, m.start(), m.end(), confidence, "pattern:" + type));
             }
@@ -46,7 +46,8 @@ public final class PatternRecognizer implements Recognizer {
                         0.95),
                 new PatternRecognizer(EntityType.ID_CARD, "(?<![A-Za-z0-9])[A-Z]{3} ?\\d{6}(?!\\d)",
                         PolishChecksums::idCard, 0.9),
-                new PatternRecognizer(EntityType.EMAIL, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", v -> true, 0.99),
+                new PatternRecognizer(EntityType.EMAIL,
+                        "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", v -> true, 0.99),
                 new PatternRecognizer(EntityType.PHONE,
                         "(?<![\\d+])(?:\\+48[ -]?)?(?:\\d{3}[ -]?\\d{3}[ -]?\\d{3})(?!\\d)",
                         v -> v.replace("+48", "").length() == 9, 0.6));

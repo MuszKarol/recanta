@@ -39,7 +39,20 @@ tasks.withType<Javadoc>().configureEach {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags("extended")
+    }
+}
+
+// Security and many-case tests: run on demand with ./gradlew extendedTest, never in CI.
+val extendedTest by tasks.registering(Test::class) {
+    description = "Runs the tests tagged extended."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("extended")
+    }
 }
 
 publishing {

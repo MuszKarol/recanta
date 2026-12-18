@@ -32,4 +32,8 @@ public class InMemoryObjectStorage implements ObjectStorage {
     public boolean contains(URI uri) {
         return objects.containsKey(uri);
     }
+
+    public int size() {
+        return objects.size();
+    }
 }

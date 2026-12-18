@@ -77,7 +77,7 @@ class UploadController {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case UNSUPPORTED_TYPE -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
             case UNCHANGED -> HttpStatus.CONFLICT;
-            case EMPTY -> HttpStatus.BAD_REQUEST;
+            case EMPTY, INVALID -> HttpStatus.BAD_REQUEST;
         };
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
         problem.setProperty("code", e.reason().name());

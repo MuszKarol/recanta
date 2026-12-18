@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -27,9 +28,10 @@ class SimulationController {
         this.retrieval = retrieval;
     }
 
-    record SimulateRequest(@NotBlank @Size(max = 4000) String query, @Nullable String userId,
-            @NotBlank String agentId, @Nullable String purpose, @Nullable @Size(max = 20) List<String> versionIds,
-            @Nullable @Min(1) @Max(50) Integer topK, @Nullable String model, @NotBlank @Size(max = 200) String reason) {}
+    record SimulateRequest(@NotBlank @Size(max = 4000) @Pattern(regexp = KnowledgeController.NO_NUL) String query,
+            @Nullable String userId, @NotBlank String agentId, @Nullable String purpose,
+            @Nullable @Size(max = 20) List<String> versionIds, @Nullable @Min(1) @Max(50) Integer topK,
+            @Nullable String model, @NotBlank @Size(max = 200) String reason) {}
 
     record SimulateResult(List<ChunkResult> results) {}
 

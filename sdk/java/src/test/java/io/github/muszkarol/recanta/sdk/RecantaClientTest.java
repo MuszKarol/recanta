@@ -60,6 +60,23 @@ class RecantaClientTest {
     }
 
     @Test
+    void redirectsAreErrorsAndNotFollowed() {
+        server.on("POST", "/api/knowledge/search", 302, "");
+
+        assertThatThrownBy(() -> client.search("refunds"))
+                .isInstanceOfSatisfying(RecantaException.class, e -> assertThat(e.status()).isEqualTo(302));
+        assertThat(server.calls).hasSize(1);
+    }
+
+    @Test
+    void refusesIdentifiersThatAreDotSegments() {
+        for (String id : List.of("", ".", "..")) {
+            assertThatThrownBy(() -> client.acknowledge(id, 1)).isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(server.calls).isEmpty();
+    }
+
+    @Test
     void retriesOnceWithAFreshTokenAfter401() {
         AtomicInteger issued = new AtomicInteger();
         TokenProvider tokens = new TokenProvider() {

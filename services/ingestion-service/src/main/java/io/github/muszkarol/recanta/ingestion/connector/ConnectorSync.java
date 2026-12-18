@@ -164,7 +164,7 @@ public class ConnectorSync {
                         remember(item, documentId, ItemState.ACTIVE, null);
                         unchanged++;
                     }
-                    case UNSUPPORTED_TYPE, EMPTY -> {
+                    case UNSUPPORTED_TYPE, EMPTY, INVALID -> {
                         remember(item, documentId, ItemState.SKIPPED, e.getMessage());
                         skipped++;
                     }

@@ -25,4 +25,5 @@ dependencies {
     testImplementation("org.flywaydb:flyway-core")
     testImplementation("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.postgresql:postgresql")
+    testImplementation(testFixtures(project(":platform-commons")))
 }

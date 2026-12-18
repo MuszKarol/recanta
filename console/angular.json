@@ -81,7 +81,20 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "exclude": [
+              "**/*.extended.spec.ts"
+            ]
+          },
+          "configurations": {
+            "extended": {
+              "include": [
+                "**/*.extended.spec.ts"
+              ],
+              "exclude": []
+            }
+          }
         }
       }
     }

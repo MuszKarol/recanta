@@ -10,6 +10,7 @@ import { provideOAuthClient } from 'angular-oauth2-oidc';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth';
 import { APP_CONFIG, AppConfig } from './core/config';
+import { resourceServer } from './core/token-scope';
 
 export function appConfig(config: AppConfig): ApplicationConfig {
   return {
@@ -18,9 +19,7 @@ export function appConfig(config: AppConfig): ApplicationConfig {
       { provide: APP_CONFIG, useValue: config },
       provideRouter(routes, withComponentInputBinding()),
       provideHttpClient(withInterceptorsFromDi()),
-      provideOAuthClient({
-        resourceServer: { allowedUrls: [config.apiUrl], sendAccessToken: true },
-      }),
+      provideOAuthClient({ resourceServer: resourceServer(config.apiUrl) }),
       provideAppInitializer(() => inject(AuthService).init()),
     ],
   };

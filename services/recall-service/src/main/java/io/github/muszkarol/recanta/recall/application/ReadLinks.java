@@ -14,7 +14,7 @@ public class ReadLinks {
     private final String publicUrl;
 
     public ReadLinks(String secret, String publicUrl) {
-        if (secret.length() < 32) {
+        if (secret == null || secret.length() < 32) {
             throw new IllegalArgumentException("Read link secret must have at least 32 characters");
         }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);

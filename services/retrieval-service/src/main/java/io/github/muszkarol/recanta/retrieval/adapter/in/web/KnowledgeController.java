@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +46,11 @@ class KnowledgeController {
         this.retrieval = retrieval;
     }
 
-    record SearchRequest(@NotBlank @Size(max = 4000) String query, @Nullable List<String> spaces,
-            @Nullable @Min(1) @Max(50) Integer topK) {}
+    /** PostgreSQL text cannot hold NUL, so such a query is refused before it reaches the database. */
+    static final String NO_NUL = "[^\\x00]*";
+
+    record SearchRequest(@NotBlank @Size(max = 4000) @Pattern(regexp = NO_NUL) String query,
+            @Nullable List<String> spaces, @Nullable @Min(1) @Max(50) Integer topK) {}
 
     @PostMapping("/search")
     SearchResult search(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SearchRequest r,

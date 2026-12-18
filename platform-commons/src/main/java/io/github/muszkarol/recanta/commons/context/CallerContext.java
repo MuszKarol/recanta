@@ -1,8 +1,10 @@
 package io.github.muszkarol.recanta.commons.context;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.jwt.Jwt;
 
@@ -26,25 +28,43 @@ public record CallerContext(
         scopes = Set.copyOf(scopes);
     }
 
+    /** @throws MissingClaimException when the tenant, the subject or a delegated actor is missing or malformed */
     public static CallerContext from(Jwt jwt) {
-        Map<String, Object> act = jwt.getClaimAsMap("act");
-        String scope = jwt.getClaimAsString("scope");
         String tenant = jwt.getClaimAsString("tenant_id");
         if (tenant == null || tenant.isBlank()) {
             throw new MissingClaimException("tenant_id");
         }
-        if (jwt.getSubject() == null) {
+        String subject = jwt.getSubject();
+        if (subject == null || subject.isBlank()) {
             throw new MissingClaimException("sub");
         }
         return new CallerContext(
                 tenant,
-                jwt.getSubject(),
-                act != null ? (String) act.get("sub") : null,
+                subject,
+                actor(jwt),
                 jwt.getClaimAsString("azp"),
                 jwt.getClaimAsString("purpose"),
                 jwt.getClaimAsString("sid"),
                 jwt.getId(),
-                scope == null || scope.isBlank() ? Set.of() : Set.of(scope.trim().split("\\s+")));
+                scopes(jwt.getClaimAsString("scope")));
+    }
+
+    private static @Nullable String actor(Jwt jwt) {
+        if (!jwt.hasClaim("act")) {
+            return null;
+        }
+        if (jwt.getClaims().get("act") instanceof Map<?, ?> act && act.get("sub") instanceof String sub
+                && !sub.isBlank()) {
+            return sub;
+        }
+        throw new MissingClaimException("act.sub");
+    }
+
+    private static Set<String> scopes(@Nullable String scope) {
+        if (scope == null || scope.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(scope.strip().split("\\s+")).collect(Collectors.toUnmodifiableSet());
     }
 
     /** The agent identity: the actor for delegated tokens, the client otherwise. */

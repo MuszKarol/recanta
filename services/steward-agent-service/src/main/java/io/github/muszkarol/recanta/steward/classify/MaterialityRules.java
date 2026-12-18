@@ -26,7 +26,7 @@ public final class MaterialityRules {
         }
     }
 
-    private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*\\s*%?");
+    private static final Pattern NUMBER = Pattern.compile("\\d++(?:[.,]\\d++)*+\\s*+%?");
     private static final Pattern WORD = Pattern.compile("[\\p{L}]+");
     private static final Set<String> MONTHS = Set.of(
             "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września",

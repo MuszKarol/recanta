@@ -180,7 +180,7 @@ public class TextExtractor {
                 .replace('\u00A0', ' ')
                 .replaceAll("[ \\x0B\\f]+", " ")
                 .replaceAll(" *\t *", "\t")
-                .replaceAll("\t+\n", "\n")
+                .replaceAll("(?<!\t)\t++\n", "\n")
                 .replaceAll(" *\n *", "\n")
                 .replaceAll("\n{3,}", "\n\n")
                 .strip();

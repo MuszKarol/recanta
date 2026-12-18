@@ -36,6 +36,10 @@ public class UploadService {
         }
     }
 
+    /** Column sizes of upload.filename and upload.title. */
+    private static final int MAX_FILENAME = 255;
+    private static final int MAX_TITLE = 500;
+
     private final UploadStore uploads;
     private final ObjectStorage storage;
     private final Relations relations;
@@ -83,6 +87,8 @@ public class UploadService {
         if (r.content().length == 0) {
             throw new IngestionException(IngestionException.Reason.EMPTY, "File is empty");
         }
+        requireStorable("Filename", r.filename(), MAX_FILENAME);
+        requireStorable("Title", r.title(), MAX_TITLE);
         String type = inspector.detect(r.content(), r.filename());
         if (!props.allowedTypes().contains(type)) {
             throw new IngestionException(IngestionException.Reason.UNSUPPORTED_TYPE, "Unsupported type: " + type);
@@ -121,6 +127,16 @@ public class UploadService {
         }
         int dot = r.filename().lastIndexOf('.');
         return dot > 0 ? r.filename().substring(0, dot) : r.filename();
+    }
+
+    private static void requireStorable(String field, String value, int maxLength) {
+        if (value.length() > maxLength) {
+            throw new IngestionException(IngestionException.Reason.INVALID,
+                    field + " is longer than " + maxLength + " characters");
+        }
+        if (value.chars().anyMatch(Character::isISOControl)) {
+            throw new IngestionException(IngestionException.Reason.INVALID, field + " contains control characters");
+        }
     }
 
     static String safe(@Nullable String filename) {
