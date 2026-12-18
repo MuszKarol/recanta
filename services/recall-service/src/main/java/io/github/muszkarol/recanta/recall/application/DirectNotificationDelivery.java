@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.recall.application;
 
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.recall.application.port.out.Mailer;
 import io.github.muszkarol.recanta.recall.application.port.out.NotificationDelivery;

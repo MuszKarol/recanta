@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
-import io.github.muszkarol.recanta.notifications.domain.NotificationException;
 import io.github.muszkarol.recanta.notifications.domain.NotificationException.Code;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
+import io.github.muszkarol.recanta.notifications.domain.NotificationException;
 import io.github.muszkarol.recanta.notifications.domain.Template;
 import io.github.muszkarol.recanta.notifications.domain.TemplateStatus;
 import java.time.Clock;

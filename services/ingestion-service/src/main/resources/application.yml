@@ -34,6 +34,9 @@ server:
   shutdown: graceful
 
 recanta:
+  web:
+    # the multipart limit above; the default for other services is 2MB
+    max-request-size: 52MB
   security:
     audiences: [ingestion-service, console]
   openfga:

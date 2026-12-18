@@ -45,6 +45,9 @@ public class ReidentificationService {
 
     public Optional<String> reidentify(CallerContext caller, String token, String justification) {
         require(caller, REIDENTIFY_SCOPE);
+        if (caller.isDelegated()) {
+            throw new SecurityException("Re-identification needs a person, not an agent acting for one");
+        }
         record(caller, "pii.reidentified", token, Map.of("justification", justification));
         return store.find(caller.tenantId(), token).map(p -> vault.decrypt(caller.tenantId(), p.ciphertext()));
     }
@@ -56,7 +59,7 @@ public class ReidentificationService {
     }
 
     private void record(CallerContext caller, String action, String token, Map<String, String> attrs) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(), action,
-                "pseudonym", token, "ALLOW", null, attrs));
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
+                caller.subjectId(), action, "pseudonym", token, "ALLOW", null, attrs));
     }
 }

@@ -90,9 +90,16 @@ class InMemoryFeedStore implements FeedPorts.EndpointStore, FeedPorts.DeliverySt
     }
 
     @Override
-    public List<byte[]> valid(String tenantId, String agentId, Instant now) {
+    public List<FeedPorts.StoredSecret> valid(String tenantId, String agentId, Instant now) {
         return secrets.stream().filter(s -> s.tenantId().equals(tenantId) && s.agentId().equals(agentId))
                 .filter(s -> s.expiresAt() == null || s.expiresAt().isAfter(now))
-                .sorted(Comparator.comparing(Secret::createdAt).reversed()).map(Secret::sealed).toList();
+                .sorted(Comparator.comparing(Secret::createdAt).reversed())
+                .map(s -> new FeedPorts.StoredSecret(s.createdAt(), s.sealed())).toList();
+    }
+
+    @Override
+    public void reseal(String tenantId, String agentId, Instant createdAt, byte[] sealed) {
+        secrets.replaceAll(s -> s.tenantId().equals(tenantId) && s.agentId().equals(agentId)
+                && s.createdAt().equals(createdAt) ? new Secret(tenantId, agentId, sealed, createdAt, s.expiresAt()) : s);
     }
 }

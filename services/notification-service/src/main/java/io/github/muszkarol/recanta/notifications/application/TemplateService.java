@@ -4,12 +4,12 @@ import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
 import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.commons.context.Ids;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.notifications.domain.Message;
 import io.github.muszkarol.recanta.notifications.domain.NotificationException.Code;
 import io.github.muszkarol.recanta.notifications.domain.NotificationException;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
 import io.github.muszkarol.recanta.notifications.domain.Template;
 import io.github.muszkarol.recanta.notifications.domain.TemplateText;
 import java.time.Clock;
@@ -93,7 +93,7 @@ public class TemplateService {
     }
 
     private void record(CallerContext caller, String action, Template t, Instant now) {
-        audit.record(new AuditEvent(now, caller.tenantId(), "USER", caller.subjectId(), action,
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(), caller.subjectId(), action,
                 "notification_template", t.templateId(), "OK", null,
                 Map.of("recallType", t.recallType().name(), "version", Integer.toString(t.version()))));
     }

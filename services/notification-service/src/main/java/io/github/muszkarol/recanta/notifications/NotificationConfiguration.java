@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.notifications;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import io.github.muszkarol.recanta.notifications.adapter.channel.EmailSender;
@@ -15,7 +16,6 @@ import io.github.muszkarol.recanta.notifications.application.NotificationPorts;
 import io.github.muszkarol.recanta.notifications.application.ReadReceipts;
 import io.github.muszkarol.recanta.notifications.application.RequestIntake;
 import io.github.muszkarol.recanta.notifications.application.TemplateService;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.util.ArrayList;
