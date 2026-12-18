@@ -47,7 +47,7 @@ public class ImpactService {
 
     public ImpactReport compute(CallerContext caller, ImpactScope scope) {
         require(caller, COMPUTE_SCOPE);
-        if (scope.isEmpty()) {
+        if (scope.targetsNothing()) {
             throw new LineageException(Code.INVALID, "Scope needs at least one version, document or space");
         }
         if (scope.from() != null && scope.to() != null && scope.from().isAfter(scope.to())) {

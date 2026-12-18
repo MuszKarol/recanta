@@ -19,6 +19,7 @@ dependencies {
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-test")
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testFixturesImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
+    testFixturesImplementation("org.yaml:snakeyaml")
 
     testImplementation("org.springframework:spring-tx")
     testImplementation("org.springframework.boot:spring-boot-starter-validation")
@@ -27,6 +28,7 @@ dependencies {
     testImplementation("org.springframework.kafka:spring-kafka")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-kafka")
     testImplementation("org.flywaydb:flyway-core")
     testImplementation("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.postgresql:postgresql")

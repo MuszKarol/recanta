@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    jacoco
 }
 
 val libs = versionCatalogs.named("libs")
@@ -51,7 +52,23 @@ val extendedTest by tasks.registering(Test::class) {
     shouldRunAfter(tasks.named("test"))
 }
 
+// Coverage is opt-in: ./gradlew test extendedTest jacocoTestReport -Pcoverage
+val coverage = providers.gradleProperty("coverage").isPresent
+jacoco {
+    toolVersion = libs.findVersion("jacoco").get().requiredVersion
+}
+tasks.named<JacocoReport>("jacocoTestReport") {
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")).include("*.exec"))
+    reports {
+        html.required = true
+        xml.required = true
+    }
+}
+
 tasks.withType<Test>().configureEach {
+    extensions.configure<JacocoTaskExtension> {
+        isEnabled = coverage
+    }
     jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")
     testLogging {
         events("failed")

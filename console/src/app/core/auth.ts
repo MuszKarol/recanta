@@ -22,6 +22,7 @@ export class AuthService {
       responseType: 'code',
       scope: this.config.scope,
       requireHttps: this.config.issuer.startsWith('https:'),
+      preserveRequestedRoute: true,
     });
     this.oauth.setupAutomaticSilentRefresh();
     await this.oauth.loadDiscoveryDocumentAndLogin();
