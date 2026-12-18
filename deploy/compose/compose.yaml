@@ -10,6 +10,8 @@ name: recanta
 x-service: &service
   profiles: [app]
   restart: unless-stopped
+  # same limit as the Helm chart; the JVM sizes its heap from it
+  mem_limit: 768m
   depends_on: &service-deps
     postgres: { condition: service_healthy }
     kafka: { condition: service_healthy }
@@ -28,6 +30,8 @@ x-env: &env
   DB_USER: recanta_app
   DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
   SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "120000"
   OTEL_SDK_DISABLED: "true"
 
 x-s3: &s3
@@ -224,6 +228,7 @@ services:
       POSTGRES_SEEDS: postgres
       POSTGRES_USER: ${POSTGRES_USER:-recanta}
       POSTGRES_PWD: ${POSTGRES_PASSWORD}
+      SQL_MAX_IDLE_CONNS: "2"
     ports: ["127.0.0.1:7233:7233"]
     depends_on:
       postgres: { condition: service_healthy }
