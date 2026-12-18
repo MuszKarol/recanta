@@ -91,6 +91,30 @@ describe('RecallDetail', () => {
     expect(button(el, 'Cancel recall')).toBeDefined();
   });
 
+  it('stops refreshing while the tab is hidden and catches up when it is shown', () => {
+    vi.useFakeTimers();
+    let hidden = false;
+    const visibility = vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    try {
+      const { api } = render('NOTIFYING', 'stefan');
+      const loads = api.get.mock.calls.length;
+
+      vi.advanceTimersByTime(10_000);
+      expect(api.get).toHaveBeenCalledTimes(loads + 1);
+
+      hidden = true;
+      vi.advanceTimersByTime(60_000);
+      expect(api.get).toHaveBeenCalledTimes(loads + 1);
+
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(api.get).toHaveBeenCalledTimes(loads + 2);
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('requires a preview before notifications can be sent', async () => {
     const { fixture, el } = render('NOTIFYING', 'stefan');
     await fixture.whenStable();
