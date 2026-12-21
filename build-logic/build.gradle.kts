@@ -5,4 +5,5 @@ plugins {
 dependencies {
     implementation(libs.spring.boot.gradle.plugin)
     implementation(libs.jib.gradle.plugin)
+    implementation(libs.cyclonedx.gradle.plugin)
 }

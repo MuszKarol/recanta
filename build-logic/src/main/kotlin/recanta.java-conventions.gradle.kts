@@ -25,6 +25,28 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+dependencies {
+    constraints {
+        for (alias in listOf("lz4-java", "snappy-java", "guava")) {
+            implementation(libs.findLibrary(alias).get()) { because("older versions have known vulnerabilities") }
+        }
+    }
+}
+
+// Libraries that pull Jackson 3.2.x win the version conflict against Boot's 3.1.x; lift them to a patched 3.2.
+val jacksonPatched = libs.findVersion("jackson-patched").get().requiredVersion
+fun patchOf(version: String) = version.split('.').getOrNull(2)?.toIntOrNull() ?: Int.MAX_VALUE
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        val requestedVersion = requested.version.orEmpty()
+        if (requested.group == "tools.jackson.core" && requestedVersion.startsWith("3.2.")
+            && patchOf(requestedVersion) < patchOf(jacksonPatched)) {
+            useVersion(jacksonPatched)
+            because("Jackson 3.2.x before $jacksonPatched has known vulnerabilities")
+        }
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial,-this-escape", "-Werror"))

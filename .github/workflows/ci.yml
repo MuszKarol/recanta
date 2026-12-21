@@ -210,5 +210,8 @@ jobs:
               --severity CRITICAL,HIGH --ignore-unfixed "$ref"
             digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | tr -d '"')
             cosign sign --yes "$REGISTRY/$image@$digest"
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.77.0 image --quiet \
+              --format cyclonedx "$ref" > sbom.cdx.json
+            cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$REGISTRY/$image@$digest"
             docker buildx imagetools create -t "$REGISTRY/$image:main" "$ref"
           done
