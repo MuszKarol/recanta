@@ -28,7 +28,7 @@ public record ImpactScope(
         agentIds = agentIds == null ? List.of() : List.copyOf(agentIds);
     }
 
-    public boolean isEmpty() {
+    public boolean targetsNothing() {
         return versionIds.isEmpty() && documentIds.isEmpty() && spaceIds.isEmpty();
     }
 }
