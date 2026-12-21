@@ -143,6 +143,11 @@ h3 {
   font-size: t.$text-xs;
 }
 
+// Ids are secondary to names: quieter unless they are the link or the input.
+.mono:not(a, .form-control, .btn) {
+  color: t.$muted;
+}
+
 // The compact table variant keeps the same row height as the rest.
 .table-sm > :not(caption) > * > * {
   padding: 0.625rem 0.75rem;
