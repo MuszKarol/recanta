@@ -19,7 +19,5 @@ externalSecrets:
         - { secretKey: DB_USER, remoteKey: recanta/access/db, property: username }
         - { secretKey: DB_PASSWORD, remoteKey: recanta/access/db, property: password }
 replicas: 2
-podDisruptionBudget:
-  enabled: true
 autoscaling:
   enabled: true

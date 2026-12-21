@@ -27,7 +27,5 @@ externalSecrets:
       data:
         - { secretKey: RETRIEVAL_CLIENT_SECRET, remoteKey: recanta/retrieval/oidc, property: client-secret }
 replicas: 2
-podDisruptionBudget:
-  enabled: true
 autoscaling:
   enabled: true

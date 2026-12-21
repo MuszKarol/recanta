@@ -98,9 +98,10 @@ keda:
   minReplicas: 1
   maxReplicas: 6
 
+# maxUnavailable never blocks a node drain, even with a single replica.
 podDisruptionBudget:
-  enabled: false
-  minAvailable: 1
+  enabled: true
+  maxUnavailable: 1
 
 networkPolicy:
   enabled: true

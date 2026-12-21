@@ -29,8 +29,6 @@ env:
   STEWARD_URL: http://steward-agent-service.recanta-curation.svc
   TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
 replicas: 2
-podDisruptionBudget:
-  enabled: true
 httpRoute:
   enabled: true
   pathPrefixes: [/api, /mcp, /.well-known/oauth-protected-resource]

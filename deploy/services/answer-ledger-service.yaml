@@ -25,5 +25,3 @@ externalSecrets:
       data:
         - { secretKey: OPENBAO_TOKEN, remoteKey: recanta/ledger/openbao, property: token }
 replicas: 2
-podDisruptionBudget:
-  enabled: true
