@@ -24,6 +24,7 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 terminationGracePeriodSeconds: 15
+jvmOptions: ""
 replicas: 2
 podDisruptionBudget:
   enabled: true

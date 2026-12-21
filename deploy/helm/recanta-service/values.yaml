@@ -10,6 +10,9 @@ replicas: 1
 
 # Plain configuration, rendered into a ConfigMap and loaded with envFrom.
 env: {}
+# Passed to the JVM as JDK_JAVA_OPTIONS; empty for the console. Without a CPU limit the JVM would size its GC and
+# compiler threads from every core of the node.
+jvmOptions: "-XX:ActiveProcessorCount=2"
 # Secrets synced by External Secrets; each becomes a Secret loaded with envFrom.
 externalSecrets:
   enabled: false

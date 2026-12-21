@@ -6,6 +6,9 @@ metadata:
     {{- include "recanta-service.labels" . | nindent 4 }}
 data:
   PORT: {{ .Values.port | quote }}
+  {{- with .Values.jvmOptions }}
+  JDK_JAVA_OPTIONS: {{ . | quote }}
+  {{- end }}
   {{- range $key, $value := .Values.env }}
   {{ $key }}: {{ $value | toString | quote }}
   {{- end }}
