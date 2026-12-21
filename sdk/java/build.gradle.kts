@@ -60,6 +60,20 @@ publishing {
         create<MavenPublication>("sdk") {
             artifactId = "recanta-sdk"
             from(components["java"])
+            pom {
+                name = "Recanta SDK"
+                description = "Client for agents that use Recanta: knowledge search, answer reporting and revocations"
+                url = "https://github.com/MuszKarol/recanta"
+                licenses {
+                    license {
+                        name = "MIT License"
+                        url = "https://opensource.org/license/mit"
+                    }
+                }
+                scm {
+                    url = "https://github.com/MuszKarol/recanta"
+                }
+            }
         }
     }
 }

@@ -8,6 +8,7 @@
 <p align="center">
   <a href="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml"><img src="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
   <a href="https://github.com/MuszKarol/recanta/actions/workflows/security.yml"><img src="https://github.com/MuszKarol/recanta/actions/workflows/security.yml/badge.svg?branch=dev" alt="Security"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Java-25-orange" alt="Java 25">
   <img src="https://img.shields.io/badge/Spring_Boot-4.2-6db33f" alt="Spring Boot 4.2">
   <img src="https://img.shields.io/badge/MCP-2026--07--28-blue" alt="MCP 2026-07-28">
@@ -40,6 +41,15 @@ flowchart LR
 
 Details in [docs/architecture.md](docs/architecture.md), decisions in [docs/adr](docs/adr).
 
+| Area | Services |
+| --- | --- |
+| Curation | `ingestion-service`, `extraction-service`, `cleaning-service`, `privacy-service`, `review-service`, `catalog-service`, `indexing-service` |
+| Agent access | `api-gateway`, `knowledge-api`, `mcp-server`, `retrieval-service`, `access-decision-service`, `grant-service`, `agent-registry-service`, `model-gateway` |
+| Trace | `answer-ledger-service`, `usage-trace-service`, `trace-query-service`, `lineage-service`, `audit-service` |
+| Recall | `recall-service`, `notification-service`, `revocation-feed-service`, `compliance-report-service`, `steward-agent-service` |
+
+Services are Spring Boot 4 on Java 25, talk through Kafka (outbox and inbox) and REST, and keep their own PostgreSQL database. Keycloak issues tokens, OpenFGA and OPA decide access, Temporal runs the recall and document workflows.
+
 ## Quick start
 
 Requires JDK 25, Docker and Node.js 22.
@@ -51,6 +61,23 @@ docker compose --profile lite --profile app up -d
 ```
 
 Open http://localhost:4200 and sign in as `anna` (steward) with `DEMO_PASSWORD`. Ports, profiles and demo users: [deploy/compose/README.md](deploy/compose/README.md).
+
+## Connecting an agent
+
+Agents search through MCP at `/mcp` or the Knowledge API, then report which chunks their answer used. The SDKs keep the request ids and send only a hash of the answer:
+
+```python
+with RecantaClient("https://recanta.example.com", tokens, model="bielik-11b") as recanta:
+    session = recanta.session()
+    found = session.search("refund period for online orders")
+    receipt = session.report(answer, cited, Recipient.user("anna"))
+```
+
+[Python SDK](sdk/python/README.md), [Java SDK](sdk/java/README.md), [Knowledge API](contracts/openapi/knowledge-api.yaml).
+
+## Deployment
+
+One Helm chart deploys every service and the console; Argo CD syncs `dev` and `prod` from [deploy/](deploy/README.md). Pods run as non-root on a read-only filesystem with default-deny network policies. Service images are distroless, signed with cosign and carry a CycloneDX SBOM attestation.
 
 ## Development
 
@@ -77,8 +104,23 @@ Security, integration and many-case tests are tagged `extended` and stay out of 
 | `console/` | Angular web console |
 | `sdk/` | Java and Python agent SDKs |
 | `policy/` | OPA Rego policy |
-| `deploy/` | Docker Compose, Helm charts, Argo CD |
+| `deploy/` | Docker Compose, Helm chart, Argo CD |
 
-Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` prepares a release PR to `main`.
+Every service ships a CycloneDX SBOM (`./gradlew cyclonedxBom`, also at `META-INF/sbom` in the jar). The Security workflow scans the SBOMs with Trivy, audits npm and Python dependencies and looks for committed secrets on every PR and weekly. Dependabot proposes updates to `dev`.
 
-Every service ships a CycloneDX SBOM (`./gradlew cyclonedxBom`, also at `META-INF/sbom` in the jar). The Security workflow scans the SBOMs with Trivy, audits npm and Python dependencies and looks for committed secrets on every PR and weekly; released images are scanned, signed and get an SBOM attestation. Dependabot proposes updates to `dev`.
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Problem, components, data flows and roadmap |
+| [Decisions](docs/adr) | Architecture decision records |
+| [Configuration](docs/configuration.md) | Environment variables shared by the services |
+| [Local stack](deploy/compose/README.md) | Docker Compose profiles, URLs and demo users |
+| [Deployment](deploy/README.md) | Helm chart, environments and cluster prerequisites |
+| [Contributing](CONTRIBUTING.md) | Setup, branches, commits and pull requests |
+| [Security](SECURITY.md) | Reporting vulnerabilities |
+| [Changelog](CHANGELOG.md) | Notable changes |
+
+## License
+
+[MIT](LICENSE)
