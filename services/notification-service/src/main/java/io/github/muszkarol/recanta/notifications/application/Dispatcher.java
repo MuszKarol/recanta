@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.notifications.application;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.events.Topics;
@@ -15,7 +16,6 @@ import io.github.muszkarol.recanta.notifications.domain.Contact;
 import io.github.muszkarol.recanta.notifications.domain.Dispatch;
 import io.github.muszkarol.recanta.notifications.domain.DispatchStatus;
 import io.github.muszkarol.recanta.notifications.domain.Message;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
 import io.github.muszkarol.recanta.notifications.domain.Template;
 import java.time.Clock;
 import java.time.Duration;

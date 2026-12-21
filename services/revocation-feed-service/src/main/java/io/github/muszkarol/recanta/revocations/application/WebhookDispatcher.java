@@ -11,6 +11,8 @@ import io.github.muszkarol.recanta.revocations.domain.Delivery;
 import io.github.muszkarol.recanta.revocations.domain.DeliveryStatus;
 import io.github.muszkarol.recanta.revocations.domain.SecretCipher;
 import io.github.muszkarol.recanta.revocations.domain.WebhookSignature;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,6 +22,8 @@ import org.springframework.transaction.support.TransactionOperations;
 
 /** Sends due webhooks, outside any transaction, and records each outcome in its own transaction. */
 public class WebhookDispatcher {
+
+    private static final byte[] AAD_PREFIX = "recanta.webhook-secret.v2".getBytes(StandardCharsets.UTF_8);
 
     private final FeedPorts.DeliveryStore deliveries;
     private final FeedPorts.SecretStore secrets;
@@ -63,7 +67,7 @@ public class WebhookDispatcher {
     private void attempt(Delivery delivery) {
         Instant now = clock.instant();
         List<byte[]> keys = secrets.valid(delivery.tenantId(), delivery.agentId(), now).stream()
-                .map(sealed -> cipher.decrypt(sealed, aad(delivery.tenantId(), delivery.agentId()))).toList();
+                .map(secret -> open(delivery.tenantId(), delivery.agentId(), secret)).toList();
         Delivery next;
         if (keys.isEmpty()) {
             next = delivery.attemptFailed(null, "No signing secret for agent " + delivery.agentId(), retry, now);
@@ -94,7 +98,26 @@ public class WebhookDispatcher {
                 Map.of("agentId", d.agentId(), "attempts", String.valueOf(d.attempts()), "error", error)));
     }
 
+    /** Opens a secret, moving one sealed under the legacy associated data to the current format. */
+    private byte[] open(String tenantId, String agentId, FeedPorts.StoredSecret secret) {
+        try {
+            return cipher.decrypt(secret.sealed(), aad(tenantId, agentId));
+        } catch (IllegalStateException current) {
+            byte[] plain = cipher.decrypt(secret.sealed(), legacyAad(tenantId, agentId));
+            secrets.reseal(tenantId, agentId, secret.createdAt(), cipher.encrypt(plain, aad(tenantId, agentId)));
+            return plain;
+        }
+    }
+
+    /** Binds a sealed secret to its tenant and agent; length prefixes keep "a/b" + "c" apart from "a" + "b/c". */
     static byte[] aad(String tenantId, String agentId) {
-        return (tenantId + "/" + agentId).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] tenant = tenantId.getBytes(StandardCharsets.UTF_8);
+        byte[] agent = agentId.getBytes(StandardCharsets.UTF_8);
+        return ByteBuffer.allocate(AAD_PREFIX.length + 8 + tenant.length + agent.length).put(AAD_PREFIX)
+                .putInt(tenant.length).put(tenant).putInt(agent.length).put(agent).array();
+    }
+
+    static byte[] legacyAad(String tenantId, String agentId) {
+        return (tenantId + "/" + agentId).getBytes(StandardCharsets.UTF_8);
     }
 }

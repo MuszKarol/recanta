@@ -5,7 +5,6 @@ import io.github.muszkarol.recanta.ingestion.upload.IngestionException;
 import io.github.muszkarol.recanta.ingestion.upload.Upload;
 import io.github.muszkarol.recanta.ingestion.upload.UploadService;
 import io.github.muszkarol.recanta.ingestion.upload.UploadService.UploadRequest;
-import io.github.muszkarol.recanta.ingestion.upload.UploadStore;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -32,11 +31,9 @@ import org.springframework.web.multipart.MultipartFile;
 class UploadController {
 
     private final UploadService uploads;
-    private final UploadStore store;
 
-    UploadController(UploadService uploads, UploadStore store) {
+    UploadController(UploadService uploads) {
         this.uploads = uploads;
-        this.store = store;
     }
 
     record UploadView(String documentId, String versionId, int number, String status, String contentType,
@@ -66,7 +63,7 @@ class UploadController {
 
     @GetMapping("/uploads/{versionId}")
     UploadView status(@AuthenticationPrincipal Jwt jwt, @PathVariable String versionId) {
-        return store.find(CallerContext.from(jwt).tenantId(), versionId).map(UploadView::of)
+        return uploads.visible(CallerContext.from(jwt), versionId).map(UploadView::of)
                 .orElseThrow(() -> new IngestionException(IngestionException.Reason.NOT_FOUND, versionId));
     }
 

@@ -3,6 +3,7 @@ package io.github.muszkarol.recanta.ingestion.pipeline;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -73,8 +74,8 @@ class InMemoryPipelineStore implements PipelineStore {
     }
 
     @Override
-    public List<PipelineRun> list(String tenantId, @Nullable RunState state, int limit) {
-        return runs.values().stream().filter(r -> r.tenantId().equals(tenantId))
-                .filter(r -> state == null || r.state() == state).limit(limit).toList();
+    public List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
+            int limit) {
+        throw new UnsupportedOperationException("Runs carry no space here; JdbcPipelineStoreIT covers listing");
     }
 }

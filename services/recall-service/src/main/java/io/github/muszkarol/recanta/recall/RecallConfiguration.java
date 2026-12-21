@@ -2,6 +2,7 @@ package io.github.muszkarol.recanta.recall;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
 import io.github.muszkarol.recanta.commons.authz.Relations;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.commons.events.DomainEventPublisher;
 import io.github.muszkarol.recanta.contracts.model.RecallType;
 import io.github.muszkarol.recanta.recall.adapter.out.ledger.LedgerAnswerContents;
@@ -17,7 +18,6 @@ import io.github.muszkarol.recanta.recall.application.NotificationOutcomes;
 import io.github.muszkarol.recanta.recall.application.NotificationReads;
 import io.github.muszkarol.recanta.recall.application.NotificationTemplates;
 import io.github.muszkarol.recanta.recall.application.QueuedNotificationDelivery;
-import io.github.muszkarol.recanta.recall.application.ReadLinks;
 import io.github.muszkarol.recanta.recall.application.RecallReviews;
 import io.github.muszkarol.recanta.recall.application.RecallService;
 import io.github.muszkarol.recanta.recall.application.RecallSettings;

@@ -236,6 +236,16 @@ class GatewaySecurityTest {
         assertThat(String.join(",", forwardedHost)).doesNotContain("evil.test");
     }
 
+    @Test
+    void refusesBodiesAboveTheLimitBeforeForwardingThem() throws Exception {
+        int status = rawStatus("POST /api/knowledge/search HTTP/1.1\r\nHost: localhost\r\n"
+                + "Authorization: Bearer " + TOKEN + "\r\nContent-Type: application/json\r\n"
+                + "Content-Length: " + (60L * 1024 * 1024) + "\r\n\r\n{");
+
+        assertThat(status).isEqualTo(413);
+        assertThat(UPSTREAM.last()).isNull();
+    }
+
     private HttpResponse<String> send(String method, String path, Map<String, String> headers) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .method(method, List.of("GET", "HEAD", "OPTIONS", "DELETE").contains(method)

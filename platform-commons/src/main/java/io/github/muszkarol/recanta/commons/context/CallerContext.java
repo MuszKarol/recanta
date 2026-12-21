@@ -79,6 +79,11 @@ public record CallerContext(
         return actorId != null;
     }
 
+    /** The audit actor type: AGENT when an agent acts for the subject, USER otherwise. */
+    public String actorType() {
+        return isDelegated() ? "AGENT" : "USER";
+    }
+
     public boolean hasScope(String scope) {
         return scopes.contains(scope);
     }

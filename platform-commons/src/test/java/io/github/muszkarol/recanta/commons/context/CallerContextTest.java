@@ -36,6 +36,7 @@ class CallerContextTest {
         assertThat(ctx.actorId()).isEqualTo("support-bot");
         assertThat(ctx.agentId()).isEqualTo("support-bot");
         assertThat(ctx.isDelegated()).isTrue();
+        assertThat(ctx.actorType()).isEqualTo("AGENT");
         assertThat(ctx.tokenId()).isEqualTo("jti-1");
         assertThat(ctx.scopes()).containsExactlyInAnyOrder("knowledge:search", "knowledge:report");
     }
@@ -47,6 +48,7 @@ class CallerContextTest {
         CallerContext ctx = CallerContext.from(jwt);
 
         assertThat(ctx.isDelegated()).isFalse();
+        assertThat(ctx.actorType()).isEqualTo("USER");
         assertThat(ctx.agentId()).isEqualTo("batch-agent");
         assertThat(ctx.scopes()).isEmpty();
     }

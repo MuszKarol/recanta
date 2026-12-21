@@ -97,7 +97,7 @@ public class ReviewService {
             case REJECTED -> documents.saveVersion(version.moveTo(VersionStatus.REJECTED, now));
             case OPEN -> { }
         }
-        audit.record(new AuditEvent(now, caller.tenantId(), "USER", caller.subjectId(),
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(), caller.subjectId(),
                 approve ? "review.approved" : "review.rejected", "version", task.versionId(),
                 decided.status().name(), null, comment == null ? Map.of() : Map.of("comment", comment)));
         return decided;

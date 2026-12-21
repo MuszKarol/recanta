@@ -194,7 +194,8 @@ public class GrantService {
     }
 
     private void audit(CallerContext caller, String action, Grant grant, Map<String, String> details) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(), action, "grant",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
+                caller.subjectId(), action, "grant",
                 grant.id(), "OK", null, details));
     }
 }

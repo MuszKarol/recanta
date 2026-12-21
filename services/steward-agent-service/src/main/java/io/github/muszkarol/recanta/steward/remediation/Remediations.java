@@ -307,7 +307,7 @@ public class Remediations {
             throw new RemediationException(Code.CONFLICT, "Only changed answers carry a correction");
         }
         store.exclude(runId, answerId, excluded);
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(),
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(), caller.subjectId(),
                 "remediation.item_excluded", "remediation", runId, "OK", null,
                 Map.of("answerId", answerId, "excluded", Boolean.toString(excluded))));
     }

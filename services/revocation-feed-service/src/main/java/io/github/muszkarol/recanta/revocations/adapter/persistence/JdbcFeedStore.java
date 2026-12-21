@@ -115,10 +115,19 @@ public class JdbcFeedStore implements FeedPorts.EndpointStore, FeedPorts.Deliver
     }
 
     @Override
-    public List<byte[]> valid(String tenantId, String agentId, Instant now) {
-        return jdbc.sql("SELECT sealed FROM webhook_secret WHERE tenant_id = ? AND agent_id = ?"
+    public List<FeedPorts.StoredSecret> valid(String tenantId, String agentId, Instant now) {
+        return jdbc.sql("SELECT created_at, sealed FROM webhook_secret WHERE tenant_id = ? AND agent_id = ?"
                         + " AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at DESC")
-                .params(tenantId, agentId, ts(now)).query((rs, n) -> rs.getBytes("sealed")).list();
+                .params(tenantId, agentId, ts(now))
+                .query((rs, n) -> new FeedPorts.StoredSecret(rs.getTimestamp("created_at").toInstant(),
+                        rs.getBytes("sealed")))
+                .list();
+    }
+
+    @Override
+    public void reseal(String tenantId, String agentId, Instant createdAt, byte[] sealed) {
+        jdbc.sql("UPDATE webhook_secret SET sealed = ? WHERE tenant_id = ? AND agent_id = ? AND created_at = ?")
+                .params(sealed, tenantId, agentId, ts(createdAt)).update();
     }
 
     private static Delivery delivery(ResultSet rs) throws SQLException {
