@@ -11,5 +11,3 @@ env:
   LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
   RECALL_URL: http://recall-service.recanta-recall.svc
 replicas: 2
-podDisruptionBudget:
-  enabled: true

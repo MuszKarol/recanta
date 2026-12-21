@@ -4,8 +4,6 @@ nameOverride: model-gateway
 image:
   repository: ghcr.io/muszkarol/recanta/model-gateway
 replicas: 2
-podDisruptionBudget:
-  enabled: true
 networkPolicy:
   ingressFromNamespaces: [recanta-curation]
   egressToNamespaces: [recanta-security, recanta-ai, recanta-data]

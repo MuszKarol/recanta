@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "recanta-service.labels" . | nindent 4 }}
 spec:
-  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
   selector:
     matchLabels:
       {{- include "recanta-service.selector" . | nindent 6 }}

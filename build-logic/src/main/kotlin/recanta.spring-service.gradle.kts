@@ -19,7 +19,8 @@ springBoot {
 
 jib {
     from {
-        image = "eclipse-temurin:25-jre"
+        // no shell or package manager; about 170 MB smaller than eclipse-temurin:25-jre
+        image = "gcr.io/distroless/java25-debian13:nonroot"
     }
     to {
         image = "ghcr.io/muszkarol/recanta/${project.name}"
