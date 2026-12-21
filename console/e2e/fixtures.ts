@@ -2,7 +2,7 @@ import { Page, Request, Route, test as base } from '@playwright/test';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 
 export const API = 'http://api.test';
-export const ISSUER = 'http://idp.test/realms/recanta';
+const ISSUER = 'http://idp.test/realms/recanta';
 const CLIENT_ID = 'console';
 
 const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });

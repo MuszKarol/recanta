@@ -12,7 +12,7 @@ export const RECALL_STEPS: RecallStatus[] = [
 
 const BREACH_HOURS = 72;
 
-export function requiredRoles(severity: Severity): ApprovalRole[] {
+function requiredRoles(severity: Severity): ApprovalRole[] {
   switch (severity) {
     case 'LOW':
     case 'MEDIUM':
