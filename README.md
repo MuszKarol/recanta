@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml"><img src="https://github.com/MuszKarol/recanta/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
+  <a href="https://github.com/MuszKarol/recanta/actions/workflows/security.yml"><img src="https://github.com/MuszKarol/recanta/actions/workflows/security.yml/badge.svg?branch=dev" alt="Security"></a>
   <img src="https://img.shields.io/badge/Java-25-orange" alt="Java 25">
   <img src="https://img.shields.io/badge/Spring_Boot-4.2-6db33f" alt="Spring Boot 4.2">
   <img src="https://img.shields.io/badge/MCP-2026--07--28-blue" alt="MCP 2026-07-28">
@@ -92,3 +93,5 @@ Security, integration and many-case tests are tagged `extended` and stay out of 
 | `deploy/` | Docker Compose, Helm charts, Argo CD |
 
 Work goes to `dev` through pull requests. CI runs on every PR to `dev` and `main`; a green push to `dev` prepares a release PR to `main`.
+
+Every service ships a CycloneDX SBOM (`./gradlew cyclonedxBom`, also at `META-INF/sbom` in the jar). The Security workflow scans the SBOMs with Trivy, audits npm and Python dependencies and looks for committed secrets on every PR and weekly; released images are scanned, signed and get an SBOM attestation. Dependabot proposes updates to `dev`.

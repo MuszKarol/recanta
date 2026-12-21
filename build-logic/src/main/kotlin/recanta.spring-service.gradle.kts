@@ -2,6 +2,7 @@ plugins {
     id("recanta.java-conventions")
     id("org.springframework.boot")
     id("com.google.cloud.tools.jib")
+    id("org.cyclonedx.bom")
 }
 
 dependencies {
