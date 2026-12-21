@@ -38,28 +38,27 @@ import { LabelPipe } from '../../shared/label';
             <th scope="col">Type</th>
             <th scope="col">Severity</th>
             <th scope="col">Status</th>
-            <th scope="col">Reason</th>
             <th scope="col">Opened</th>
           </tr>
         </thead>
         <tbody>
           @for (r of recalls(); track r.recallId) {
             <tr>
-              <td>
-                <a class="mono" [routerLink]="['/recalls', r.recallId]">{{ r.recallId }}</a>
+              <td class="title-cell">
+                <a class="text-truncate" [routerLink]="['/recalls', r.recallId]" [title]="r.reason">
+                  {{ r.reason }}
+                </a>
+                <div class="mono text-truncate">{{ r.recallId }}</div>
               </td>
               <td>{{ r.type | label }}</td>
               <td><rc-status [value]="r.severity" /></td>
               <td><rc-status [value]="r.status" /></td>
-              <td class="text-truncate" style="max-width: 20rem" [title]="r.reason">
-                {{ r.reason }}
-              </td>
               <td class="text-nowrap">{{ r.openedAt | date: 'd MMM y, HH:mm' }}</td>
             </tr>
           } @empty {
             @if (!error()) {
               <tr>
-                <td colspan="6" class="text-center text-secondary py-4">
+                <td colspan="5" class="text-center text-secondary py-4">
                   {{ loading() ? 'Loading...' : 'No recalls' }}
                 </td>
               </tr>

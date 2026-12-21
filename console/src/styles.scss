@@ -148,6 +148,16 @@ h3 {
   color: t.$muted;
 }
 
+// Name on the first line, id under it.
+.title-cell {
+  max-width: 26rem;
+
+  > a {
+    display: block;
+    font-weight: 500;
+  }
+}
+
 // The compact table variant keeps the same row height as the rest.
 .table-sm > :not(caption) > * > * {
   padding: 0.625rem 0.75rem;
