@@ -14,7 +14,7 @@ import { ErrorAlert } from '../../shared/error-alert';
     <div class="row g-3 mb-3">
       <div class="col-lg-8">
         <form class="card card-body h-100" (ngSubmit)="lookup()">
-          <h2 class="section-title">Usage trace</h2>
+          <h2 class="section-title">Find usage</h2>
           <div class="input-group">
             <label class="visually-hidden" for="kind">Look up by</label>
             <select
@@ -34,7 +34,7 @@ import { ErrorAlert } from '../../shared/error-alert';
               id="ref"
               name="ref"
               class="form-control mono"
-              placeholder="Id"
+              [placeholder]="placeholders[kind]"
               [(ngModel)]="ref"
             />
             <button type="submit" class="btn btn-primary" [disabled]="!ref.trim()">Search</button>
@@ -193,6 +193,12 @@ import { ErrorAlert } from '../../shared/error-alert';
 export class Audit implements OnInit {
   private readonly api = inject(TraceApi);
 
+  protected readonly placeholders: Record<TraceLookup, string> = {
+    documents: 'Document id, e.g. doc_01...',
+    subjects: 'Data subject id',
+    requests: 'Request id',
+    agents: 'Agent id, e.g. support-bot',
+  };
   protected kind: TraceLookup = 'documents';
   protected ref = '';
   protected readonly records = signal<ChainedRecord[] | null>(null);

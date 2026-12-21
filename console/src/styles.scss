@@ -143,6 +143,21 @@ h3 {
   font-size: t.$text-xs;
 }
 
+// Ids are secondary to names: quieter unless they are the link or the input.
+.mono:not(a, .form-control, .btn) {
+  color: t.$muted;
+}
+
+// Name on the first line, id under it.
+.title-cell {
+  max-width: 26rem;
+
+  > a {
+    display: block;
+    font-weight: 500;
+  }
+}
+
 // The compact table variant keeps the same row height as the rest.
 .table-sm > :not(caption) > * > * {
   padding: 0.625rem 0.75rem;
@@ -392,4 +407,15 @@ $badge-tones: (
 dl dt {
   font-weight: 500;
   color: t.$muted;
+}
+
+// Wide tables scroll inside their card on narrow screens.
+@media (max-width: 767.98px) {
+  .card:has(> .table) {
+    overflow-x: auto;
+  }
+}
+
+.empty-state {
+  max-width: 32rem;
 }
