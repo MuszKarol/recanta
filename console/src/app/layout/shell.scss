@@ -124,6 +124,7 @@
 .content {
   flex: 1;
   min-width: 0;
+  max-width: 88rem;
   padding: 1.75rem 2.25rem 3rem;
 }
 
@@ -132,12 +133,55 @@
     flex-direction: column;
   }
 
+  // One scrollable row of links instead of a full-height menu.
   .sidebar {
     position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     width: auto;
     height: auto;
+    padding: 0.625rem 0.75rem;
     border-right: 0;
     border-bottom: 1px solid t.$border;
+    overflow: visible;
+  }
+
+  .brand {
+    padding: 0.25rem 0.5rem;
+  }
+
+  nav {
+    display: flex;
+    order: 3;
+    width: 100%;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    overflow-x: auto;
+  }
+
+  .group {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0;
+
+    h2 {
+      display: none;
+    }
+
+    a {
+      white-space: nowrap;
+    }
+  }
+
+  .me {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border-top: 0;
+
+    .who {
+      display: none;
+    }
   }
 
   .content {

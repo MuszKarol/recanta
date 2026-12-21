@@ -408,3 +408,10 @@ dl dt {
   font-weight: 500;
   color: t.$muted;
 }
+
+// Wide tables scroll inside their card on narrow screens.
+@media (max-width: 767.98px) {
+  .card:has(> .table) {
+    overflow-x: auto;
+  }
+}
