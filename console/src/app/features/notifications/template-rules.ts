@@ -1,5 +1,5 @@
 /** Mirrors notification-service's TemplateText so mistakes show before saving. */
-export const READ_LINK = 'readLink';
+const READ_LINK = 'readLink';
 export const PLACEHOLDERS = [
   'recallId',
   'reason',
@@ -10,8 +10,8 @@ export const PLACEHOLDERS = [
   'corrections',
   READ_LINK,
 ];
-export const MAX_SUBJECT = 200;
-export const MAX_BODY = 10_000;
+const MAX_SUBJECT = 200;
+const MAX_BODY = 10_000;
 
 /** Values a preview fills in, so a reviewer sees a realistic message. */
 export const SAMPLE_VALUES: Record<string, string> = {

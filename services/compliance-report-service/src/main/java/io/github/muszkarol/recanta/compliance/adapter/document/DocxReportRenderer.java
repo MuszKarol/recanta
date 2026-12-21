@@ -50,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 public class DocxReportRenderer implements CompliancePorts.Renderer {
 
     static final String FONT = "DejaVu Sans";
-    private static final String TODO = "[To be completed by the DPO]";
+    private static final String FOR_THE_DPO = "[To be completed by the DPO]";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")
             .withZone(ZoneOffset.UTC);
     private static final ObjectFactory WML = new ObjectFactory();
@@ -124,7 +124,7 @@ public class DocxReportRenderer implements CompliancePorts.Renderer {
         main.getContent().add(paragraph(a == null ? f.dpoContact() : a.dpoContact(), false, 11));
 
         heading(main, "4. Likely consequences (Art. 33(3)(c))");
-        main.getContent().add(paragraph(a == null ? TODO : a.consequences(), false, 11));
+        main.getContent().add(paragraph(a == null ? FOR_THE_DPO : a.consequences(), false, 11));
 
         heading(main, "5. Measures taken and proposed (Art. 33(3)(d))");
         List<Tr> measures = new ArrayList<>();
@@ -134,13 +134,13 @@ public class DocxReportRenderer implements CompliancePorts.Renderer {
         if (!measures.isEmpty()) {
             main.getContent().add(table(measures));
         }
-        main.getContent().add(paragraph("Proposed: " + (a == null ? TODO : a.measuresProposed()), false, 11));
+        main.getContent().add(paragraph("Proposed: " + (a == null ? FOR_THE_DPO : a.measuresProposed()), false, 11));
 
         heading(main, "6. Risk assessment and decision");
         List<Tr> decision = new ArrayList<>();
-        decision.add(row("Risk to data subjects", a == null ? TODO : risk(a.risk())));
+        decision.add(row("Risk to data subjects", a == null ? FOR_THE_DPO : risk(a.risk())));
         decision.add(row("Communication to data subjects (Art. 34)",
-                a == null ? TODO : a.risk() == BreachRisk.HIGH ? "Required" : "Not required"));
+                a == null ? FOR_THE_DPO : a.risk() == BreachRisk.HIGH ? "Required" : "Not required"));
         if (a != null && a.delayReason() != null) {
             decision.add(row("Reasons for the delay", a.delayReason()));
         }

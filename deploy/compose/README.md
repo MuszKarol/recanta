@@ -15,7 +15,7 @@ cp .env.example .env          # replace every change-me
 docker compose --profile lite --profile app --profile ai up -d
 ```
 
-With only `lite`, run the services from the IDE or `./gradlew :<service>:bootRun`: their defaults point to these ports. On machines without AVX (such as a Wyse 5070) skip `ai` and set `OLLAMA_URL` to Ollama on another machine.
+With only `lite`, run the services from the IDE or `./gradlew :<service>:bootRun`: their defaults point to these ports. On CPUs without AVX skip `ai` and set `OLLAMA_URL` to Ollama on another machine.
 
 | URL | What |
 | --- | --- |
