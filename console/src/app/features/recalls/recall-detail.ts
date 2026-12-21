@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DOCUMENT, DatePipe, DecimalPipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -12,8 +12,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable, forkJoin, interval, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, forkJoin, fromEvent, interval, merge, of } from 'rxjs';
+import { catchError, filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth';
 import {
   EXPOSURE_LEVELS,
@@ -67,6 +67,7 @@ export class RecallDetail {
   private readonly remediationApi = inject(RemediationApi);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
 
   readonly id = input.required<string>();
 
@@ -141,8 +142,12 @@ export class RecallDetail {
       const id = this.id();
       untracked(() => this.reload(id));
     });
-    interval(REFRESH_MS)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    // a hidden tab stops polling and catches up when it is shown again
+    merge(interval(REFRESH_MS), fromEvent(this.document, 'visibilitychange'))
+      .pipe(
+        filter(() => !this.document.hidden),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => {
         this.now.set(new Date());
         const r = this.recall();

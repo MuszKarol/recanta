@@ -27,7 +27,13 @@ jib {
     }
     container {
         user = "1000:1000"
-        jvmFlags = listOf("-XX:MaxRAMPercentage=75", "-XX:+UseZGC")
+        // ZGC at 75% outgrew a 768 MiB limit under load; G1 at 60% idles at about 280 MiB and returns memory
+        jvmFlags = listOf(
+            "-XX:+UseG1GC",
+            "-XX:MaxRAMPercentage=60",
+            "-XX:G1PeriodicGCInterval=30000",
+            "-XX:+ExitOnOutOfMemoryError",
+        )
         ports = listOf("8080")
     }
 }

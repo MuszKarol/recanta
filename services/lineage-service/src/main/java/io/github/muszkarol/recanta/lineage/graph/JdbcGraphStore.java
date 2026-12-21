@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -33,41 +34,67 @@ public class JdbcGraphStore implements GraphReader, GraphWriter {
     @Override
     public void putVersionChunks(String tenantId, String spaceId, String documentId, String versionId,
             List<String> chunkIds, Map<String, List<String>> subjectTokensByChunk) {
-        for (String chunkId : chunkIds) {
+        if (!chunkIds.isEmpty()) {
             jdbc.sql("""
                     INSERT INTO version_chunk (tenant_id, chunk_id, space_id, document_id, version_id)
-                    VALUES (:tenant, :chunk, :space, :document, :version) ON CONFLICT DO NOTHING
+                    SELECT :tenant, chunk, :space, :document, :version FROM unnest(CAST(:chunks AS text[])) AS chunk
+                    ON CONFLICT DO NOTHING
                     """)
-                    .param("tenant", tenantId).param("chunk", chunkId).param("space", spaceId)
-                    .param("document", documentId).param("version", versionId).update();
+                    .param("tenant", tenantId).param("space", spaceId).param("document", documentId)
+                    .param("version", versionId).param("chunks", chunkIds.toArray(String[]::new)).update();
         }
-        subjectTokensByChunk.forEach((chunkId, tokens) -> tokens.forEach(token -> jdbc.sql("""
-                INSERT INTO chunk_subject (tenant_id, chunk_id, subject_token) VALUES (:tenant, :chunk, :token)
-                ON CONFLICT DO NOTHING
-                """).param("tenant", tenantId).param("chunk", chunkId).param("token", token).update()));
+        List<String> chunks = new ArrayList<>();
+        List<String> tokens = new ArrayList<>();
+        subjectTokensByChunk.forEach((chunkId, chunkTokens) -> chunkTokens.forEach(token -> {
+            chunks.add(chunkId);
+            tokens.add(token);
+        }));
+        if (!chunks.isEmpty()) {
+            jdbc.sql("""
+                    INSERT INTO chunk_subject (tenant_id, chunk_id, subject_token)
+                    SELECT :tenant, chunk, token FROM unnest(CAST(:chunks AS text[]), CAST(:tokens AS text[]))
+                        AS t (chunk, token)
+                    ON CONFLICT DO NOTHING
+                    """)
+                    .param("tenant", tenantId).param("chunks", chunks.toArray(String[]::new))
+                    .param("tokens", tokens.toArray(String[]::new)).update();
+        }
     }
 
     @Override
     public void putDataCategories(String tenantId, String versionId, Collection<String> categories) {
-        for (String category : categories) {
-            jdbc.sql("""
-                    INSERT INTO version_data_category (tenant_id, version_id, category)
-                    VALUES (:tenant, :version, :category) ON CONFLICT DO NOTHING
-                    """).param("tenant", tenantId).param("version", versionId).param("category", category).update();
+        if (categories.isEmpty()) {
+            return;
         }
+        jdbc.sql("""
+                INSERT INTO version_data_category (tenant_id, version_id, category)
+                SELECT :tenant, :version, category FROM unnest(CAST(:categories AS text[])) AS category
+                ON CONFLICT DO NOTHING
+                """)
+                .param("tenant", tenantId).param("version", versionId)
+                .param("categories", categories.toArray(String[]::new)).update();
     }
 
     @Override
     public void putUsages(String tenantId, List<UsageEdge> usages) {
-        for (UsageEdge u : usages) {
-            jdbc.sql("""
-                    INSERT INTO chunk_usage (tenant_id, request_id, chunk_id, agent_id, subject_id, occurred_at)
-                    VALUES (:tenant, :request, :chunk, :agent, :subject, :at) ON CONFLICT DO NOTHING
-                    """)
-                    .param("tenant", tenantId).param("request", u.requestId()).param("chunk", u.chunkId())
-                    .param("agent", u.agentId()).param("subject", u.subjectId())
-                    .param("at", Timestamp.from(u.occurredAt())).update();
+        if (usages.isEmpty()) {
+            return;
         }
+        jdbc.sql("""
+                INSERT INTO chunk_usage (tenant_id, request_id, chunk_id, agent_id, subject_id, occurred_at)
+                SELECT :tenant, request, chunk, agent, subject, at
+                FROM unnest(CAST(:requests AS text[]), CAST(:chunks AS text[]), CAST(:agents AS text[]),
+                            CAST(:subjects AS text[]), CAST(:at AS timestamptz[]))
+                    AS u (request, chunk, agent, subject, at)
+                ON CONFLICT DO NOTHING
+                """)
+                .param("tenant", tenantId)
+                .param("requests", usages.stream().map(UsageEdge::requestId).toArray(String[]::new))
+                .param("chunks", usages.stream().map(UsageEdge::chunkId).toArray(String[]::new))
+                .param("agents", usages.stream().map(UsageEdge::agentId).toArray(String[]::new))
+                .param("subjects", usages.stream().map(UsageEdge::subjectId).toArray(String[]::new))
+                .param("at", usages.stream().map(u -> u.occurredAt().toString()).toArray(String[]::new))
+                .update();
     }
 
     @Override
