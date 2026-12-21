@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.muszkarol.recanta.commons.context.CallerContext;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.contracts.events.NotificationRequested;
 import io.github.muszkarol.recanta.contracts.events.RemediationApproved;
 import io.github.muszkarol.recanta.contracts.model.NotificationKind;

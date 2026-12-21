@@ -1,4 +1,4 @@
-package io.github.muszkarol.recanta.notifications.domain;
+package io.github.muszkarol.recanta.commons.crypto;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;

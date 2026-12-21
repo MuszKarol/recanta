@@ -119,7 +119,7 @@ public class AgentService {
                         : agent.webhookUrl().toString(), agent.version(), agent.updatedAt());
         events.publish(Topics.AGENT_CHANGED, EventEnvelope.of("AgentChanged", agent.tenantId(), null, payload,
                 agent.updatedAt()));
-        audit.record(new AuditEvent(agent.updatedAt(), agent.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(agent.updatedAt(), agent.tenantId(), caller.actorType(),
                 caller.subjectId(), action, "agent", agent.agentId(), null, null, details));
     }
 

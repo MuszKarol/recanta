@@ -64,7 +64,7 @@ public class ImpactService {
         ImpactReport report = new ImpactReport(unsigned.impactId(), unsigned.tenantId(), scope, unsigned.targets(),
                 unsigned.summary(), unsigned.exposures(), now, unsigned.computedBy(), hasher.hash(unsigned));
         store.save(report);
-        audit.record(new AuditEvent(now, caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(),
                 caller.subjectId(), "impact.computed", "impact", report.impactId(), null, null,
                 Map.of("hash", report.hash(), "recallId", scope.recallId() == null ? "" : scope.recallId(),
                         "parties", Integer.toString(report.exposures().size()))));
@@ -92,7 +92,7 @@ public class ImpactService {
         ImpactReport report = store.find(caller.tenantId(), impactId, false)
                 .orElseThrow(() -> new LineageException(Code.NOT_FOUND, "Impact " + impactId + " not found"));
         List<String> tokens = calculator.dataSubjects(caller.tenantId(), report.targets());
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
                 caller.subjectId(), "impact.data_subjects_read", "impact", impactId, null, null,
                 Map.of("subjects", Integer.toString(tokens.size()))));
         return tokens;

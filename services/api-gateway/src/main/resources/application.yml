@@ -117,6 +117,9 @@ server:
   shutdown: graceful
 
 recanta:
+  web:
+    # uploads to ingestion pass through here; the services behind keep their own limits
+    max-request-size: 52MB
   security:
     audiences: [knowledge-api, mcp-server, console]
     public-paths:

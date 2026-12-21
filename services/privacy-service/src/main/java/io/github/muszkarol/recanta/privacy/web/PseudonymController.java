@@ -6,6 +6,7 @@ import io.github.muszkarol.recanta.privacy.pseudonym.ReidentificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -28,9 +29,10 @@ class PseudonymController {
         this.service = service;
     }
 
-    record LookupRequest(@NotNull EntityType type, @NotBlank String value) {}
+    record LookupRequest(@NotNull EntityType type, @NotBlank @Size(max = 500) String value) {}
 
-    record ReidentifyRequest(@NotBlank String token, @NotBlank String justification) {}
+    record ReidentifyRequest(@NotBlank @Size(max = 200) String token,
+            @NotBlank @Size(max = 2000) String justification) {}
 
     @PostMapping("/lookup")
     ReidentificationService.Lookup lookup(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody LookupRequest r) {

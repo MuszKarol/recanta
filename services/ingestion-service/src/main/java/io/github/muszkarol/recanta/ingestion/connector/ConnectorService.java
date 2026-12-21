@@ -141,7 +141,7 @@ public class ConnectorService {
     }
 
     private void record(CallerContext caller, String action, Source source, Map<String, String> attributes) {
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.isDelegated() ? "AGENT" : "USER",
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
                 caller.subjectId(), action, "connector_source", source.id(), "OK", null, attributes));
     }
 }

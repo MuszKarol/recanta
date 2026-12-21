@@ -1,4 +1,4 @@
-package io.github.muszkarol.recanta.recall.application;
+package io.github.muszkarol.recanta.commons.crypto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

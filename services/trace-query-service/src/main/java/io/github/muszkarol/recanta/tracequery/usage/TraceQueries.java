@@ -106,7 +106,8 @@ public class TraceQueries {
     private void record(CallerContext caller, String action, String type, String id, Map<String, Object> attrs) {
         Map<String, String> text = new TreeMap<>();
         attrs.forEach((k, v) -> text.put(k, String.valueOf(v)));
-        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), "USER", caller.subjectId(), action, type, id,
+        audit.record(new AuditEvent(clock.instant(), caller.tenantId(), caller.actorType(),
+                caller.subjectId(), action, type, id,
                 "OK", null, text));
     }
 }

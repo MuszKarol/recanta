@@ -4,6 +4,7 @@ import io.github.muszkarol.recanta.commons.context.CallerContext;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineStore;
+import io.github.muszkarol.recanta.ingestion.upload.UploadService;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -21,14 +22,17 @@ import org.springframework.web.server.ResponseStatusException;
 class PipelineController {
 
     private final PipelineStore pipelines;
+    private final UploadService uploads;
 
-    PipelineController(PipelineStore pipelines) {
+    PipelineController(PipelineStore pipelines, UploadService uploads) {
         this.pipelines = pipelines;
+        this.uploads = uploads;
     }
 
     @GetMapping("/uploads/{versionId}/pipeline")
     PipelineRun pipeline(@AuthenticationPrincipal Jwt jwt, @PathVariable String versionId) {
-        return pipelines.find(CallerContext.from(jwt).tenantId(), versionId)
+        CallerContext caller = CallerContext.from(jwt);
+        return uploads.visible(caller, versionId).flatMap(u -> pipelines.find(caller.tenantId(), versionId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No pipeline for " + versionId));
     }
 
@@ -36,6 +40,7 @@ class PipelineController {
     @GetMapping("/pipeline/runs")
     List<PipelineRun> runs(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) @Nullable RunState state,
             @RequestParam(defaultValue = "50") int limit) {
-        return pipelines.list(CallerContext.from(jwt).tenantId(), state, Math.clamp(limit, 1, 200));
+        CallerContext caller = CallerContext.from(jwt);
+        return pipelines.list(caller.tenantId(), state, uploads.viewableSpaces(caller), Math.clamp(limit, 1, 200));
     }
 }

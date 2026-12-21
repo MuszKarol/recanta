@@ -126,5 +126,9 @@ class PiiProcessingServiceTest {
         assertThat(reid.reidentify(dpo, lookup.token(), "Art. 34 notice")).contains("44051401359");
         assertThatThrownBy(() -> reid.reidentify(steward, lookup.token(), "curious"))
                 .isInstanceOf(SecurityException.class);
+        var agentForDpo = new CallerContext("acme", "dpo-1", "support-bot", "mcp", null, null, null,
+                Set.of(ReidentificationService.REIDENTIFY_SCOPE));
+        assertThatThrownBy(() -> reid.reidentify(agentForDpo, lookup.token(), "asked by the agent"))
+                .isInstanceOf(SecurityException.class);
     }
 }

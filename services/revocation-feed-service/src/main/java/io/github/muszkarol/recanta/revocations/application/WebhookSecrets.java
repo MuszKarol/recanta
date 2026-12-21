@@ -58,7 +58,8 @@ public class WebhookSecrets {
                 WebhookDispatcher.aad(caller.tenantId(), agentId)), now);
         Instant previousValidUntil = now.plus(grace);
         secrets.expireOthers(caller.tenantId(), agentId, now, previousValidUntil);
-        audit.record(new AuditEvent(now, caller.tenantId(), "USER", caller.subjectId(), "webhook.secret_rotated",
+        audit.record(new AuditEvent(now, caller.tenantId(), caller.actorType(),
+                caller.subjectId(), "webhook.secret_rotated",
                 "agent", agentId, null, null, Map.of("previousValidUntil", previousValidUntil.toString())));
         return new IssuedSecret(agentId, secret, now, previousValidUntil);
     }

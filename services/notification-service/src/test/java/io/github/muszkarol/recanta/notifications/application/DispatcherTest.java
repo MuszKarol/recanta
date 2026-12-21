@@ -5,6 +5,7 @@ import static io.github.muszkarol.recanta.contracts.model.NotificationChannel.SL
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.muszkarol.recanta.commons.audit.AuditEvent;
+import io.github.muszkarol.recanta.commons.crypto.ReadLinks;
 import io.github.muszkarol.recanta.commons.events.EventEnvelope;
 import io.github.muszkarol.recanta.commons.retry.RetryPolicy;
 import io.github.muszkarol.recanta.contracts.events.NotificationFailed;
@@ -17,7 +18,6 @@ import io.github.muszkarol.recanta.contracts.model.Severity;
 import io.github.muszkarol.recanta.notifications.domain.Contact;
 import io.github.muszkarol.recanta.notifications.domain.DispatchStatus;
 import io.github.muszkarol.recanta.notifications.domain.Message;
-import io.github.muszkarol.recanta.notifications.domain.ReadLinks;
 import io.github.muszkarol.recanta.notifications.domain.Template;
 import io.github.muszkarol.recanta.notifications.domain.TemplateText;
 import java.time.Clock;
