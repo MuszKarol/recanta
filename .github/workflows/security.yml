@@ -87,6 +87,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      # GitHub answers 403 while the repository has no dependency graph. The other jobs still scan every dependency.
+      - name: Is the dependency graph enabled
+        id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+        run: |
+          if error=$(gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/$RANGE" 2>&1 > /dev/null); then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [[ $error == *"HTTP 403"* && $error != *"rate limit"* ]]; then
+            echo "::warning::Dependency review skipped: enable the dependency graph in Settings > Advanced Security."
+          else
+            echo "$error" >&2
+            exit 1
+          fi
+      - if: steps.graph.outputs.enabled == 'true'
+        uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
