@@ -34,6 +34,6 @@ describe('pipeline rules', () => {
 
   it('labels stages', () => {
     expect(stageLabel('PII_PROCESSED')).toBe('PII');
-    expect(stageLabel('IN_REVIEW')).toBe('in review');
+    expect(stageLabel('IN_REVIEW')).toBe('In review');
   });
 });

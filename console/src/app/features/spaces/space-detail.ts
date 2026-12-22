@@ -5,13 +5,9 @@ import { RouterLink } from '@angular/router';
 import { CatalogApi, KnowledgeDocument, KnowledgeSpace, Upload } from '../../core/api/catalog';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { fileName } from '../../shared/file-name';
 import { LabelPipe } from '../../shared/label';
 import { StatusBadge } from '../../shared/status-badge';
-
-/** Last path segment of a storage key, for display; the full key stays in the tooltip. */
-export function fileName(source: string): string {
-  return source.slice(source.lastIndexOf('/') + 1) || source;
-}
 
 @Component({
   selector: 'rc-space-detail',

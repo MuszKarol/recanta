@@ -82,6 +82,7 @@ export interface VersionCleaning {
 
 export interface DocumentDetails {
   document: KnowledgeDocument;
+  spaceName: string;
   versions: DocumentVersion[];
   screenings: VersionScreening[];
   cleanings: VersionCleaning[];

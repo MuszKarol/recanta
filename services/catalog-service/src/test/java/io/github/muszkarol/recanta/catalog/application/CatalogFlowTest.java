@@ -136,6 +136,7 @@ class CatalogFlowTest {
                 .containsEntry("qualityIssues", "LOW_LETTER_RATIO, TOO_SHORT").doesNotContainKey("duplicateOf");
         assertThat(requested.get(1).details()).containsEntry("qualityScore", "90")
                 .containsEntry("duplicateOf", "ver_0").containsEntry("exactDuplicate", "true");
+        assertThat(catalog.document(steward, "doc_2").spaceName()).isEqualTo("Product docs");
         assertThat(catalog.document(steward, "doc_2").cleanings()).singleElement()
                 .satisfies(c -> assertThat(c.duplicateOf()).isEqualTo("ver_0"));
     }

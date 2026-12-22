@@ -9,6 +9,7 @@ import io.github.muszkarol.recanta.audit.log.AuditLog;
 import io.github.muszkarol.recanta.audit.log.AuditVerifier;
 import io.github.muszkarol.recanta.audit.log.JdbcAuditStore;
 import io.github.muszkarol.recanta.audit.query.AuditFilter;
+import io.github.muszkarol.recanta.commons.schedule.PostgresClusterLock;
 import io.github.muszkarol.recanta.commons.storage.InMemoryObjectStorage;
 import java.time.Clock;
 import java.time.Instant;
@@ -36,18 +37,20 @@ class AuditPersistenceIT {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
+    static PGSimpleDataSource dataSource;
     static JdbcClient jdbc;
     static TransactionTemplate tx;
 
     @BeforeAll
     static void migrate() {
-        var ds = new PGSimpleDataSource();
-        ds.setUrl(POSTGRES.getJdbcUrl());
-        ds.setUser(POSTGRES.getUsername());
-        ds.setPassword(POSTGRES.getPassword());
-        Flyway.configure().dataSource(ds).locations("classpath:db/commons", "classpath:db/migration").load().migrate();
-        jdbc = JdbcClient.create(ds);
-        tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+        dataSource = new PGSimpleDataSource();
+        dataSource.setUrl(POSTGRES.getJdbcUrl());
+        dataSource.setUser(POSTGRES.getUsername());
+        dataSource.setPassword(POSTGRES.getPassword());
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/commons", "classpath:db/migration").load()
+                .migrate();
+        jdbc = JdbcClient.create(dataSource);
+        tx = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
     }
 
     @Test
@@ -71,7 +74,8 @@ class AuditPersistenceIT {
                 .isEmpty();
         assertThat(store.contains("acme", "evt_it_3")).isTrue();
 
-        new AuditAnchoring(store, storage, "recanta-audit-archive", 100, json, clock).anchorAll();
+        new AuditAnchoring(store, storage, "recanta-audit-archive", 100, json, clock,
+                new PostgresClusterLock(dataSource)).anchorAll();
         AuditVerifier.Result result = new AuditVerifier(store, storage, json).verify("acme");
         assertThat(result.intact()).isTrue();
         assertThat(result.checked()).isEqualTo(3);

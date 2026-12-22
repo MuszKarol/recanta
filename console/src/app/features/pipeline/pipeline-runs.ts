@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { PipelineApi, PipelineRun, RUN_STATES, RunState } from '../../core/api/pipeline';
+import { ListedRun, PipelineApi, RUN_STATES, RunState } from '../../core/api/pipeline';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
 import { StatusBadge } from '../../shared/status-badge';
@@ -35,7 +35,7 @@ import { LabelPipe } from '../../shared/label';
       <table class="table mb-0">
         <thead>
           <tr>
-            <th scope="col">Version</th>
+            <th scope="col">Document</th>
             <th scope="col">State</th>
             <th scope="col">Stage</th>
             <th scope="col">Waiting</th>
@@ -45,8 +45,15 @@ import { LabelPipe } from '../../shared/label';
         <tbody>
           @for (r of runs(); track r.versionId) {
             <tr>
-              <td>
-                <a [routerLink]="['/documents', r.documentId]" class="mono">{{ r.versionId }}</a>
+              <td class="title-cell">
+                <a
+                  class="text-truncate"
+                  [routerLink]="['/documents', r.documentId]"
+                  [title]="r.title"
+                >
+                  {{ r.title }} v{{ r.number }}
+                </a>
+                <div class="mono text-truncate">{{ r.versionId }}</div>
               </td>
               <td><rc-status [value]="r.state" /></td>
               <td>{{ label(r.stage) }}</td>
@@ -70,7 +77,7 @@ export class PipelineRuns {
 
   protected readonly states = RUN_STATES;
   protected readonly state = signal<RunState | ''>('STALLED');
-  protected readonly runs = signal<PipelineRun[]>([]);
+  protected readonly runs = signal<ListedRun[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly label = stageLabel;
   private readonly now = new Date();
@@ -84,7 +91,7 @@ export class PipelineRuns {
     this.load();
   }
 
-  protected wait(run: PipelineRun): string | null {
+  protected wait(run: ListedRun): string | null {
     return waiting(run, this.now);
   }
 

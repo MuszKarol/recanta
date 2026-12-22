@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 @Tag("integration")
 @Testcontainers(disabledWithoutDocker = true)
@@ -42,7 +43,7 @@ class JdbcPipelineStoreIT {
         jdbc.sql("""
                 INSERT INTO upload (version_id, tenant_id, space_id, document_id, number, title, filename,
                     content_type, size_bytes, sha256, raw_uri, status, uploaded_by, uploaded_at)
-                VALUES (:version, :tenant, :space, :document, 1, 't', 'f.txt', 'text/plain', 1, :sha,
+                VALUES (:version, :tenant, :space, :document, 1, 'Returns policy', 'f.txt', 'text/plain', 1, :sha,
                     'mem://raw', 'EXTRACTED', 'u', now())
                 """)
                 .param("version", version).param("tenant", tenant).param("space", space).param("document", document)
@@ -91,8 +92,13 @@ class JdbcPipelineStoreIT {
         assertThat(rejected.state()).isEqualTo(RunState.REJECTED);
         assertThat(rejected.finishedAt()).isEqualTo(T0.plusSeconds(600));
         upload("acme", "spc_1", "doc_2", "ver_2");
-        assertThat(store.list("acme", RunState.REJECTED, Set.of("spc_1"), 10)).extracting(PipelineRun::versionId)
-                .containsExactly("ver_2");
+        assertThat(store.list("acme", RunState.REJECTED, Set.of("spc_1"), 10)).singleElement()
+                .satisfies(listed -> {
+                    assertThat(listed.run().versionId()).isEqualTo("ver_2");
+                    assertThat(listed.title()).isEqualTo("Returns policy");
+                    assertThat(JsonMapper.builder().build().writeValueAsString(listed))
+                            .contains("\"versionId\":\"ver_2\"", "\"number\":1").doesNotContain("\"run\"");
+                });
         assertThat(store.list("acme", RunState.REJECTED, Set.of("spc_2"), 10)).isEmpty();
         assertThat(store.list("acme", RunState.REJECTED, Set.of(), 10)).isEmpty();
         assertThat(store.list("globex", RunState.REJECTED, Set.of("spc_1"), 10)).isEmpty();
