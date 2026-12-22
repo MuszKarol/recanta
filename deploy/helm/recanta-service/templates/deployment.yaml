@@ -56,7 +56,7 @@ spec:
       initContainers:
         # A native sidecar: started and ready before the service, stopped after it.
         - name: opa
-          image: "{{ .Values.opa.image.repository }}:{{ default .Chart.AppVersion .Values.opa.image.tag }}"
+          image: "{{ .Values.opa.image.repository }}:{{ coalesce .Values.opa.image.tag .Values.image.tag .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           restartPolicy: Always
           ports:

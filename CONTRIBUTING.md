@@ -17,6 +17,14 @@ JDK 25, Docker, Node.js 22 and Python 3.10+. The local stack is described in [de
 2. Keep one logical change per commit. Subjects are imperative and capitalized, without a trailing period: `Add retry to the outbox relay`.
 3. Open a pull request to `dev`. CI must be green; `main` only receives release PRs from `dev`.
 
+## Release
+
+1. In a PR to `dev`, move the `Unreleased` entries of `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD` and set `image.tag` in `deploy/environments/prod/common.yaml` to `X.Y.Z`. Check with `scripts/release-notes.sh vX.Y.Z`.
+2. Merge the release PR from `dev` to `main` and wait until CI has pushed the images.
+3. Tag that commit: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
+
+The Release workflow gives the images built from that commit the version tag, creates the GitHub release from the changelog and moves the `release` branch, which production follows and syncs by hand.
+
 ## Guidelines
 
 - A service follows the hexagonal layout of [ADR 0003](docs/adr/0003-hexagonal-domain-services.md): domain and application code do not depend on adapters.

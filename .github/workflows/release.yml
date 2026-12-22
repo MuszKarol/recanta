@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/muszkarol/recanta
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the tag and collect the notes
+        run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - name: The tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag the images CI built from this commit
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          images=$(sed -n 's|^ *repository: *||p' deploy/services/*.yaml deploy/helm/recanta-service/values.yaml \
+            | grep "^$REGISTRY/" | sort -u)
+          # Check them all first, so that a missing image does not leave half a release.
+          for image in $images; do
+            docker buildx imagetools inspect "$image:sha-$GITHUB_SHA" > /dev/null
+          done
+          # Same digest, so the signatures and SBOM attestations stay valid.
+          for image in $images; do
+            docker buildx imagetools create -t "$image:$version" "$image:sha-$GITHUB_SHA"
+          done
+      - name: Create the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Move the release branch, which production syncs from
+        run: git push origin "$GITHUB_SHA:refs/heads/release"
