@@ -147,7 +147,7 @@ import { ErrorAlert } from '../../shared/error-alert';
       </div>
     }
     @if (records(); as rows) {
-      <div class="card">
+      <div class="card" tabindex="0" role="region" aria-label="Usage records">
         <table class="table table-sm mb-0">
           <thead>
             <tr>
