@@ -18,6 +18,7 @@ fi
 
 notes=$(awk -v heading="## [$version]" '
   index($0, "## [") == 1 { inside = index($0, heading) == 1; next }
+  /^\[[^]]+\]: / { next }
   inside { print }' CHANGELOG.md)
 if [ -z "${notes//[[:space:]]/}" ]; then
   echo "CHANGELOG.md has no entries under ## [$version]" >&2

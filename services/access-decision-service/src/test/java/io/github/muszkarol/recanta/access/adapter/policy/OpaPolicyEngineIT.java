@@ -30,7 +30,7 @@ class OpaPolicyEngineIT {
     static final Instant NOW = Instant.parse("2026-12-11T09:00:00Z");
 
     @Container
-    static final GenericContainer<?> OPA = new GenericContainer<>("openpolicyagent/opa:1.10.0-static")
+    static final GenericContainer<?> OPA = new GenericContainer<>("openpolicyagent/opa:1.23.3-static")
             .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../../policy/recanta/retrieval.rego")),
                     "/policy/retrieval.rego")
             .withCommand("run", "--server", "--addr", ":8181", "/policy/retrieval.rego")

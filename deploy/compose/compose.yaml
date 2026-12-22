@@ -173,7 +173,7 @@ services:
 
   opa:
     profiles: [lite, app]
-    image: openpolicyagent/opa:1.10.0-static
+    image: openpolicyagent/opa:1.23.3-static
     restart: unless-stopped
     command: ["run", "--server", "--addr", ":8181", "--log-level", "error", "/policy"]
     volumes:
