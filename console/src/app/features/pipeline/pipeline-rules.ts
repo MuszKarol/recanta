@@ -1,4 +1,5 @@
 import { PipelineRun, StageReached } from '../../core/api/pipeline';
+import { statusLabel } from '../../shared/status-badge';
 
 export function duration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -31,5 +32,5 @@ export function waiting(run: PipelineRun, now: Date): string | null {
 }
 
 export function stageLabel(stage: string): string {
-  return stage === 'PII_PROCESSED' ? 'PII' : stage.replaceAll('_', ' ').toLowerCase();
+  return stage === 'PII_PROCESSED' ? 'PII' : statusLabel(stage);
 }

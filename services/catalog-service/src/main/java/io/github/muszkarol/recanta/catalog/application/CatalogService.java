@@ -117,8 +117,8 @@ public class CatalogService {
         requireRole(caller, "viewer", doc.spaceId());
         List<DocumentVersion> versions = documents.findVersions(caller.tenantId(), documentId);
         List<String> ids = versions.stream().map(DocumentVersion::id).toList();
-        return new DocumentDetails(doc, versions, documents.findScreenings(caller.tenantId(), ids),
-                documents.findCleanings(caller.tenantId(), ids));
+        return new DocumentDetails(doc, requireSpace(caller.tenantId(), doc.spaceId()).name(), versions,
+                documents.findScreenings(caller.tenantId(), ids), documents.findCleanings(caller.tenantId(), ids));
     }
 
     public DocumentVersion withdraw(CallerContext caller, String versionId, String reason) {

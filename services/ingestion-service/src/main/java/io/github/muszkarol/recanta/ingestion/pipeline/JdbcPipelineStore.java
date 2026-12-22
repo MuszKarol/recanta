@@ -98,13 +98,13 @@ class JdbcPipelineStore implements PipelineStore {
     }
 
     @Override
-    public List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
+    public List<ListedRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
             int limit) {
         if (spaceIds.isEmpty()) {
             return List.of();
         }
         return jdbc.sql("""
-                SELECT p.* FROM pipeline_run p
+                SELECT p.*, u.title, u.number FROM pipeline_run p
                 JOIN upload u ON u.version_id = p.version_id AND u.tenant_id = p.tenant_id
                 WHERE p.tenant_id = :tenant AND u.space_id IN (:spaces)
                     AND (CAST(:state AS VARCHAR) IS NULL OR p.state = :state)
@@ -112,7 +112,8 @@ class JdbcPipelineStore implements PipelineStore {
                 """)
                 .param("tenant", tenantId).param("state", state == null ? null : state.name())
                 .param("spaces", List.copyOf(spaceIds)).param("limit", limit)
-                .query((rs, row) -> run(rs, List.of())).list();
+                .query((rs, row) -> new ListedRun(run(rs, List.of()), rs.getString("title"), rs.getInt("number")))
+                .list();
     }
 
     private List<StageReached> steps(String versionId) {

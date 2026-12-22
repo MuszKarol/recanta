@@ -1,4 +1,4 @@
-import { fileName } from './space-detail';
+import { fileName } from './file-name';
 
 describe('fileName', () => {
   it('keeps the last segment of a storage key', () => {
