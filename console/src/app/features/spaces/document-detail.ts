@@ -37,7 +37,7 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
     @if (details(); as d) {
       <div class="crumb">
         <a routerLink="/spaces">Spaces</a> /
-        <a class="mono" [routerLink]="['/spaces', d.document.spaceId]">{{ d.document.spaceId }}</a>
+        <a [routerLink]="['/spaces', d.document.spaceId]">{{ d.spaceName }}</a>
       </div>
       <h1 class="page-title mb-2">{{ d.document.title }}</h1>
       <p class="page-meta mb-4">
