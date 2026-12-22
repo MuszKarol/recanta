@@ -35,7 +35,7 @@ updates:
       interval: monthly
 
   - package-ecosystem: docker
-    directories: [/console, /deploy/policy, /services/extraction-service/docker]
+    directories: [/console, /deploy/java-base, /deploy/policy, /services/extraction-service/docker]
     target-branch: dev
     schedule:
       interval: monthly
