@@ -91,7 +91,7 @@ Security, integration and many-case tests are tagged `extended` and stay out of 
 ```bash
 ./gradlew extendedTest                   # services, platform-commons, Java SDK
 (cd console && npm run test:extended)    # console
-(cd console && npm run e2e)              # console in Chromium, against a fake login and API
+(cd console && npm run e2e)              # console in Chromium: flows, accessibility, screenshots
 (cd sdk/python && pytest -m extended)    # Python SDK
 ./gradlew test extendedTest jacocoTestReport -Pcoverage   # coverage in build/reports/jacoco
 ```
