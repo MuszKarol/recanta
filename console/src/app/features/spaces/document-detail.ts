@@ -12,6 +12,7 @@ import {
 import { PipelineApi, PipelineRun } from '../../core/api/pipeline';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/error-alert';
+import { fileName } from '../../shared/file-name';
 import { PersonPipe } from '../../shared/person';
 import { StatusBadge } from '../../shared/status-badge';
 import { PipelineTimeline } from '../pipeline/pipeline-timeline';
@@ -41,7 +42,8 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
       </div>
       <h1 class="page-title mb-2">{{ d.document.title }}</h1>
       <p class="page-meta mb-4">
-        <span class="mono">{{ d.document.id }}</span> &middot; {{ d.document.source }}
+        <span class="mono">{{ d.document.id }}</span> &middot;
+        <span [title]="d.document.source">{{ fileName(d.document.source) }}</span>
         @if (d.document.tags.length) {
           &middot; {{ d.document.tags.join(', ') }}
         }
@@ -178,6 +180,8 @@ const WITHDRAWABLE = new Set(['PUBLISHED', 'INDEXED', 'APPROVED', 'IN_REVIEW']);
   `,
 })
 export class DocumentDetail {
+  protected readonly fileName = fileName;
+
   private readonly api = inject(CatalogApi);
   private readonly pipelines = inject(PipelineApi);
 
