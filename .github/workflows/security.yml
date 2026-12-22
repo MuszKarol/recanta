@@ -84,6 +84,26 @@ jobs:
       - name: Scan the tree for committed secrets
         run: docker run --rm -v "$PWD:/work:ro" -w /work "$TRIVY_IMAGE" fs --quiet --scanners secret --exit-code 1 .
 
+  image-vulnerabilities:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
+      - name: Build the images that are not built by Gradle
+        run: |
+          docker build -t check/console console
+          docker build -t check/policy -f deploy/policy/Dockerfile policy
+          docker build -t check/extraction-base services/extraction-service/docker
+          docker build -t check/java-base deploy/java-base
+      - name: Scan them like the release does
+        run: |
+          status=0
+          for image in console policy extraction-base java-base; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY_IMAGE" \
+              image --quiet --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed "check/$image" || status=1
+          done
+          exit $status
+
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
