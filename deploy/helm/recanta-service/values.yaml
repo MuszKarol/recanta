@@ -69,6 +69,7 @@ opa:
   enabled: false
   image:
     repository: ghcr.io/muszkarol/recanta/policy
+    # Empty means the tag of the service, because both come from one build.
     tag: ""
   resources:
     requests:
