@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.muszkarol.recanta.commons.hash.HashChain;
+import io.github.muszkarol.recanta.commons.schedule.ClusterLock;
 import io.github.muszkarol.recanta.commons.storage.InMemoryObjectStorage;
 import java.time.Clock;
 import java.time.Instant;
@@ -24,8 +25,14 @@ class AuditChainTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private final AuditLog log = new AuditLog(store, clock);
     private final AuditVerifier verifier = new AuditVerifier(store, storage, json);
-    private final AuditAnchoring anchoring = new AuditAnchoring(store, storage, "recanta-audit-archive", 2, json,
-            clock);
+    private final AuditAnchoring anchoring = anchoring((name, job) -> {
+        job.run();
+        return true;
+    });
+
+    private AuditAnchoring anchoring(ClusterLock lock) {
+        return new AuditAnchoring(store, storage, "recanta-audit-archive", 2, json, clock, lock);
+    }
 
     static AuditEntry entry(String eventId, String action) {
         return new AuditEntry("acme", eventId, NOW, "grant-service", "USER", "anna", action, "grant", "grt_1",
@@ -67,6 +74,15 @@ class AuditChainTest {
         store.overwrite(2, new ChainedEntry(edited, 2, NOW, second.prevHash(), second.hash()));
 
         assertThat(verifier.verify("acme").firstBrokenSeq()).isEqualTo(2);
+    }
+
+    @Test
+    void leavesAnchoringToTheReplicaThatHoldsTheLock() {
+        log.append(entry("evt_1", "grant.requested"));
+
+        anchoring((name, job) -> false).anchorAll();
+
+        assertThat(store.lastAnchor("acme")).isEmpty();
     }
 
     @Test
