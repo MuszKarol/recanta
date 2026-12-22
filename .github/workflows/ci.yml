@@ -91,8 +91,8 @@ jobs:
       - uses: ./.github/actions/docker-mirror
       - name: Rego is formatted and its tests pass
         run: |
-          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static fmt --fail /policy
-          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static test /policy -v
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.23.3-static fmt --fail /policy
+          docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.23.3-static test /policy -v
 
   deploy:
     runs-on: ubuntu-latest
