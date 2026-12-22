@@ -24,5 +24,5 @@ public interface PipelineStore {
     Optional<PipelineRun> find(String tenantId, String versionId);
 
     /** Newest first, only versions uploaded to one of {@code spaceIds}. */
-    List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds, int limit);
+    List<ListedRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds, int limit);
 }

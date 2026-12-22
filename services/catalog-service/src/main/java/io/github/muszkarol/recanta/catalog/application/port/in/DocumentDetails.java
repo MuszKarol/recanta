@@ -7,5 +7,5 @@ import io.github.muszkarol.recanta.catalog.domain.VersionScreening;
 import java.util.List;
 
 /** @param screenings the steward agent's findings and suggestions for those versions it screened */
-public record DocumentDetails(Document document, List<DocumentVersion> versions, List<VersionScreening> screenings,
-        List<VersionCleaning> cleanings) {}
+public record DocumentDetails(Document document, String spaceName, List<DocumentVersion> versions,
+        List<VersionScreening> screenings, List<VersionCleaning> cleanings) {}

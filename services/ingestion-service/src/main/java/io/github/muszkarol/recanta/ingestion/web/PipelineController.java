@@ -1,8 +1,9 @@
 package io.github.muszkarol.recanta.ingestion.web;
 
 import io.github.muszkarol.recanta.commons.context.CallerContext;
-import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
+import io.github.muszkarol.recanta.ingestion.pipeline.ListedRun;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun;
+import io.github.muszkarol.recanta.ingestion.pipeline.PipelineRun.RunState;
 import io.github.muszkarol.recanta.ingestion.pipeline.PipelineStore;
 import io.github.muszkarol.recanta.ingestion.upload.UploadService;
 import java.util.List;
@@ -38,7 +39,7 @@ class PipelineController {
 
     /** Lists runs without their steps, for example {@code ?state=STALLED} for versions that need attention. */
     @GetMapping("/pipeline/runs")
-    List<PipelineRun> runs(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) @Nullable RunState state,
+    List<ListedRun> runs(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) @Nullable RunState state,
             @RequestParam(defaultValue = "50") int limit) {
         CallerContext caller = CallerContext.from(jwt);
         return pipelines.list(caller.tenantId(), state, uploads.viewableSpaces(caller), Math.clamp(limit, 1, 200));

@@ -74,7 +74,7 @@ class InMemoryPipelineStore implements PipelineStore {
     }
 
     @Override
-    public List<PipelineRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
+    public List<ListedRun> list(String tenantId, @Nullable RunState state, Collection<String> spaceIds,
             int limit) {
         throw new UnsupportedOperationException("Runs carry no space here; JdbcPipelineStoreIT covers listing");
     }
