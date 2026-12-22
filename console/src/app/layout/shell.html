@@ -5,7 +5,7 @@
       Recanta
     </a>
     <nav aria-label="Main">
-      @for (group of groups; track group.title) {
+      @for (group of groups(); track group.title) {
         <div class="group">
           <h2>{{ group.title }}</h2>
           @for (link of group.links; track link.path) {

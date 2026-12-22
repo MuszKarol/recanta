@@ -1,5 +1,6 @@
 package io.github.muszkarol.recanta.trace.chain;
 
+import io.github.muszkarol.recanta.commons.schedule.ClusterLock;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -24,17 +25,24 @@ public class ChainMaintenance {
     private final String bucket;
     private final Duration retention;
     private final Clock clock;
+    private final ClusterLock lock;
 
-    public ChainMaintenance(TraceStore store, ObjectStorage storage, String bucket, Duration retention, Clock clock) {
+    public ChainMaintenance(TraceStore store, ObjectStorage storage, String bucket, Duration retention, Clock clock,
+            ClusterLock lock) {
         this.store = store;
         this.storage = storage;
         this.bucket = bucket;
         this.retention = retention;
         this.clock = clock;
+        this.lock = lock;
     }
 
     @Scheduled(cron = "${recanta.trace.anchor-cron:0 5 0 * * *}", zone = "UTC")
     public void anchor() {
+        lock.run("trace-anchoring", this::anchorHeads);
+    }
+
+    private void anchorHeads() {
         LocalDate day = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
         for (ChainHead head : store.heads()) {
             String json = """
@@ -48,6 +56,10 @@ public class ChainMaintenance {
 
     @Scheduled(cron = "${recanta.trace.retention-cron:0 30 1 * * *}", zone = "UTC")
     public void applyRetention() {
+        lock.run("trace-retention", this::removeExpired);
+    }
+
+    private void removeExpired() {
         Instant cutoff = clock.instant().minus(retention);
         int removed = store.deleteOlderThan(cutoff);
         if (removed > 0) {

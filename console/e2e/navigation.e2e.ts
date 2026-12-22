@@ -24,3 +24,27 @@ test('moves through the main navigation with the keyboard', async ({ page, api }
   await expect(page).toHaveURL(/\/reviews/);
   await expect(reviews).toHaveAttribute('aria-current', 'page');
 });
+
+test('hides pages the token does not allow', async ({ page, api }) => {
+  api.on('GET', '/api/recalls', () => []);
+  await page.goto('/recalls');
+
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Usage trace' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Action log' })).toHaveCount(0);
+});
+
+test.describe('as an auditor', () => {
+  test.use({ scopes: 'openid recall:read trace:read audit:read' });
+
+  test('shows the action log', async ({ page, api }) => {
+    api
+      .on('GET', '/api/recalls', () => [])
+      .on('GET', '/api/audit/events', () => ({ entries: [], nextBeforeSeq: null }));
+    await page.goto('/recalls');
+
+    await page.getByRole('link', { name: 'Action log' }).click();
+
+    await expect(page.getByText('No actions recorded')).toBeVisible();
+  });
+});

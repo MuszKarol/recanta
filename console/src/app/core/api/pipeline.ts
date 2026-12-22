@@ -45,6 +45,12 @@ export interface PipelineRun {
   steps: StageReached[];
 }
 
+/** A run in a list, without steps but with the title of its document. */
+export interface ListedRun extends PipelineRun {
+  title: string;
+  number: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PipelineApi {
   private readonly http = inject(HttpClient);
@@ -54,11 +60,11 @@ export class PipelineApi {
     return this.http.get<PipelineRun>(`${this.api}/uploads/${versionId}/pipeline`);
   }
 
-  runs(state?: RunState, limit = 50): Observable<PipelineRun[]> {
+  runs(state?: RunState, limit = 50): Observable<ListedRun[]> {
     let params = new HttpParams().set('limit', limit);
     if (state) {
       params = params.set('state', state);
     }
-    return this.http.get<PipelineRun[]>(`${this.api}/pipeline/runs`, { params });
+    return this.http.get<ListedRun[]>(`${this.api}/pipeline/runs`, { params });
   }
 }

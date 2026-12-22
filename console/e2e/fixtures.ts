@@ -35,6 +35,7 @@ function json(route: Route, body: unknown, status = 200): Promise<void> {
 async function fakeIdentityProvider(
   page: Page,
   user: { sub: string; name: string },
+  scopes: string,
 ): Promise<void> {
   let nonce = '';
   await page.route('**/config.json', (route) =>
@@ -73,7 +74,7 @@ async function fakeIdentityProvider(
       case '/protocol/openid-connect/token': {
         const now = Math.floor(Date.now() / 1000);
         const common = { iss: ISSUER, sub: user.sub, iat: now, exp: now + 3600 };
-        const accessToken = jwt({ ...common, aud: ['api-gateway'], scope: 'openid profile email' });
+        const accessToken = jwt({ ...common, aud: ['api-gateway'], scope: scopes });
         const digest = createHash('sha256').update(accessToken).digest();
         const idToken = jwt({
           ...common,
@@ -88,6 +89,7 @@ async function fakeIdentityProvider(
           id_token: idToken,
           token_type: 'Bearer',
           expires_in: 3600,
+          scope: scopes,
         });
       }
       default:
@@ -135,11 +137,14 @@ export class FakeApi {
   }
 }
 
-export const test = base.extend<{ api: FakeApi }>({
-  api: async ({ page }, use) => {
+const STEWARD_SCOPES = 'openid profile email recall:read recall:write recall:approve trace:read';
+
+export const test = base.extend<{ api: FakeApi; scopes: string }>({
+  scopes: [STEWARD_SCOPES, { option: true }],
+  api: async ({ page, scopes }, use) => {
     const api = new FakeApi();
     await api.install(page);
-    await fakeIdentityProvider(page, { sub: 'steward-1', name: 'Sam Steward' });
+    await fakeIdentityProvider(page, { sub: 'steward-1', name: 'Sam Steward' }, scopes);
     await use(api);
   },
 });

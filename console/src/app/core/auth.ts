@@ -12,6 +12,7 @@ export class AuthService {
   readonly userId = signal<string | null>(null);
   readonly userName = signal<string | null>(null);
   readonly displayName = signal<string | null>(null);
+  private readonly scopes = signal<string[] | null>(null);
 
   async init(): Promise<void> {
     this.oauth.configure({
@@ -25,7 +26,13 @@ export class AuthService {
       preserveRequestedRoute: true,
     });
     this.oauth.setupAutomaticSilentRefresh();
+    this.oauth.events.subscribe((event) => {
+      if (event.type === 'token_received') {
+        this.readScopes();
+      }
+    });
     await this.oauth.loadDiscoveryDocumentAndLogin();
+    this.readScopes();
     const claims = this.oauth.getIdentityClaims() as Record<string, string> | null;
     this.userId.set(claims?.['sub'] ?? null);
     this.userName.set(claims?.['preferred_username'] ?? claims?.['name'] ?? null);
@@ -34,6 +41,15 @@ export class AuthService {
 
   isLoggedIn(): boolean {
     return this.oauth.hasValidAccessToken();
+  }
+
+  /** For hiding what the API would refuse. Unknown scopes count as granted: the API decides anyway. */
+  hasScope(scope: string): boolean {
+    return this.scopes()?.includes(scope) ?? true;
+  }
+
+  private readScopes(): void {
+    this.scopes.set(this.oauth.getGrantedScopes() as string[] | null);
   }
 
   logout(): void {

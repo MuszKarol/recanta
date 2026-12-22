@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.audit.log;
 
 import io.github.muszkarol.recanta.commons.hash.HashChain;
+import io.github.muszkarol.recanta.commons.schedule.ClusterLock;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
@@ -31,19 +32,25 @@ public class AuditAnchoring {
     private final int maxBatch;
     private final JsonMapper json;
     private final Clock clock;
+    private final ClusterLock lock;
 
     public AuditAnchoring(AuditStore store, ObjectStorage storage, String bucket, int maxBatch, JsonMapper json,
-            Clock clock) {
+            Clock clock, ClusterLock lock) {
         this.store = store;
         this.storage = storage;
         this.bucket = bucket;
         this.maxBatch = maxBatch;
         this.json = json;
         this.clock = clock;
+        this.lock = lock;
     }
 
     @Scheduled(cron = "${recanta.audit.anchor-cron:0 15 0 * * *}", zone = "UTC")
     public void anchorAll() {
+        lock.run("audit-anchoring", this::anchorTenants);
+    }
+
+    private void anchorTenants() {
         for (ChainHead head : store.heads()) {
             try {
                 while (anchor(head.tenantId()).isPresent()) {
