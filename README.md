@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="An outdated returns policy is recalled: reach, corrected answers, then the review queue" width="900">
+  <img src="docs/images/demo.gif" alt="An outdated returns policy is recalled: reach, corrected answers, review queue and pipeline" width="900">
 </p>
 
 ## Features
