@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -79,6 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
       - name: Scan the tree for committed secrets
         run: docker run --rm -v "$PWD:/work:ro" -w /work "$TRIVY_IMAGE" fs --quiet --scanners secret --exit-code 1 .
 

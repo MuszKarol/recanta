@@ -25,11 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # By default only main fills the cache, so builds of dev and of PRs would download every dependency.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Build and unit tests
         run: ./gradlew build
       - name: Restricted data reaches only local models
@@ -84,6 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
       - name: Rego is formatted and its tests pass
         run: |
           docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.10.0-static fmt --fail /policy
@@ -162,6 +167,7 @@ jobs:
       TAG: sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
