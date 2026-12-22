@@ -60,6 +60,17 @@
   }
 }
 
+// Seven labels do not fit a phone: keep the dots and name the current step.
+@media (max-width: 575.98px) {
+  .steps li {
+    white-space: nowrap;
+
+    &:not(.current) {
+      font-size: 0;
+    }
+  }
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));

@@ -104,7 +104,7 @@ const PAGE_SIZE = 50;
           </div>
         </div>
       </div>
-      <div class="card">
+      <div class="card" tabindex="0" role="region" aria-label="Recorded actions">
         <table class="table table-sm mb-0">
           <thead>
             <tr>

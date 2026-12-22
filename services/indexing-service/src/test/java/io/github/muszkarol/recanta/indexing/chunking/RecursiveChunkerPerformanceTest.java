@@ -29,7 +29,7 @@ class RecursiveChunkerPerformanceTest {
         Performance.assertScalesLinearly(size -> {
             String text = SECTION.repeat(size);
             return () -> chunker.split(text);
-        }, 2_000, 8);
+        }, 8_000, 8);
     }
 
     @Test

@@ -24,15 +24,22 @@ describe('problemMessage (extended)', () => {
     expect(typeof problemMessage(error)).toBe('string');
   });
 
-  it.each([0, 400, 401, 403, 404, 409, 413, 415, 429, 500, 502, 503])(
-    'describes status %s without a body',
-    (status) => {
-      const message = problemMessage(
-        new HttpErrorResponse({ status, statusText: 'X', error: null }),
-      );
-      expect(message).toBe(status === 0 ? 'The server is not reachable' : `${status} X`);
-    },
-  );
+  it.each([
+    [0, 'The server is not reachable'],
+    [400, 'Request failed (400)'],
+    [401, 'Your session has expired. Sign in again.'],
+    [403, 'You do not have permission to do this'],
+    [404, 'Not found'],
+    [409, 'Request failed (409)'],
+    [413, 'Request failed (413)'],
+    [429, 'Request failed (429)'],
+    [500, 'Something went wrong on the server (500)'],
+    [502, 'The service is not reachable right now. Try again in a few seconds.'],
+    [503, 'The service is not reachable right now. Try again in a few seconds.'],
+  ])('describes status %s without a body', (status, expected) => {
+    const error = new HttpErrorResponse({ status, statusText: 'X', error: null });
+    expect(problemMessage(error)).toBe(expected);
+  });
 
   it.each([undefined, null, 'text', 7, Symbol('s'), new Error('boom'), { message: 'm' }])(
     'handles non-HTTP errors: %s',

@@ -414,6 +414,10 @@ dl dt {
   .card:has(> .table) {
     overflow-x: auto;
   }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
 }
 
 .empty-state {

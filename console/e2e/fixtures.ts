@@ -36,6 +36,7 @@ async function fakeIdentityProvider(
   page: Page,
   user: { sub: string; name: string },
   scopes: string,
+  now: Date | null,
 ): Promise<void> {
   let nonce = '';
   await page.route('**/config.json', (route) =>
@@ -72,8 +73,8 @@ async function fakeIdentityProvider(
         return route.fulfill({ status: 302, headers: { location: back.toString() } });
       }
       case '/protocol/openid-connect/token': {
-        const now = Math.floor(Date.now() / 1000);
-        const common = { iss: ISSUER, sub: user.sub, iat: now, exp: now + 3600 };
+        const issuedAt = Math.floor((now?.getTime() ?? Date.now()) / 1000);
+        const common = { iss: ISSUER, sub: user.sub, iat: issuedAt, exp: issuedAt + 3600 };
         const accessToken = jwt({ ...common, aud: ['api-gateway'], scope: scopes });
         const digest = createHash('sha256').update(accessToken).digest();
         const idToken = jwt({
@@ -139,12 +140,17 @@ export class FakeApi {
 
 const STEWARD_SCOPES = 'openid profile email recall:read recall:write recall:approve trace:read';
 
-export const test = base.extend<{ api: FakeApi; scopes: string }>({
+export const test = base.extend<{ api: FakeApi; scopes: string; now: Date | null }>({
   scopes: [STEWARD_SCOPES, { option: true }],
-  api: async ({ page, scopes }, use) => {
+  /** Stops the page's clock, for tests that compare what it shows. */
+  now: [null, { option: true }],
+  api: async ({ page, scopes, now }, use) => {
+    if (now) {
+      await page.clock.setFixedTime(now);
+    }
     const api = new FakeApi();
     await api.install(page);
-    await fakeIdentityProvider(page, { sub: 'steward-1', name: 'Sam Steward' }, scopes);
+    await fakeIdentityProvider(page, { sub: 'steward-1', name: 'Sam Steward' }, scopes, now);
     await use(api);
   },
 });

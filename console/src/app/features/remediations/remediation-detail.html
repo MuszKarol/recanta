@@ -33,8 +33,8 @@
   @if (editable()) {
     <div class="alert alert-info d-flex flex-wrap justify-content-between gap-2" role="status">
       <span>
-        {{ sending() }} corrections will be sent to the people who received these answers once
-        approved.
+        {{ sending() }} {{ sending() === 1 ? 'correction' : 'corrections' }} will be sent to the
+        people who received these answers once approved.
       </span>
       <a routerLink="/reviews">Approve in the review queue</a>
     </div>
