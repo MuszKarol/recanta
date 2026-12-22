@@ -6,8 +6,10 @@ import io.github.muszkarol.recanta.audit.log.AuditStore;
 import io.github.muszkarol.recanta.audit.log.AuditVerifier;
 import io.github.muszkarol.recanta.audit.log.JdbcAuditStore;
 import io.github.muszkarol.recanta.audit.query.AuditQueries;
+import io.github.muszkarol.recanta.commons.schedule.PostgresClusterLock;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import java.time.Clock;
+import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,8 +35,9 @@ class AuditConfiguration {
 
     @Bean
     AuditAnchoring auditAnchoring(AuditStore store, ObjectStorage storage, AuditProperties p, JsonMapper json,
-            Clock clock) {
-        return new AuditAnchoring(store, storage, p.anchorBucket(), p.maxBatch(), json, clock);
+            Clock clock, DataSource dataSource) {
+        return new AuditAnchoring(store, storage, p.anchorBucket(), p.maxBatch(), json, clock,
+                new PostgresClusterLock(dataSource));
     }
 
     @Bean

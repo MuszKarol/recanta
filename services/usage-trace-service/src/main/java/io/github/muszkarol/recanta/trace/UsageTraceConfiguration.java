@@ -1,6 +1,7 @@
 package io.github.muszkarol.recanta.trace;
 
 import io.github.muszkarol.recanta.commons.audit.AuditClient;
+import io.github.muszkarol.recanta.commons.schedule.PostgresClusterLock;
 import io.github.muszkarol.recanta.commons.storage.ObjectStorage;
 import io.github.muszkarol.recanta.trace.chain.ChainAudit;
 import io.github.muszkarol.recanta.trace.chain.ChainMaintenance;
@@ -11,6 +12,7 @@ import io.github.muszkarol.recanta.trace.chain.TraceRecorder;
 import io.github.muszkarol.recanta.trace.chain.TraceStore;
 import io.github.muszkarol.recanta.trace.chain.UsageIngestService;
 import java.time.Clock;
+import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -44,8 +46,10 @@ class UsageTraceConfiguration {
     }
 
     @Bean
-    ChainMaintenance chainMaintenance(TraceStore store, ObjectStorage storage, UsageTraceProperties p, Clock clock) {
-        return new ChainMaintenance(store, storage, p.anchorBucket(), p.retention(), clock);
+    ChainMaintenance chainMaintenance(TraceStore store, ObjectStorage storage, UsageTraceProperties p, Clock clock,
+            DataSource dataSource) {
+        return new ChainMaintenance(store, storage, p.anchorBucket(), p.retention(), clock,
+                new PostgresClusterLock(dataSource));
     }
 
     @Bean

@@ -3,6 +3,8 @@ image:
   # Release tag promoted from dev.
   tag: 0.1.0
   pullPolicy: IfNotPresent
+# Survives the loss of a pod or a node. Services with autoscaling or KEDA use their own minimum.
+replicas: 2
 env:
   OIDC_ISSUER: https://id.recanta.example/realms/recanta
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak-service.recanta-security.svc:8080/realms/recanta/protocol/openid-connect/certs
