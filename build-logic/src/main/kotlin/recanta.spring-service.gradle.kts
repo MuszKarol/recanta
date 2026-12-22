@@ -1,3 +1,5 @@
+import org.cyclonedx.gradle.BaseCyclonedxTask
+
 plugins {
     id("recanta.java-conventions")
     id("org.springframework.boot")
@@ -13,14 +15,30 @@ dependencies {
     implementation("io.micrometer:micrometer-registry-prometheus")
 }
 
+// The same commit always gives the same jar and image: no build time, no random SBOM id.
 springBoot {
-    buildInfo()
+    buildInfo {
+        excludes = setOf("time")
+    }
 }
+
+tasks.withType<BaseCyclonedxTask>().configureEach {
+    includeBomSerialNumber = false
+    doLast {
+        val bom = (this as BaseCyclonedxTask).jsonOutput.get().asFile
+        if (bom.exists()) {
+            bom.writeText(bom.readText().replace(Regex("\\s*\"timestamp\"\\s*:\\s*\"[^\"]*\","), ""))
+        }
+    }
+}
+
+val javaBase = providers.fileContents(isolated.rootProject.projectDirectory.file("deploy/java-base/Dockerfile"))
+    .asText.map { it.lineSequence().first { line -> line.startsWith("FROM ") }.removePrefix("FROM ").trim() }
 
 jib {
     from {
         // no shell or package manager; about 170 MB smaller than eclipse-temurin:25-jre
-        image = "gcr.io/distroless/java25-debian13:nonroot"
+        setImage(javaBase)
     }
     to {
         image = "ghcr.io/muszkarol/recanta/${project.name}"

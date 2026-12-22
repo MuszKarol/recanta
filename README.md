@@ -77,7 +77,7 @@ with RecantaClient("https://recanta.example.com", tokens, model="bielik-11b") as
 
 ## Deployment
 
-One Helm chart deploys every service and the console; Argo CD syncs `dev` and `prod` from [deploy/](deploy/README.md). Pods run as non-root on a read-only filesystem with default-deny network policies. Service images are distroless, signed with cosign and carry a CycloneDX SBOM attestation.
+One Helm chart deploys every service and the console; Argo CD syncs `dev` and `prod` from [deploy/](deploy/README.md). Pods run as non-root on a read-only filesystem with default-deny network policies. Service images are distroless and reproducible from a commit, use base images pinned by digest, are signed with cosign and carry a CycloneDX SBOM attestation.
 
 ## Development
 
