@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "DocumentExtractionFailed",
-  "namespace": "io.github.muszkarol.recanta.events",
+  "namespace": "com.recanta.events",
   "fields": [
     {"name": "tenantId", "type": "string"},
     {"name": "spaceId", "type": "string"},

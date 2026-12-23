@@ -32,7 +32,7 @@ Every service reads its settings from environment variables; the defaults in eac
 
 ## Common Spring settings
 
-Any Spring Boot property can be set the same way, for example `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` or `LOGGING_LEVEL_IO_GITHUB_MUSZKAROL=DEBUG`. Outbox tuning lives under `recanta.outbox.*`: `poll-interval` (500 ms), `batch-size` (100), `retention.published` (7 days) and `retention.inbox` (14 days).
+Any Spring Boot property can be set the same way, for example `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` or `LOGGING_LEVEL_COM_RECANTA=DEBUG`. Outbox tuning lives under `recanta.outbox.*`: `poll-interval` (500 ms), `batch-size` (100), `retention.published` (7 days) and `retention.inbox` (14 days).
 
 ## JVM
 
