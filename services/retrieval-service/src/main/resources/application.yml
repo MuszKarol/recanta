@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: retrieval-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/retrieval}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons,classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      auto-offset-reset: earliest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+      client:
+        registration:
+          model-gateway:
+            provider: keycloak
+            client-id: ${OIDC_CLIENT_ID:retrieval-service}
+            client-secret: ${RETRIEVAL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: models:invoke
+          access-decision:
+            provider: keycloak
+            client-id: ${OIDC_CLIENT_ID:retrieval-service}
+            client-secret: ${RETRIEVAL_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: access:decide
+        provider:
+          keycloak:
+            token-uri: ${OIDC_TOKEN_URI:${OIDC_ISSUER:http://localhost:8081/realms/recanta}/protocol/openid-connect/token}
+
+server:
+  port: ${PORT:8086}
+  shutdown: graceful
+
+recanta:
+  model-gateway:
+    url: ${MODEL_GATEWAY_URL:http://localhost:8094}
+  security:
+    audiences: [knowledge-api, mcp-server, console, retrieval-service]
+  openfga:
+    api-url: ${OPENFGA_URL:http://localhost:8090}
+    store-id: ${OPENFGA_STORE_ID:}
+    authorization-model-id: ${OPENFGA_MODEL_ID:}
+  retrieval:
+    # embedded: the MVP grant module; service: grants come from grant-service
+    grants: ${GRANTS_SOURCE:embedded}
+    # embedded: decide here; service: ask access-decision-service and refuse when it does not answer
+    access: ${ACCESS_DECISION:embedded}
+    access-decision-url: ${ACCESS_DECISION_URL:http://localhost:8098}
+    access-decision-timeout: 500ms
+    vector-db:
+      url: ${VECTOR_DB_URL:jdbc:postgresql://localhost:5433/vectors}
+      username: ${VECTOR_DB_USER:recanta}
+      password: ${VECTOR_DB_PASSWORD:recanta}
+    cache-group: retrieval-cache-${random.uuid}
+    candidates: 50
+    rrf-k: 60
+    fail-closed-level: 2
+    trace-timeout: 2s
+    access-cache-ttl: 30s
+    catalog-url: ${CATALOG_URL:http://localhost:3000/documents/{documentId}?version={versionId}}
+    embedding-dimensions: 1024
+    models:
+      bielik-11b: LOCAL
+      llama-3.3-70b: LOCAL
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -1,0 +1,38 @@
+{
+  "type": "record",
+  "name": "RemediationProposed",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "runId",
+      "type": "string"
+    },
+    {
+      "name": "recallId",
+      "type": "string"
+    },
+    {
+      "name": "replacementVersionId",
+      "type": "string"
+    },
+    {
+      "name": "answers",
+      "type": "int"
+    },
+    {
+      "name": "changed",
+      "type": "int"
+    },
+    {
+      "name": "proposedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

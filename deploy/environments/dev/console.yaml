@@ -1,0 +1,2 @@
+env:
+  OIDC_ISSUER: https://id.dev.recanta.example/realms/recanta

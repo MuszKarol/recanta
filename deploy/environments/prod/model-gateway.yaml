@@ -1,0 +1,25 @@
+# Local models on TEI and vLLM in recanta-ai first; the external model is capped at Internal by the gateway.
+env:
+  SPRING_APPLICATION_JSON: >-
+    {"recanta":{"models":{"catalog":[
+    {"id":"bge-m3","kind":"EMBEDDING","hosting":"LOCAL","protocol":"TEI",
+     "baseUrl":"http://tei-bge-m3.recanta-ai.svc","dimensions":1024},
+    {"id":"bge-reranker-v2-m3","kind":"RERANK","hosting":"LOCAL","protocol":"TEI",
+     "baseUrl":"http://tei-reranker.recanta-ai.svc"},
+    {"id":"bielik-11b","kind":"CHAT","hosting":"LOCAL","protocol":"OPENAI",
+     "baseUrl":"http://vllm-bielik.recanta-ai.svc/v1","providerModel":"speakleash/Bielik-11B-v2.3-Instruct"},
+    {"id":"external-chat","kind":"CHAT","hosting":"EXTERNAL","protocol":"OPENAI",
+     "baseUrl":"https://llm.recanta.example/v1","maxClassification":"INTERNAL",
+     "apiKey":"${EXTERNAL_LLM_API_KEY:}"}
+    ]}}}
+networkPolicy:
+  egressCidrs:
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [443]
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: external-llm
+      data:
+        - { secretKey: EXTERNAL_LLM_API_KEY, remoteKey: recanta/models/external-llm, property: api-key }

@@ -1,0 +1,10 @@
+env:
+  KEYCLOAK_URL: http://keycloak-service.recanta-security.svc:8080
+  SMTP_HOST: smtp.recanta.example
+  SMTP_PORT: "587"
+  MAIL_FROM: recalls@recanta.example
+  DPO_EMAIL: dpo@recanta.example
+networkPolicy:
+  egressCidrs:
+    - cidr: 10.0.20.0/24
+      ports: [587]

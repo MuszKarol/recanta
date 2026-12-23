@@ -1,0 +1,70 @@
+{
+  "type": "record",
+  "name": "ReviewDecisionMade",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "reviewId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": {
+        "type": "enum",
+        "name": "ReviewKind",
+        "symbols": [
+          "DOCUMENT_VERSION",
+          "GRANT",
+          "RECALL",
+          "REMEDIATION"
+        ]
+      }
+    },
+    {
+      "name": "subjectId",
+      "type": "string"
+    },
+    {
+      "name": "reviewerId",
+      "type": "string"
+    },
+    {
+      "name": "approve",
+      "type": "boolean"
+    },
+    {
+      "name": "comment",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "classification",
+      "type": [
+        "null",
+        "int"
+      ],
+      "default": null
+    },
+    {
+      "name": "reviewerScopes",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "decidedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    }
+  ]
+}

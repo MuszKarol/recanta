@@ -1,0 +1,130 @@
+name: Security
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+
+jobs:
+  java-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate SBOMs
+        run: ./gradlew cyclonedxBom
+      - name: Collect SBOMs
+        run: |
+          mkdir -p sbom
+          for f in services/*/build/reports/cyclonedx/application.cdx.json; do
+            service=${f#services/}
+            cp "$f" "sbom/${service%%/*}.cdx.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom/
+      - name: Scan SBOMs for vulnerabilities
+        run: |
+          status=0
+          for f in sbom/*.cdx.json; do
+            echo "::group::$f"
+            docker run --rm -v "$PWD/sbom:/sbom:ro" "$TRIVY_IMAGE" sbom --quiet --exit-code 1 \
+              --severity CRITICAL,HIGH --ignore-unfixed "/sbom/$(basename "$f")" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  console-dependencies:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm audit --audit-level=high
+
+  python-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - run: pip-audit sdk/python
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
+      - name: Scan the tree for committed secrets
+        run: docker run --rm -v "$PWD:/work:ro" -w /work "$TRIVY_IMAGE" fs --quiet --scanners secret --exit-code 1 .
+
+  image-vulnerabilities:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-mirror
+      - name: Build the images that are not built by Gradle
+        run: |
+          docker build -t check/console console
+          docker build -t check/policy -f deploy/policy/Dockerfile policy
+          docker build -t check/extraction-base services/extraction-service/docker
+          docker build -t check/java-base deploy/java-base
+      - name: Scan them like the release does
+        run: |
+          status=0
+          for image in console policy extraction-base java-base; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY_IMAGE" \
+              image --quiet --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed "check/$image" || status=1
+          done
+          exit $status
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # GitHub answers 403 while the repository has no dependency graph. The other jobs still scan every dependency.
+      - name: Is the dependency graph enabled
+        id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+        run: |
+          if error=$(gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/$RANGE" 2>&1 > /dev/null); then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [[ $error == *"HTTP 403"* && $error != *"rate limit"* ]]; then
+            echo "::warning::Dependency review skipped: enable the dependency graph in Settings > Advanced Security."
+          else
+            echo "$error" >&2
+            exit 1
+          fi
+      - if: steps.graph.outputs.enabled == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

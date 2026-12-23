@@ -1,0 +1,100 @@
+@use '../../../theme' as t;
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+
+  li {
+    position: relative;
+    padding-top: 1.125rem;
+    font-size: 0.78125rem;
+    color: t.$faint;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: t.$border;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: t.$surface;
+      border: 2px solid t.$border-strong;
+    }
+
+    &.done {
+      color: t.$muted;
+
+      &::before {
+        background: rgba(t.$accent, 0.55);
+      }
+
+      &::after {
+        background: t.$accent;
+        border-color: t.$accent;
+      }
+    }
+
+    &.current {
+      color: t.$text;
+      font-weight: 600;
+
+      &::after {
+        border-color: t.$accent;
+        box-shadow: 0 0 0 3px t.$accent-soft;
+      }
+    }
+  }
+}
+
+// Seven labels do not fit a phone: keep the dots and name the current step.
+@media (max-width: 575.98px) {
+  .steps li {
+    white-space: nowrap;
+
+    &:not(.current) {
+      font-size: 0;
+    }
+  }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+
+  .stat {
+    padding: 0.875rem 1rem;
+    border-right: 1px solid t.$border;
+
+    &:last-child {
+      border-right: 0;
+    }
+
+    &.zero .metric {
+      color: t.$faint;
+    }
+  }
+}
+
+.attention {
+  border-color: rgba(t.$warn, 0.35);
+  background: t.$warn-bg;
+}
+
+.preview {
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}

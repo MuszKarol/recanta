@@ -1,0 +1,22 @@
+# Environment-independent values for model-gateway; deploy/environments/<env>/ sets the model catalog.
+namespace: recanta-access
+nameOverride: model-gateway
+image:
+  repository: ghcr.io/muszkarol/recanta/model-gateway
+replicas: 2
+networkPolicy:
+  ingressFromNamespaces: [recanta-curation]
+  egressToNamespaces: [recanta-security, recanta-ai, recanta-data]
+env:
+  # Models marked LOCAL must be served from these hosts.
+  MODEL_LOCAL_HOSTS: .recanta-ai.svc,.recanta-ai.svc.cluster.local
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/models
+  # Vectors of Public and Internal inputs are kept in Valkey for a week.
+  EMBEDDING_CACHE_ENABLED: "true"
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/models/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/models/db, property: password }

@@ -1,0 +1,34 @@
+# Environment-independent values for api-gateway; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-edge
+nameOverride: api-gateway
+image:
+  repository: ghcr.io/muszkarol/recanta/api-gateway
+networkPolicy:
+  ingressFromNamespaces: []
+  egressToNamespaces: [recanta-curation, recanta-access, recanta-control, recanta-trace, recanta-recall, recanta-security, recanta-data]
+env:
+  CATALOG_URL: http://catalog-service.recanta-curation.svc
+  INGESTION_URL: http://ingestion-service.recanta-curation.svc
+  PRIVACY_URL: http://privacy-service.recanta-curation.svc
+  RETRIEVAL_URL: http://retrieval-service.recanta-access.svc
+  GRANTS_URL: http://grant-service.recanta-control.svc
+  ACCESS_DECISION_URL: http://access-decision-service.recanta-control.svc
+  AUDIT_URL: http://audit-service.recanta-trace.svc
+  REVIEWS_URL: http://review-service.recanta-control.svc
+  MCP_SERVER_URL: http://mcp-server.recanta-access.svc
+  TRACE_URL: http://usage-trace-service.recanta-trace.svc
+  TRACE_QUERY_URL: http://trace-query-service.recanta-trace.svc
+  LEDGER_URL: http://answer-ledger-service.recanta-trace.svc
+  KNOWLEDGE_API_URL: http://knowledge-api.recanta-access.svc
+  RECALL_URL: http://recall-service.recanta-recall.svc
+  AGENT_REGISTRY_URL: http://agent-registry-service.recanta-control.svc
+  REVOCATION_FEED_URL: http://revocation-feed-service.recanta-recall.svc
+  NOTIFICATION_URL: http://notification-service.recanta-recall.svc
+  NOTIFICATION_READS_URL: http://notification-service.recanta-recall.svc
+  COMPLIANCE_URL: http://compliance-report-service.recanta-recall.svc
+  STEWARD_URL: http://steward-agent-service.recanta-curation.svc
+  TRUSTED_PROXIES: 10\.\d+\.\d+\.\d+
+replicas: 2
+httpRoute:
+  enabled: true
+  pathPrefixes: [/api, /mcp, /.well-known/oauth-protected-resource]

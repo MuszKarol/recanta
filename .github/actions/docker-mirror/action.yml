@@ -1,0 +1,12 @@
+name: Docker Hub mirror
+description: Pulls Docker Hub images through Google's public cache, which has no pull limit. Docker falls back to the Hub.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        [ -s "$config" ] || echo '{}' | sudo tee "$config" > /dev/null
+        jq '."registry-mirrors" = ["https://mirror.gcr.io"]' "$config" > "$RUNNER_TEMP/daemon.json"
+        sudo cp "$RUNNER_TEMP/daemon.json" "$config"
+        sudo systemctl restart docker

@@ -1,0 +1,14 @@
+env:
+  KEYCLOAK_URL: http://keycloak-service.recanta-security.svc:8080
+  SMTP_HOST: smtp.recanta.example
+  SMTP_PORT: "587"
+  MAIL_FROM: recalls@recanta.example
+  NOTIFICATION_CHANNELS: SLACK,TEAMS,EMAIL
+networkPolicy:
+  egressCidrs:
+    - cidr: 10.0.20.0/24
+      ports: [587]
+    # Slack API and Teams workflow webhooks; private ranges stay closed.
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [443]

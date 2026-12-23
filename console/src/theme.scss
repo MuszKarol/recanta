@@ -1,0 +1,80 @@
+// Calm palette: neutral surfaces, one ink-blue accent, clear status colours.
+$bg: #f6f6f4;
+$surface: #ffffff;
+$subtle: #fafaf8;
+$border: #e6e4df;
+$border-strong: #d7d4ce;
+$text: #1d2125;
+$muted: #5e656e;
+$faint: #696f77;
+$accent: #2f4a6d;
+$accent-hover: #253c59;
+$accent-soft: #eaeef3;
+
+// Status colours: distinct hues, light fill, dark text for AA contrast.
+$ok: #22744a;
+$ok-bg: #e3f3ea;
+$warn: #8a5300;
+$warn-bg: #fcf0d4;
+$orange: #ac4610;
+$orange-bg: #fde8d8;
+$bad: #b42318;
+$bad-bg: #fde7e5;
+$info: #1d5f9e;
+$info-bg: #e3edf9;
+$violet: #5a46b8;
+$violet-bg: #ede9fb;
+$neutral: #4a5361;
+$neutral-bg: #eceef1;
+
+// Text and background of each tone.
+$tones: (
+  'ok': (
+    $ok,
+    $ok-bg,
+  ),
+  'warn': (
+    $warn,
+    $warn-bg,
+  ),
+  'orange': (
+    $orange,
+    $orange-bg,
+  ),
+  'bad': (
+    $bad,
+    $bad-bg,
+  ),
+  'info': (
+    $info,
+    $info-bg,
+  ),
+  'accent': (
+    $violet,
+    $violet-bg,
+  ),
+  'neutral': (
+    $neutral,
+    $neutral-bg,
+  ),
+);
+
+// One size scale for the whole console.
+// Padding that makes a one-line control 2rem tall with 13px text and 1px borders.
+$control-padding-y: 0.328125rem;
+$chip-height: 1.5rem;
+$status-width: 6.75rem;
+$text-sm: 0.8125rem;
+$text-xs: 0.75rem;
+
+$radius: 6px;
+$font-sans:
+  'Inter Variable',
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  'Helvetica Neue',
+  Arial,
+  sans-serif;
+$font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

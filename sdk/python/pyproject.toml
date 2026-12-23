@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "recanta"
+version = "0.1.0"
+description = "Client for agents that use Recanta: knowledge search, answer reporting and revocations"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["httpx>=0.28,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyyaml>=6", "ruff>=0.17,<0.18"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/recanta"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not extended'"
+markers = ["extended: slow or many-case tests, run with pytest -m extended"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

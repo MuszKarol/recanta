@@ -1,0 +1,26 @@
+# Environment-independent values for privacy-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-curation
+nameOverride: privacy-service
+image:
+  repository: ghcr.io/muszkarol/recanta/privacy-service
+networkPolicy:
+  ingressFromNamespaces: [recanta-edge]
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/privacy
+  PRESIDIO_URL: http://presidio-analyzer.recanta-curation.svc
+  RECANTA_PRIVACY_OPENBAO_URL: http://openbao.recanta-security.svc:8200
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/privacy/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/privacy/db, property: password }
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/privacy/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/privacy/s3, property: secret-key }
+    - name: openbao
+      data:
+        - { secretKey: RECANTA_PRIVACY_OPENBAO_TOKEN, remoteKey: recanta/privacy/openbao, property: token }

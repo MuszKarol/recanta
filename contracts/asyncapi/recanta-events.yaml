@@ -1,0 +1,112 @@
+asyncapi: 3.0.0
+info:
+  title: Recanta events
+  version: "1"
+  description: Integration events on Kafka. Key is tenant_id; payload schemas are in contracts/src/main/avro.
+defaultContentType: application/json
+channels:
+  documentUploaded:
+    address: recanta.curation.document_uploaded.v1
+    messages: { DocumentUploaded: { payload: { $ref: "../src/main/avro/DocumentUploaded.avsc" } } }
+  documentExtracted:
+    address: recanta.curation.document_extracted.v1
+    messages: { DocumentExtracted: { payload: { $ref: "../src/main/avro/DocumentExtracted.avsc" } } }
+  documentExtractionFailed:
+    address: recanta.curation.document_extraction_failed.v1
+    messages: { DocumentExtractionFailed: { payload: { $ref: "../src/main/avro/DocumentExtractionFailed.avsc" } } }
+  documentCleaned:
+    address: recanta.curation.document_cleaned.v1
+    messages: { DocumentCleaned: { payload: { $ref: "../src/main/avro/DocumentCleaned.avsc" } } }
+  documentPiiProcessed:
+    address: recanta.curation.document_pii_processed.v1
+    messages: { DocumentPiiProcessed: { payload: { $ref: "../src/main/avro/DocumentPiiProcessed.avsc" } } }
+  documentScreened:
+    address: recanta.curation.document_screened.v1
+    messages: { DocumentScreened: { payload: { $ref: "../src/main/avro/DocumentScreened.avsc" } } }
+  documentApproved:
+    address: recanta.curation.document_approved.v1
+    messages: { DocumentApproved: { payload: { $ref: "../src/main/avro/DocumentApproved.avsc" } } }
+  versionPublished:
+    address: recanta.curation.version_published.v1
+    messages: { VersionPublished: { payload: { $ref: "../src/main/avro/VersionPublished.avsc" } } }
+  spaceStatusChanged:
+    address: recanta.curation.space_status_changed.v1
+    messages: { SpaceStatusChanged: { payload: { $ref: "../src/main/avro/SpaceStatusChanged.avsc" } } }
+  versionIndexed:
+    address: recanta.curation.version_indexed.v1
+    messages: { VersionIndexed: { payload: { $ref: "../src/main/avro/VersionIndexed.avsc" } } }
+  answerReingested:
+    address: recanta.curation.answer_reingested.v1
+    messages: { AnswerReingested: { payload: { $ref: "../src/main/avro/AnswerReingested.avsc" } } }
+  knowledgeUsage:
+    address: recanta.trace.knowledge_usage.v1
+    messages: { KnowledgeUsageEvent: { payload: { $ref: "../src/main/avro/KnowledgeUsageEvent.avsc" } } }
+  answerReported:
+    address: recanta.trace.answer_reported.v1
+    messages: { AnswerReported: { payload: { $ref: "../src/main/avro/AnswerReported.avsc" } } }
+  grantChanged:
+    address: recanta.access.grant_changed.v1
+    messages: { GrantChanged: { payload: { $ref: "../src/main/avro/GrantChanged.avsc" } } }
+  agentChanged:
+    address: recanta.access.agent_changed.v1
+    messages: { AgentChanged: { payload: { $ref: "../src/main/avro/AgentChanged.avsc" } } }
+  recallOpened:
+    address: recanta.recall.recall_opened.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  recallApproved:
+    address: recanta.recall.recall_approved.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  recallClosed:
+    address: recanta.recall.recall_closed.v1
+    messages: { RecallStateChanged: { payload: { $ref: "../src/main/avro/RecallStateChanged.avsc" } } }
+  knowledgeRecalled:
+    address: recanta.recall.knowledge_recalled.v1
+    messages: { KnowledgeRecalled: { payload: { $ref: "../src/main/avro/KnowledgeRecalled.avsc" } } }
+  revocationIssued:
+    address: recanta.recall.revocation_issued.v1
+    messages: { RevocationIssued: { payload: { $ref: "../src/main/avro/RevocationIssued.avsc" } } }
+  revocationAcked:
+    address: recanta.recall.revocation_acked.v1
+    messages: { RevocationAcked: { payload: { $ref: "../src/main/avro/RevocationAcked.avsc" } } }
+  revocationOverdue:
+    address: recanta.recall.revocation_overdue.v1
+    messages: { RevocationOverdue: { payload: { $ref: "../src/main/avro/RevocationOverdue.avsc" } } }
+  revocationDeliveryFailed:
+    address: recanta.recall.revocation_delivery_failed.v1
+    messages: { RevocationDeliveryFailed: { payload: { $ref: "../src/main/avro/RevocationDeliveryFailed.avsc" } } }
+  notificationRequested:
+    address: recanta.notification.requested.v1
+    messages: { NotificationRequested: { payload: { $ref: "../src/main/avro/NotificationRequested.avsc" } } }
+  notificationSent:
+    address: recanta.notification.sent.v1
+    messages: { NotificationSent: { payload: { $ref: "../src/main/avro/NotificationSent.avsc" } } }
+  notificationFailed:
+    address: recanta.notification.failed.v1
+    messages: { NotificationFailed: { payload: { $ref: "../src/main/avro/NotificationFailed.avsc" } } }
+  notificationRead:
+    address: recanta.notification.read.v1
+    messages: { NotificationRead: { payload: { $ref: "../src/main/avro/NotificationRead.avsc" } } }
+  breachReportDrafted:
+    address: recanta.compliance.breach_report_drafted.v1
+    messages: { BreachReportDrafted: { payload: { $ref: "../src/main/avro/BreachReportDrafted.avsc" } } }
+  breachReportDecided:
+    address: recanta.compliance.breach_report_decided.v1
+    messages: { BreachReportDecided: { payload: { $ref: "../src/main/avro/BreachReportDecided.avsc" } } }
+  remediationProposed:
+    address: recanta.recall.remediation_proposed.v1
+    messages: { RemediationProposed: { payload: { $ref: "../src/main/avro/RemediationProposed.avsc" } } }
+  remediationApproved:
+    address: recanta.recall.remediation_approved.v1
+    messages: { RemediationApproved: { payload: { $ref: "../src/main/avro/RemediationApproved.avsc" } } }
+  auditRecorded:
+    address: recanta.audit.event.v1
+    messages: { AuditRecorded: { payload: { $ref: "../src/main/avro/AuditRecorded.avsc" } } }
+  reviewRequested:
+    address: recanta.review.review_requested.v1
+    messages: { ReviewRequested: { payload: { $ref: "../src/main/avro/ReviewRequested.avsc" } } }
+  reviewDecisionMade:
+    address: recanta.review.decision_made.v1
+    messages: { ReviewDecisionMade: { payload: { $ref: "../src/main/avro/ReviewDecisionMade.avsc" } } }
+  reviewStateChanged:
+    address: recanta.review.state_changed.v1
+    messages: { ReviewStateChanged: { payload: { $ref: "../src/main/avro/ReviewStateChanged.avsc" } } }

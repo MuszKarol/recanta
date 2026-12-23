@@ -1,0 +1,146 @@
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 200ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          trusted-proxies: ${TRUSTED_PROXIES:10\.\d+\.\d+\.\d+}
+          routes:
+            - id: mcp
+              uri: ${MCP_SERVER_URL:http://localhost:8088}
+              predicates:
+                - Path=/mcp,/mcp/**
+            - id: answer-ledger
+              uri: ${LEDGER_URL:http://localhost:8101}
+              predicates:
+                - Path=/api/knowledge/receipts/**
+            - id: trace-verify
+              uri: ${TRACE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/trace/verify
+            - id: trace-query
+              uri: ${TRACE_QUERY_URL:http://localhost:8102}
+              predicates:
+                - Path=/api/trace/**
+            - id: recall
+              uri: ${RECALL_URL:http://localhost:8091}
+              predicates:
+                - Path=/api/recalls,/api/recalls/**
+            - id: agent-webhooks
+              uri: ${REVOCATION_FEED_URL:http://localhost:8093}
+              predicates:
+                - Path=/api/agents/*/webhook/**
+            - id: agents
+              uri: ${AGENT_REGISTRY_URL:http://localhost:8092}
+              predicates:
+                - Path=/api/agents,/api/agents/**
+            # Read links go to whichever service sent the message: recall-service (direct email) or
+            # notification-service (NOTIFICATION_DELIVERY=service).
+            - id: notification-reads
+              uri: ${NOTIFICATION_READS_URL:${RECALL_URL:http://localhost:8091}}
+              predicates:
+                - Path=/api/notifications/*/read
+                - Method=GET
+            - id: notifications
+              uri: ${NOTIFICATION_URL:http://localhost:8095}
+              predicates:
+                - Path=/api/notifications,/api/notification-templates,/api/notification-templates/**
+            - id: breach-reports
+              uri: ${COMPLIANCE_URL:http://localhost:8096}
+              predicates:
+                - Path=/api/breach-reports,/api/breach-reports/**
+            - id: steward
+              uri: ${STEWARD_URL:http://localhost:8106}
+              predicates:
+                - Path=/api/steward/**
+            - id: grants
+              uri: ${GRANTS_URL:${RETRIEVAL_URL:http://localhost:8086}}
+              predicates:
+                - Path=/api/grants,/api/grants/**
+            - id: audit
+              uri: ${AUDIT_URL:http://localhost:8099}
+              predicates:
+                - Path=/api/audit/**
+            - id: reviews
+              uri: ${REVIEWS_URL:http://localhost:8100}
+              predicates:
+                - Path=/api/reviews,/api/reviews/**
+            - id: access
+              uri: ${ACCESS_DECISION_URL:http://localhost:8098}
+              predicates:
+                - Path=/api/access/**
+            - id: knowledge
+              uri: ${KNOWLEDGE_API_URL:http://localhost:8103}
+              predicates:
+                - Path=/api/knowledge/**
+            - id: uploads
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/spaces/*/documents,/api/documents/*/versions,/api/uploads/**
+                - Method=POST
+            - id: upload-status
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/uploads/**
+            - id: connectors
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/connectors,/api/connectors/**,/api/spaces/*/connectors
+            - id: pipeline
+              uri: ${INGESTION_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/pipeline/**
+            - id: pseudonyms
+              uri: ${PRIVACY_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/pseudonyms/**
+            - id: catalog
+              uri: ${CATALOG_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/spaces,/api/spaces/**,/api/documents/**,/api/versions/**
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+recanta:
+  web:
+    # uploads to ingestion pass through here; the services behind keep their own limits
+    max-request-size: 52MB
+  security:
+    audiences: [knowledge-api, mcp-server, console]
+    public-paths:
+      - /.well-known/oauth-protected-resource
+      - /.well-known/oauth-protected-resource/mcp
+      - /api/notifications/*/read
+      - /actuator/health/**
+  gateway:
+    resource-url: ${MCP_RESOURCE_URL:http://localhost:8080/mcp}
+    issuer: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+    allowed-origins: ${CONSOLE_ORIGINS:http://localhost:4200}
+    rate-limit:
+      replenish-per-second: ${RATE_LIMIT_PER_SECOND:20}
+      burst: ${RATE_LIMIT_BURST:40}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

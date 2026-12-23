@@ -1,0 +1,176 @@
+{
+  "type": "record",
+  "name": "AnswerReported",
+  "namespace": "io.github.muszkarol.recanta.events",
+  "fields": [
+    {
+      "name": "answerId",
+      "type": "string"
+    },
+    {
+      "name": "reportedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "caller",
+      "type": {
+        "type": "record",
+        "name": "Caller",
+        "fields": [
+          {
+            "name": "tenantId",
+            "type": "string"
+          },
+          {
+            "name": "subjectId",
+            "type": "string"
+          },
+          {
+            "name": "actorId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "clientId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "purpose",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "sessionId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "tokenId",
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          {
+            "name": "scopes",
+            "type": {
+              "type": "array",
+              "items": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "answerHash",
+      "type": "string"
+    },
+    {
+      "name": "citedChunkIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    },
+    {
+      "name": "recipients",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Recipient",
+          "fields": [
+            {
+              "name": "subjectId",
+              "type": "string"
+            },
+            {
+              "name": "type",
+              "type": {
+                "type": "enum",
+                "name": "RecipientType",
+                "symbols": [
+                  "USER",
+                  "AGENT",
+                  "EXTERNAL"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deliveries",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Delivery",
+          "fields": [
+            {
+              "name": "channel",
+              "type": {
+                "type": "enum",
+                "name": "DeliveryChannel",
+                "symbols": [
+                  "CHAT",
+                  "EMAIL",
+                  "TICKET",
+                  "DOCUMENT",
+                  "SLACK",
+                  "TEAMS",
+                  "API",
+                  "OTHER"
+                ]
+              }
+            },
+            {
+              "name": "target",
+              "type": "string"
+            },
+            {
+              "name": "recipientId",
+              "type": "string"
+            },
+            {
+              "name": "deliveredAt",
+              "type": {
+                "type": "long",
+                "logicalType": "timestamp-millis"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "citationOutsideRetrieval",
+      "type": "boolean"
+    }
+  ]
+}

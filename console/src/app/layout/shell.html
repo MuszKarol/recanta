@@ -1,0 +1,33 @@
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">
+      <span class="mark" aria-hidden="true"></span>
+      Recanta
+    </a>
+    <nav aria-label="Main">
+      @for (group of groups(); track group.title) {
+        <div class="group">
+          <h2>{{ group.title }}</h2>
+          @for (link of group.links; track link.path) {
+            <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+              {{ link.label }}
+            </a>
+          }
+        </div>
+      }
+    </nav>
+    <div class="me">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="who">
+        <div class="text-truncate">{{ auth.displayName() }}</div>
+        @if (auth.userName(); as name) {
+          <div class="sub text-truncate">{{ name }}</div>
+        }
+      </div>
+      <button type="button" class="btn btn-link sign-out" (click)="auth.logout()">Sign out</button>
+    </div>
+  </aside>
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

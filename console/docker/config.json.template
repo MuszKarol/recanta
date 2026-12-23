@@ -1,0 +1,6 @@
+{
+  "apiUrl": "${API_URL}",
+  "issuer": "${OIDC_ISSUER}",
+  "clientId": "${OIDC_CLIENT_ID}",
+  "scope": "${OIDC_SCOPE}"
+}

@@ -1,0 +1,35 @@
+# Environment-independent values for extraction-service; deploy/environments/<env>/ adds endpoints and sizes.
+namespace: recanta-curation
+nameOverride: extraction-service
+image:
+  repository: ghcr.io/muszkarol/recanta/extraction-service
+networkPolicy:
+  ingressFromNamespaces: []
+  egressToNamespaces: [recanta-security, recanta-data]
+env:
+  DB_URL: jdbc:postgresql://recanta-pg-rw.recanta-data.svc:5432/extraction
+  OCR_LANGUAGES: pol+eng
+# Tesseract runs as a child process next to the JVM and renders PDF pages into /tmp.
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 2Gi
+tmpSizeLimit: 2Gi
+externalSecrets:
+  enabled: true
+  secrets:
+    - name: db
+      data:
+        - { secretKey: DB_USER, remoteKey: recanta/extraction/db, property: username }
+        - { secretKey: DB_PASSWORD, remoteKey: recanta/extraction/db, property: password }
+    - name: s3
+      data:
+        - { secretKey: S3_ACCESS_KEY, remoteKey: recanta/extraction/s3, property: access-key }
+        - { secretKey: S3_SECRET_KEY, remoteKey: recanta/extraction/s3, property: secret-key }
+keda:
+  enabled: true
+  consumerGroup: extraction-service
+  topic: recanta.curation.document_uploaded.v1
+  lagThreshold: "5"

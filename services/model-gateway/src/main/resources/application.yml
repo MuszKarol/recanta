@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: model-gateway
+  threads:
+    virtual:
+      enabled: true
+  # Holds only the outbox, so audit events about model use reach audit-service like any other service's.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/models}
+    username: ${DB_USER:recanta}
+    password: ${DB_PASSWORD:recanta}
+  flyway:
+    locations: classpath:db/commons
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 200ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8081/realms/recanta}
+
+server:
+  port: ${PORT:8094}
+  shutdown: graceful
+
+recanta:
+  security:
+    audiences: [model-gateway]
+  models:
+    # Vectors of inputs up to max-classification, kept per tenant under a hash of the input.
+    embedding-cache:
+      enabled: ${EMBEDDING_CACHE_ENABLED:false}
+      ttl: ${EMBEDDING_CACHE_TTL:P7D}
+      max-classification: ${EMBEDDING_CACHE_MAX_CLASSIFICATION:INTERNAL}
+    local-hosts: ${MODEL_LOCAL_HOSTS:localhost,127.0.0.1,.svc,.svc.cluster.local}
+    # Preference order; deployments replace the whole list, for example through SPRING_APPLICATION_JSON.
+    catalog:
+      - id: bge-m3
+        kind: EMBEDDING
+        hosting: LOCAL
+        protocol: OLLAMA
+        base-url: ${OLLAMA_URL:http://localhost:11434}
+        dimensions: 1024
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  health:
+    redis:
+      enabled: ${EMBEDDING_CACHE_ENABLED:false}
+  endpoint:
+    health:
+      probes:
+        enabled: true

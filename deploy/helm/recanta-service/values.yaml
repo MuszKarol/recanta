@@ -1,0 +1,135 @@
+# Name of the service; also the Kubernetes Service name other services call.
+nameOverride: ""
+
+image:
+  repository: ghcr.io/muszkarol/recanta/catalog-service
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+# Plain configuration, rendered into a ConfigMap and loaded with envFrom.
+env: {}
+# Passed to the JVM as JDK_JAVA_OPTIONS; empty for the console. Without a CPU limit the JVM would size its GC and
+# compiler threads from every core of the node.
+jvmOptions: "-XX:ActiveProcessorCount=2"
+# Secrets synced by External Secrets; each becomes a Secret loaded with envFrom.
+externalSecrets:
+  enabled: false
+  storeRef:
+    kind: ClusterSecretStore
+    name: openbao
+  refreshInterval: 1h
+  # - name: db
+  #   data:
+  #     - secretKey: DB_PASSWORD
+  #       remoteKey: recanta/catalog/db
+  #       property: password
+  secrets: []
+
+port: 8080
+service:
+  port: 80
+
+# Spring Boot Actuator probes; the console uses /healthz.
+probes:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupFailureThreshold: 30
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 768Mi
+
+# Size of the writable /tmp (the root filesystem is read-only).
+tmpSizeLimit: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+terminationGracePeriodSeconds: 45
+preStopSleepSeconds: 5
+
+# OPA with the Rego bundle as a sidecar, listening on 127.0.0.1:8181 only (OPA_URL=http://localhost:8181).
+opa:
+  enabled: false
+  image:
+    repository: ghcr.io/muszkarol/recanta/policy
+    # Empty means the tag of the service, because both come from one build.
+    tag: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+topologySpread: true
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Scales Kafka workers on consumer lag; replaces the HPA when enabled.
+keda:
+  enabled: false
+  bootstrapServers: ""
+  consumerGroup: ""
+  topic: ""
+  lagThreshold: "50"
+  minReplicas: 1
+  maxReplicas: 6
+
+# maxUnavailable never blocks a node drain, even with a single replica.
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to call this service.
+  ingressFromNamespaces: []
+  # Namespaces this service may call; DNS is always allowed.
+  egressToNamespaces: []
+  # Extra egress, such as SMTP or agent webhooks.
+  egressCidrs: []
+  # - cidr: 10.0.20.0/24
+  #   ports: [587]
+  # - cidr: 0.0.0.0/0
+  #   except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+  #   ports: [443]
+  # Scrapes metrics and receives OTLP traces.
+  observabilityNamespace: observability
+  # Istio ambient: allow HBONE (15008) and the SNAT address of kubelet probes.
+  istioAmbient: true
+
+serviceMonitor:
+  enabled: false
+  path: /actuator/prometheus
+  interval: 30s
+
+# Gateway API route, for the api-gateway and the console.
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []
+  pathPrefixes: [/]
