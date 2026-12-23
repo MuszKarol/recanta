@@ -155,7 +155,8 @@ jobs:
           fi
 
   images:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Images are published only when the repository variable PUBLISH_IMAGES is set to true.
+    if: vars.PUBLISH_IMAGES == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build, console, deploy, policy]
     runs-on: ubuntu-latest
     permissions:
