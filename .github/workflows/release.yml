@@ -30,7 +30,7 @@ jobs:
         run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - name: The tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: vars.PUBLISH_IMAGES == 'true'
         with:
           registry: ghcr.io
