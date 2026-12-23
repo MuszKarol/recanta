@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "DocumentApproved",
-  "namespace": "io.github.muszkarol.recanta.events",
+  "namespace": "com.recanta.events",
   "fields": [
     {
       "name": "tenantId",

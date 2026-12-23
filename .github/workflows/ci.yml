@@ -30,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           # By default only main fills the cache, so builds of dev and of PRs would download every dependency.
           cache-read-only: ${{ github.event_name == 'pull_request' }}
@@ -45,7 +45,7 @@ jobs:
         run: ./gradlew test -Pintegration
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: "**/build/reports/tests/"
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: console/package-lock.json
       - run: npm ci
@@ -77,7 +77,7 @@ jobs:
         working-directory: sdk/python
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e '.[dev]'
@@ -98,10 +98,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: OpenFGA model JSON matches the DSL
         run: |
           npm install --no-save --prefix contracts/openfga @openfga/syntax-transformer@0.2.3
@@ -155,7 +155,8 @@ jobs:
           fi
 
   images:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Images are published only when the repository variable PUBLISH_IMAGES is set to true.
+    if: vars.PUBLISH_IMAGES == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build, console, deploy, policy]
     runs-on: ubuntu-latest
     permissions:
@@ -172,8 +173,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: docker/login-action@v3
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

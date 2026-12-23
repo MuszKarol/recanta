@@ -30,12 +30,14 @@ jobs:
         run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - name: The tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
+        if: vars.PUBLISH_IMAGES == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Tag the images CI built from this commit
+        if: vars.PUBLISH_IMAGES == 'true'
         run: |
           version=${GITHUB_REF_NAME#v}
           images=$(sed -n 's|^ *repository: *||p' deploy/services/*.yaml deploy/helm/recanta-service/values.yaml \
@@ -51,4 +53,5 @@ jobs:
       - name: Create the GitHub release
         run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Move the release branch, which production syncs from
+        if: vars.PUBLISH_IMAGES == 'true'
         run: git push origin "$GITHUB_SHA:refs/heads/release"

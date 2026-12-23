@@ -1,0 +1,23 @@
+package com.recanta.retrieval.adapter.in.web;
+
+import com.recanta.retrieval.domain.RetrievalDenied;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+class RetrievalExceptionHandler {
+
+    @ExceptionHandler(RetrievalDenied.class)
+    ProblemDetail denied(RetrievalDenied e) {
+        HttpStatus status = switch (e.reason()) {
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case TRACE_UNAVAILABLE, DECISION_UNAVAILABLE, EMBEDDING_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            default -> HttpStatus.FORBIDDEN;
+        };
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+}

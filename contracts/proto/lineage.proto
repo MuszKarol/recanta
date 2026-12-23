@@ -3,7 +3,7 @@ syntax = "proto3";
 package recanta.lineage.v1;
 
 option java_multiple_files = true;
-option java_package = "io.github.muszkarol.recanta.contracts.grpc.lineage";
+option java_package = "com.recanta.contracts.grpc.lineage";
 
 import "google/protobuf/timestamp.proto";
 

@@ -65,7 +65,7 @@ recanta/
 └── docs/adr/                # architecture decision records
 ```
 
-Base package: `ai.recanta` if you register the recanta.ai domain, otherwise `io.github.muszkarol.recanta`.
+Base package: `com.recanta`.
 
 ## High-level architecture
 

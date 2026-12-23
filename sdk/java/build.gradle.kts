@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "io.github.muszkarol.recanta"
+group = "com.recanta"
 version = providers.gradleProperty("recantaVersion").getOrElse("0.1.0-SNAPSHOT")
 base.archivesName = "recanta-sdk"
 
