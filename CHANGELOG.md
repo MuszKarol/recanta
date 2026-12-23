@@ -16,7 +16,7 @@ First version of the platform.
 - Lineage and impact analysis, recalls with approvals, containment, notifications, revocation webhooks and answer remediation by the steward agent.
 - Compliance reports for breach notification, audit log and the Angular console.
 - Java and Python agent SDKs.
-- Docker Compose stack, Helm chart and Argo CD layout; CI with SBOMs, image scanning, signing and SBOM attestations.
+- Docker Compose stack, Helm chart and Argo CD layout; CI with SBOMs, image scanning and optional publishing of signed images.
 - At least two replicas of every service in production; scheduled jobs run on one of them.
 - Reproducible service images on base images pinned by digest, and versioned releases from Git tags.
 

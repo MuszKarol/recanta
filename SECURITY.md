@@ -12,6 +12,6 @@ Only the latest release and `dev` receive security fixes.
 
 ## How the project is checked
 
-- Dependencies and images: Trivy on every service SBOM and released image, `npm audit`, `pip-audit` and Dependabot, see [.github/workflows/security.yml](.github/workflows/security.yml).
-- Released images are signed with cosign and carry a CycloneDX SBOM attestation.
+- Dependencies and images: Trivy on every service SBOM and image, `npm audit`, `pip-audit` and Dependabot, see [.github/workflows/security.yml](.github/workflows/security.yml).
+- Published images are signed with cosign and carry a CycloneDX SBOM attestation.
 - Security tests are tagged `extended` and run with `./gradlew extendedTest`.
