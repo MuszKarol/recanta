@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: console/package-lock.json
       - run: npm ci
@@ -101,7 +101,7 @@ jobs:
       - uses: azure/setup-helm@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: OpenFGA model JSON matches the DSL
         run: |
           npm install --no-save --prefix contracts/openfga @openfga/syntax-transformer@0.2.3
