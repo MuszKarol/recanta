@@ -181,7 +181,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: sigstore/cosign-installer@v3
       - name: Push extraction base image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: services/extraction-service/docker
           push: true
@@ -194,13 +194,13 @@ jobs:
           -Djib.to.auth.username=${{ github.actor }}
           -Djib.to.auth.password=${{ secrets.GITHUB_TOKEN }}
       - name: Push console image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: console
           push: true
           tags: ${{ env.REGISTRY }}/console:${{ env.TAG }}
       - name: Push policy image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: policy
           file: deploy/policy/Dockerfile
