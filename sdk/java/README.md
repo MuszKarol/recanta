@@ -6,7 +6,7 @@ Client for agents that use Recanta: knowledge search, answer reporting and the r
 
 ```bash
 ./gradlew :sdk-java:build
-./gradlew :sdk-java:publishToMavenLocal   # io.github.muszkarol.recanta:recanta-sdk
+./gradlew :sdk-java:publishToMavenLocal   # com.recanta:recanta-sdk
 ```
 
 ## Usage
