@@ -19,3 +19,13 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation(testFixtures(project(":platform-commons")))
 }
+
+// RepositoryModelAccessTest checks the deployment files and the dependencies of every service.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        fileTree(layout.settingsDirectory.dir("deploy")) { include("services/*.yaml", "environments/**", "compose/compose.yaml") },
+        fileTree(layout.settingsDirectory.dir("services")) { include("*/build.gradle.kts") },
+    )
+        .withPropertyName("repositoryFiles")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
