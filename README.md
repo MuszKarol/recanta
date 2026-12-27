@@ -19,6 +19,9 @@
   <img src="docs/images/demo.gif" alt="An outdated returns policy is recalled: reach, corrected answers, review queue and pipeline" width="900">
 </p>
 
+> [!WARNING]
+> Early alpha. Not ready for production or for real personal data. Provided as is, without warranty, support or liability, see [LICENSE](LICENSE). It does not replace legal or compliance advice.
+
 ## Features
 
 - **Curation pipeline** - extraction, cleaning, duplicate and quality checks, PII anonymization and human review before anything is indexed
