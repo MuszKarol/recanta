@@ -47,15 +47,13 @@ jobs:
         with:
           # By default only main fills the cache, so builds of dev and of PRs would download every dependency.
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Build and unit tests
-        run: ./gradlew build
+      - name: Build, unit and integration tests
+        run: ./gradlew build -Pintegration
       - name: Restricted data reaches only local models
         run: >-
           ./gradlew :model-gateway:test --rerun
           --tests '*RestrictedDataStaysLocalTest' --tests '*RepositoryModelAccessTest'
           --tests '*ModelGatewayApplicationTest'
-      - name: Integration tests
-        run: ./gradlew test -Pintegration
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
