@@ -17,6 +17,7 @@ jobs:
   changes:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       console: ${{ steps.filter.outputs.console }}
@@ -36,6 +37,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -60,11 +62,13 @@ jobs:
         with:
           name: test-reports
           path: "**/build/reports/tests/"
+          retention-days: 7
 
   console:
     needs: changes
     if: needs.changes.outputs.console == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: console
@@ -84,6 +88,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         python: ["3.10", "3.13"]
@@ -105,6 +110,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.policy == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -117,6 +123,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
@@ -163,6 +170,7 @@ jobs:
     if: always()
     needs: [changes, build, console, python-sdk, policy, deploy]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every job passed or had nothing to check
         env:

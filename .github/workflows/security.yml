@@ -22,6 +22,7 @@ jobs:
   java-dependencies:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -45,6 +46,7 @@ jobs:
         with:
           name: sbom
           path: sbom/
+          retention-days: 7
       - name: Scan SBOMs for vulnerabilities
         run: |
           status=0
@@ -59,6 +61,7 @@ jobs:
   console-dependencies:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: console
@@ -72,6 +75,7 @@ jobs:
   python-dependencies:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -83,6 +87,7 @@ jobs:
   secrets:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -92,6 +97,7 @@ jobs:
   image-vulnerabilities:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -129,6 +135,7 @@ jobs:
   dependency-review:
     if: github.event_name == 'pull_request' && github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       # GitHub answers 403 while the repository has no dependency graph. The other jobs still scan every dependency.
