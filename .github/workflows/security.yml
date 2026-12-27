@@ -50,7 +50,7 @@ jobs:
           status=0
           for f in sbom/*.cdx.json; do
             echo "::group::$f"
-            docker run --rm -v "$PWD/sbom:/sbom:ro" "$TRIVY_IMAGE" sbom --quiet --exit-code 1 \
+            docker run --rm -v "$PWD/sbom:/sbom:ro" -v "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY_IMAGE" sbom --quiet --exit-code 1 \
               --severity CRITICAL,HIGH --ignore-unfixed "/sbom/$(basename "$f")" || status=1
             echo "::endgroup::"
           done
