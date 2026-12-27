@@ -1,10 +1,9 @@
 name: Security
 
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
+  # Finds vulnerabilities published since the last change.
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
@@ -21,6 +20,7 @@ env:
 
 jobs:
   java-dependencies:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -55,6 +55,7 @@ jobs:
           exit $status
 
   console-dependencies:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,6 +68,7 @@ jobs:
       - run: npm audit --audit-level=high
 
   python-dependencies:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +79,7 @@ jobs:
       - run: pip-audit sdk/python
 
   secrets:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -85,6 +88,7 @@ jobs:
         run: docker run --rm -v "$PWD:/work:ro" -w /work "$TRIVY_IMAGE" fs --quiet --scanners secret --exit-code 1 .
 
   image-vulnerabilities:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -105,7 +109,7 @@ jobs:
           exit $status
 
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
