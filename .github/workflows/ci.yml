@@ -14,8 +14,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  changes:
     if: github.event_name != 'pull_request' || github.head_ref == 'dev'
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      console: ${{ steps.filter.outputs.console }}
+      python: ${{ steps.filter.outputs.python }}
+      policy: ${{ steps.filter.outputs.policy }}
+      deploy: ${{ steps.filter.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit of the pull request and its parents, enough to list what it changes.
+          fetch-depth: 2
+      - name: Find the parts that changed
+        id: filter
+        run: .github/scripts/changed-parts.sh >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,7 +64,8 @@ jobs:
           path: "**/build/reports/tests/"
 
   console:
-    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
+    needs: changes
+    if: needs.changes.outputs.console == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,7 +83,8 @@ jobs:
       - run: npm run build
 
   python-sdk:
-    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -81,7 +102,8 @@ jobs:
       - run: pytest
 
   policy:
-    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
+    needs: changes
+    if: needs.changes.outputs.policy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -92,7 +114,8 @@ jobs:
           docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.23.3-static test /policy -v
 
   deploy:
-    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -127,3 +150,20 @@ jobs:
             rendered deploy/platform deploy/argocd
       - name: Compose file is valid
         run: docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env.example --profile lite --profile app --profile ai --profile tools config -q
+
+  # The only check to require: a skipped job counts as passed, so requiring the jobs themselves proves nothing.
+  ci-ok:
+    if: always()
+    needs: [changes, build, console, python-sdk, policy, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or had nothing to check
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e '.changes.result == "success"' <<< "$NEEDS" > /dev/null; then
+            echo "::error::CI did not run. Pull requests to main must come from dev."
+            exit 1
+          fi
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS" > /dev/null
