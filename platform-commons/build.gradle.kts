@@ -33,3 +33,10 @@ dependencies {
     testImplementation("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.postgresql:postgresql")
 }
+
+// ServiceSchemasRowSecurityIT runs the migrations of every service.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree(layout.settingsDirectory.dir("services")) { include("*/src/main/resources/db/migration/**") })
+        .withPropertyName("serviceMigrations")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

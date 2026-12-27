@@ -21,3 +21,10 @@ dependencies {
     testImplementation("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.postgresql:postgresql")
 }
+
+// OpaPolicyEngineIT reads the policy; without this a policy change would reuse the cached result.
+tasks.withType<Test>().configureEach {
+    inputs.dir(layout.settingsDirectory.dir("policy/recanta"))
+        .withPropertyName("policy")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

@@ -77,7 +77,7 @@ with RecantaClient("https://recanta.example.com", tokens, model="bielik-11b") as
 
 ## Deployment
 
-One Helm chart deploys every service and the console; Argo CD syncs `dev` and `prod` from [deploy/](deploy/README.md). Pods run as non-root on a read-only filesystem with default-deny network policies. Service images are distroless and reproducible from a commit and use base images pinned by digest. They are not published by default: build them yourself, or let CI push them signed and with an SBOM as described in [CONTRIBUTING.md](CONTRIBUTING.md#release).
+One Helm chart deploys every service and the console; Argo CD syncs `dev` and `prod` from [deploy/](deploy/README.md). Pods run as non-root on a read-only filesystem with default-deny network policies. Service images are distroless and reproducible from a commit and use base images pinned by digest. They are not published by default: build them yourself, or publish them signed and with an SBOM as described in [CONTRIBUTING.md](CONTRIBUTING.md#release).
 
 ## Development
 
@@ -106,7 +106,7 @@ Security, integration and many-case tests are tagged `extended` and stay out of 
 | `policy/` | OPA Rego policy |
 | `deploy/` | Docker Compose, Helm chart, Argo CD |
 
-Every service ships a CycloneDX SBOM (`./gradlew cyclonedxBom`, also at `META-INF/sbom` in the jar). The Security workflow scans the SBOMs with Trivy, audits npm and Python dependencies and looks for committed secrets on every PR and weekly. Dependabot proposes updates to `dev`.
+Every service ships a CycloneDX SBOM (`./gradlew cyclonedxBom`, also at `META-INF/sbom` in the jar). The Security workflow scans the SBOMs with Trivy, audits npm and Python dependencies and looks for committed secrets on every release PR and weekly. Dependabot proposes updates to `dev`.
 
 ## Documentation
 
