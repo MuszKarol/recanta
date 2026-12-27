@@ -21,3 +21,10 @@ dependencies {
     testImplementation("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.postgresql:postgresql")
 }
+
+// The persistence tests run the migrations of indexing-service, which owns the schema.
+tasks.withType<Test>().configureEach {
+    inputs.dir(layout.settingsDirectory.dir("services/indexing-service/src/main/resources/db/migration"))
+        .withPropertyName("indexingMigrations")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

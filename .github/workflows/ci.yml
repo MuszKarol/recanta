@@ -1,28 +1,43 @@
 name: CI
 
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  SERVICES: >-
-    api-gateway catalog-service ingestion-service extraction-service cleaning-service privacy-service indexing-service retrieval-service
-    usage-trace-service lineage-service recall-service mcp-server agent-registry-service revocation-feed-service
-    model-gateway notification-service compliance-report-service grant-service access-decision-service
-    audit-service review-service answer-ledger-service trace-query-service knowledge-api steward-agent-service
-
 jobs:
-  build:
+  changes:
+    if: github.event_name != 'pull_request' || github.head_ref == 'dev'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      console: ${{ steps.filter.outputs.console }}
+      python: ${{ steps.filter.outputs.python }}
+      policy: ${{ steps.filter.outputs.policy }}
+      deploy: ${{ steps.filter.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit of the pull request and its parents, enough to list what it changes.
+          fetch-depth: 2
+      - name: Find the parts that changed
+        id: filter
+        run: .github/scripts/changed-parts.sh >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -32,31 +47,33 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v6
         with:
-          # By default only main fills the cache, so builds of dev and of PRs would download every dependency.
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Build and unit tests
-        run: ./gradlew build
+          # By default only main fills the cache, so every run of a pull request would start from nothing.
+          cache-read-only: false
+      - name: Build, unit and integration tests
+        run: ./gradlew build -Pintegration
       - name: Restricted data reaches only local models
         run: >-
           ./gradlew :model-gateway:test --rerun
           --tests '*RestrictedDataStaysLocalTest' --tests '*RepositoryModelAccessTest'
           --tests '*ModelGatewayApplicationTest'
-      - name: Integration tests
-        run: ./gradlew test -Pintegration
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: "**/build/reports/tests/"
+          retention-days: 7
 
   console:
+    needs: changes
+    if: needs.changes.outputs.console == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: console
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -68,7 +85,10 @@ jobs:
       - run: npm run build
 
   python-sdk:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         python: ["3.10", "3.13"]
@@ -80,12 +100,17 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: sdk/python/pyproject.toml
       - run: pip install -e '.[dev]'
       - run: ruff check . && ruff format --check .
       - run: pytest
 
   policy:
+    needs: changes
+    if: needs.changes.outputs.policy == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
@@ -95,7 +120,10 @@ jobs:
           docker run --rm -v "$PWD/policy:/policy:ro" openpolicyagent/opa:1.23.3-static test /policy -v
 
   deploy:
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
@@ -120,9 +148,16 @@ jobs:
                 -f "$file" -f "deploy/environments/$env/common.yaml" "${extra[@]}" > "rendered/$env-$name.yaml"
             done
           done
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/kubeconform
+          key: kubeconform-${{ hashFiles('deploy/**') }}
+          restore-keys: kubeconform-
       - name: Validate manifests
         run: |
-          docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.7.0 \
+          mkdir -p "$RUNNER_TEMP/kubeconform"
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -v "$RUNNER_TEMP/kubeconform:/cache" -w /work \
+            ghcr.io/yannh/kubeconform:v0.7.0 -cache /cache \
             -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
@@ -130,95 +165,20 @@ jobs:
       - name: Compose file is valid
         run: docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env.example --profile lite --profile app --profile ai --profile tools config -q
 
-  promote:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
-    needs: [build, console, python-sdk, policy, deploy]
+  # The only check to require: a skipped job counts as passed, so requiring the jobs themselves proves nothing.
+  ci-ok:
+    if: always()
+    needs: [changes, build, console, python-sdk, policy, deploy]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 5
     steps:
-      - name: Open a release PR from dev to main
-        run: |
-          open=$(gh pr list -R "$GITHUB_REPOSITORY" --base main --head dev --state open --json number --jq length)
-          if [ "$open" -eq 0 ]; then
-            if ! gh pr create -R "$GITHUB_REPOSITORY" --base main --head dev \
-              --title "Release dev to main" \
-              --body "Tests passed on dev at ${GITHUB_SHA::7}."; then
-              # Repositories that do not let Actions open PRs get a link instead of a red build.
-              url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...dev?expand=1"
-              echo "::warning::Could not open the release PR. Open it by hand: $url"
-              echo "dev is ready for release: [open the release PR]($url)" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-
-  images:
-    # Images are published only when the repository variable PUBLISH_IMAGES is set to true.
-    if: vars.PUBLISH_IMAGES == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, console, deploy, policy]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-    env:
-      REGISTRY: ghcr.io/muszkarol/recanta
-      TAG: sha-${{ github.sha }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/docker-mirror
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: sigstore/cosign-installer@v3
-      - name: Push extraction base image
-        uses: docker/build-push-action@v7
-        with:
-          context: services/extraction-service/docker
-          push: true
-          tags: ${{ env.REGISTRY }}/extraction-base:${{ env.TAG }}
-      - name: Push service images
-        run: >-
-          ./gradlew jib -x test
-          -PextractionBaseImage=${REGISTRY}/extraction-base:${TAG}
-          -Djib.to.tags=${TAG}
-          -Djib.to.auth.username=${{ github.actor }}
-          -Djib.to.auth.password=${{ secrets.GITHUB_TOKEN }}
-      - name: Push console image
-        uses: docker/build-push-action@v7
-        with:
-          context: console
-          push: true
-          tags: ${{ env.REGISTRY }}/console:${{ env.TAG }}
-      - name: Push policy image
-        uses: docker/build-push-action@v7
-        with:
-          context: policy
-          file: deploy/policy/Dockerfile
-          push: true
-          tags: ${{ env.REGISTRY }}/policy:${{ env.TAG }}
-      - name: Scan, sign and promote to main
+      - name: Every job passed or had nothing to check
         env:
-          TRIVY_USERNAME: ${{ github.actor }}
-          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          for image in $SERVICES console policy; do
-            ref="$REGISTRY/$image:$TAG"
-            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.77.0 image --quiet --exit-code 1 \
-              --severity CRITICAL,HIGH --ignore-unfixed "$ref"
-            digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | tr -d '"')
-            cosign sign --yes "$REGISTRY/$image@$digest"
-            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.77.0 image --quiet \
-              --format cyclonedx "$ref" > sbom.cdx.json
-            cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$REGISTRY/$image@$digest"
-            docker buildx imagetools create -t "$REGISTRY/$image:main" "$ref"
-          done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e '.changes.result == "success"' <<< "$NEEDS" > /dev/null; then
+            echo "::error::CI did not run. Pull requests to main must come from dev."
+            exit 1
+          fi
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS" > /dev/null
