@@ -95,12 +95,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/docker-mirror
-      - name: Build the images that are not built by Gradle
+      - uses: docker/setup-buildx-action@v4
+        with:
+          # The builder does not read the mirror from the Docker daemon.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+      - name: Build the console image
+        uses: docker/build-push-action@v7
+        with:
+          context: console
+          push: false
+          load: true
+          tags: check/console
+          cache-from: type=gha,scope=console
+          cache-to: type=gha,scope=console,mode=max
+          # A cached runtime stage would hide the package fixes it installs from the scan.
+          no-cache-filters: runtime
+      - name: Build the other images that are not built by Gradle
         run: |
-          docker build -t check/console console
-          docker build -t check/policy -f deploy/policy/Dockerfile policy
-          docker build -t check/extraction-base services/extraction-service/docker
-          docker build -t check/java-base deploy/java-base
+          docker build --builder default -t check/policy -f deploy/policy/Dockerfile policy
+          docker build --builder default -t check/extraction-base services/extraction-service/docker
+          docker build --builder default -t check/java-base deploy/java-base
       - name: Scan them like the release does
         run: |
           status=0
