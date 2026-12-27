@@ -45,8 +45,8 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v6
         with:
-          # By default only main fills the cache, so builds of dev and of PRs would download every dependency.
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          # By default only main fills the cache, so every run of a pull request would start from nothing.
+          cache-read-only: false
       - name: Build, unit and integration tests
         run: ./gradlew build -Pintegration
       - name: Restricted data reaches only local models
@@ -95,6 +95,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: sdk/python/pyproject.toml
       - run: pip install -e '.[dev]'
       - run: ruff check . && ruff format --check .
       - run: pytest
@@ -139,9 +141,16 @@ jobs:
                 -f "$file" -f "deploy/environments/$env/common.yaml" "${extra[@]}" > "rendered/$env-$name.yaml"
             done
           done
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/kubeconform
+          key: kubeconform-${{ hashFiles('deploy/**') }}
+          restore-keys: kubeconform-
       - name: Validate manifests
         run: |
-          docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.7.0 \
+          mkdir -p "$RUNNER_TEMP/kubeconform"
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -v "$RUNNER_TEMP/kubeconform:/cache" -w /work \
+            ghcr.io/yannh/kubeconform:v0.7.0 -cache /cache \
             -strict -summary -ignore-missing-schemas -kubernetes-version 1.33.0 \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
